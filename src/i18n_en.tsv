@@ -2777,3 +2777,142 @@ PC 의 DeckNow 창에 보이는 PIN 을 확인하세요 · 눌러서 열기	Chec
 폰 · 태블릿이 연결(페어링)하려고 하면 알림 (PIN 함께 표시)	Notify me when a phone or tablet tries to connect (pair), with the PIN
 페어링한 기기가 10분 넘게 없다가 다시 연결되면 알림	Notify me when a paired device reconnects after 10+ minutes away
 PC 화면의 DeckNow 창이나 PC 에 뜬 알림의 6자리 PIN을 입력하세요.	Enter the 6-digit PIN shown in the DeckNow window or the notification on the PC.
+# 폰 지원: 태블릿 → 이 기기 · 폰/태블릿
+ReNow 가 이 PC 에 설치되어 있지 않습니다.\nReNow 는 리플레이 녹화 · 클립 기능(폰/태블릿 '클립' 탭, 덱의 리플레이 버튼)을 맡습니다.\n\n지금 설치할까요?\n\n예: 설치하고 실행\n아니요: 나중에 (다음에 창을 열 때 다시 묻기)\n취소: 다시 묻지 않기 (이 창의 'ReNow' 카드에서 언제든 설치)	ReNow is not installed on this PC.\nReNow handles replay recording and clips (the phone/tablet's Clips tab and deck replay buttons).\n\nInstall it now?\n\nYes: install and launch\nNo: later (ask again next time this window opens)\nCancel: don't ask again (install any time from the 'ReNow' card in this window)
+백그라운드에서 실행 중입니다. 폰/태블릿 앱에서 연결하세요 · 트레이 아이콘을 두 번 누르면 창이 열립니다.	Running in the background. Connect from the phone/tablet app · double-click the tray icon to open the window.
+{0} 를 다시 시작합니다. 폰/태블릿 연결이 잠깐 끊겼다가 다시 이어집니다.	{0} will restart. The phone/tablet connection drops briefly and then reconnects.
+{0} 를 완전히 끕니다 (트레이에서도 사라짐).\n폰/태블릿 연결 · 화면 스트리밍 · 진행 중인 파일 전송이 바로 끊깁니다.	{0} will shut down completely (it also leaves the tray).\nTablet connections · screen streaming · file transfers in progress stop immediately.
+폰/태블릿이 쓰는 동안만 바꾸고, 안 쓰거나 DeckNow 를 끄면 원래대로 되돌립니다.	Changed only while the phone/tablet is in use; restored when it isn't or when DeckNow quits.
+폰/태블릿이 쓰는 동안 전원 '고성능', GPU 우선순위 매우 높음, 성능 코어(P) 우선	Power 'High performance' while the phone/tablet is in use, very high GPU priority, performance (P) cores first
+폰/태블릿이 쓰는 동안 전원 '최고의 성능', 240fps · 150Mbps, 인코더를 게임보다 우선	Power 'Ultimate Performance' while the phone/tablet is in use, 240fps · 150Mbps, encoder ahead of the game
+폰/태블릿 앱의 테마는 앱에서 따로 고릅니다.	The phone/tablet app's theme is chosen in the app.
+폰/태블릿이 이 PC 를 찾고(검색) 연결하려면 Windows 방화벽이 DeckNow 를 막지 않아야 합니다. 개인 네트워크(집 · 사무실 Wi-Fi)에서만 허용합니다.	For the phone/tablet to find and connect to this PC, Windows Firewall must not block DeckNow. It's allowed on private networks only (home · office Wi-Fi).
+ReNow 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 폰/태블릿의 '클립' 탭과 덱의 리플레이 버튼이 ReNow 를 씁니다. 필요 없으면 건너뛰어도 됩니다.	ReNow is a replay recorder that saves game moments with a hotkey. The phone/tablet's 'Clips' tab and the deck's replay buttons use it. Skip if you don't need it.
+PC 를 켤 때 DeckNow 를 자동으로 실행하면, 폰/태블릿에서 바로 연결할 수 있습니다. 창을 띄울지 트레이로 최소화할지도 고를 수 있습니다.	Start DeckNow with Windows so the phone/tablet can connect right away. You can also choose whether it opens the window or stays minimized in the tray.
+허용 안 됨 — 폰/태블릿이 못 찾을 수 있음	Not allowed — the phone/tablet may not find the PC
+균형은 게임(전체 화면)·CPU 과부하 때 화면을 낮추고, 아무도 안 쓰면 효율 모드로 쉽니다. 고성능 · 최고는 이 기기가 쓰는 동안 PC 전원 관리를 높입니다.	Balanced lowers screens during games (full screen) or CPU overload and rests in efficiency mode when unused. High performance · Ultimate raise the PC power plan while this device is in use.
+PC 를 이 기기로 조작하는 DeckNow 에 오신 것을 환영합니다.	Welcome to DeckNow — control your PC from your device.
+성능 프리셋 (이 기기)	Performance preset (this device)
+PC 의 DeckNow 창(또는 PC 초기 설정 › 폰/태블릿 연결)에 나온 6자리 PIN 으로 연결합니다. 같은 Wi-Fi 면 자동으로 찾습니다.	Connect with the 6-digit PIN shown in the PC's DeckNow window (or PC setup › Connect phone/tablet). On the same Wi-Fi the PC is found automatically.
+PC가 절전 · 꺼짐 상태일 때 이 기기에서 켭니다. 이 기기와 PC가 같은 공유기(네트워크)에 있어야 합니다.	Turns the PC on from this device when it's asleep or off. This device and the PC must be on the same router (network).
+기본·라이트·심플·리퀴드·오픈소스 의 밝은↔다크 를 이 기기 설정(지금: {0})에 맞춰 바꿉니다	Switches the light↔dark variants of Basic · Light · Simple · Liquid · Open source to match this device's setting (now: {0})
+집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 폰/태블릿 모두 같은 VPN 에 로그인 → 폰/태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 폰/태블릿이 알아서 바꿉니다.	Away from home you can connect over a VPN like Tailscale: sign in to the same VPN on the PC and the phone/tablet → enter the VPN address in 'Connect PC › Connect by address' on the phone/tablet. After connecting once, the phone/tablet switches between the home (LAN) and away (VPN) addresses by itself.
+폰/태블릿 없이 PC 에 연결된 보조 모니터를 전체 화면으로 써서 덱 버튼 · PC 상태 · 미디어/볼륨 믹서 · 시계/알림/ReNow 를 띄웁니다. 마우스나 터치 모니터로 누르면 되고, 눌러도 게임 창의 포커스를 뺏지 않아 덱 단축키가 게임으로 그대로 갑니다.	Uses a secondary monitor connected to the PC, full screen, for deck buttons · PC status · media/volume mixer · clock/alerts/ReNow — no phone/tablet needed. Click with a mouse or a touch monitor; it never takes focus from the game window, so deck shortcuts go straight to the game.
+폰/태블릿과 같은 덱을 씁니다 · 버튼은 '덱 편집' 에서 바꿉니다	Uses the same deck as the phone/tablet · change buttons in 'Edit deck'
+폰/태블릿 '미니 모니터' 로 보내는 화면의 인코더와 상한, 폰/태블릿을 두 번째 화면으로 쓰는 가상 모니터를 정합니다.	Sets the encoder and limits for the screen sent to the phone/tablet 'Mini monitor', and the virtual monitor that turns the phone/tablet into a second screen.
+해상도·프레임·비트레이트는 폰/태블릿에서 고르고, 여기서 상한을 정합니다	Resolution, frame rate and bitrate are picked on the phone/tablet; set the limits here
+폰/태블릿을 진짜 두 번째 모니터처럼 쓰기 (드라이버 설치는 가상 모니터 창에서 · 관리자 확인)	Use the phone/tablet like a real second monitor (install the driver in the Virtual monitor window · admin prompt)
+ReNow(리플레이 녹화) · OBS Studio 와 연결하고, 폰/태블릿과 파일을 주고받습니다.	Connects with ReNow (replay recording) and OBS Studio, and exchanges files with the phone/tablet.
+폰/태블릿 '클립' 탭 · 덱의 리플레이 버튼 · 서브 모니터는 이 PC 의 ReNow 를 씁니다	The phone/tablet 'Clips' tab, deck replay buttons and the sub monitor use this PC's ReNow
+폰/태블릿에서 쓸 수 있는 기능과 원격 권한을 정합니다. 바로 적용되며 폰/태블릿에서는 바꿀 수 없습니다.	Sets which features and remote permissions the phone/tablet can use. Applies right away and can't be changed from the phone/tablet.
+끈 기능은 폰/태블릿에서 쓸 수 없습니다	Features that are off can't be used from the phone/tablet
+창의 모양과 색을 고릅니다. 누르면 바로 바뀝니다 · ReNow 와 같은 12가지 · 폰/태블릿 앱 설정에서도 바꿀 수 있습니다.	Pick the window's look and colors. Changes right away · the same 12 as ReNow · can also be changed in the phone/tablet app settings.
+폰/태블릿 'PC 상태' 대시보드와 같은 모양 (테마마다 다름) — CPU · GPU · 메모리 · 네트워크 · 디스크 · 프로그램	Same look as the phone/tablet's 'PC status' dashboard (changes with the theme) — CPU · GPU · memory · network · disk · programs
+이 릴리스에는 안드로이드 앱(APK)이 없습니다	This release has no Android app (APK)
+   (기기마다 폰/태블릿의 덱 화면 → 프리셋에서 고릅니다)	   (each device picks it in the phone/tablet's Deck screen → Presets)
+5. 블루투스/USB 게임패드·키보드·마우스를 이 기기에 연결하면 그대로 PC로 전달됩니다 (게임패드는 ViGEmBus 필요).	5. Connect a Bluetooth/USB gamepad, keyboard or mouse to this device and it goes straight to the PC (gamepads need ViGEmBus).
+DeckNow Host {0} - 폰/태블릿의 DeckNow 앱으로 연결하세요.	DeckNow Host {0} - connect with the DeckNow app on your phone/tablet.
+DeckNow 가 이 기기와 PC 의 자원(배터리·발열·CPU·GPU·와이파이)을 얼마나 쓸지 정합니다.	Sets how much of this device's and PC's resources (battery, heat, CPU, GPU, Wi-Fi) DeckNow uses.
+GNow 로 PC 게임을 이 기기에서 하고, 하드웨어 키보드·마우스·게임패드나 화면 컨트롤러로 조작합니다.	Play PC games on this device with GNow, using a hardware keyboard, mouse, gamepad or on-screen controller.
+PC → 이 기기	PC → this device
+PC 소리 이 기기로	PC sound to this device
+PC 알림을 폰/태블릿에 표시	Show PC notifications on the phone/tablet
+PC 에 이 기기 해상도의 화면을 하나 더 만들어 옆에 붙입니다 (가상 모니터 드라이버 필요).	Creates one more screen at this device's resolution on the PC and places it alongside (needs the virtual monitor driver).
+PC 에서 나는 소리를 폰/태블릿으로 보냄	Sends sound from the PC to the phone/tablet
+PC 와 이 기기의 복사한 글을 주고받습니다.	Exchange copied text between the PC and this device.
+PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.	Shows the PC's Windows notifications on this device. The PC must allow reading notification history.
+PC 의 보낼 파일 폴더에 넣거나, 탐색기에서 파일 오른쪽 클릭 → 보내기 → 'DeckNow (폰·태블릿으로)'. 받은 파일은 이 기기의 다운로드/DeckNow 폴더에 저장됩니다.	Put files in the PC's send folder, or in Explorer right-click a file → Send to → 'DeckNow (폰·태블릿으로)'. Received files are saved to this device's Download/DeckNow folder.
+PC 창의 '폰/태블릿 요청 상한'이나 리소스 제한이 더 낮으면 그 값으로 받습니다.	If the PC window's 'phone/tablet request limit' or resource limit is lower, that value is used.
+{0}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 DeckNow 앱의 '파일' 탭에서 받으세요.	{0} files are ready to send to the phone/tablet.\nReceive them in the 'Files' tab of the DeckNow phone/tablet app.
+{0}번 모니터를 이 기기에 띄웠습니다 (터치로 조작)	Showing monitor {0} on this device (touch to control)
+⚠ 권장 최대({0} Mbps)보다 높습니다. 와이파이가 버티지 못하면 끊기거나 깨지고, 이 기기 발열·PC 인코더 부하가 늘어납니다. 	⚠ Higher than the recommended maximum ({0} Mbps). If the Wi-Fi can't keep up the picture stutters or breaks, and this device's heat and PC encoder load go up. 
+두·세 번 간격은 위 막대에서 정합니다 (폰/태블릿에서 인식).	The double/triple interval is set in the bar above (detected on the phone/tablet).
+리모컨 화면에서 '에어 마우스'를 누르고 있는 동안 이 기기 기울기로 PC 커서를 움직입니다.	While holding 'Air mouse' on the remote screen, tilting this device moves the PC cursor.
+모니터가 없어도 PC에 화면을 하나 더 만들어, 이 기기를 보조 모니터처럼 씁니다. 만든 화면은 위의 모니터 목록에 '가상'으로 나타납니다.	Creates one more screen on the PC even without a monitor, so this device works like a second monitor. The created screen appears as 'Virtual' in the monitor list above.
+미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).	On the mini monitor and mixer screens you can hear PC sound through this device's speaker (about 0.1 s delay).
+보호기가 이 시간만큼 켜져 있으면 이 기기 시스템 설정의 화면 꺼짐 시간에 따라 화면이 꺼집니다.	Once the saver has been on this long, the screen turns off according to this device's system screen timeout.
+비율을 지키며 이 기기 화면을 꽉 채웁니다. PC 화면과 비율이 다르면 가장자리가 조금 잘립니다.	Fills this device's screen while keeping the aspect ratio. If it differs from the PC screen, the edges are cropped a little.
+새 가상 모니터 만들기 (이 기기 해상도, PC {0})	Create a new virtual monitor (this device's resolution, PC {0})
+새 화면을 만들지 않고, 고른 PC 모니터를 이 기기에 꽉 맞춰 띄우고 터치로 조작합니다 (그 모니터를 끄고 이 기기로 대신 볼 때 등).	Instead of creating a new screen, shows the chosen PC monitor fitted to this device and controlled by touch (e.g. to turn that monitor off and view it on this device).
+소리가 없습니다. + 로 이 기기의 소리 파일을 넣거나, PC 의 사운드 폴더에 mp3·wav 를 넣으세요.	No sounds. Add sound files from this device with +, or put mp3/wav files in the PC's sound folder.
+실제 모니터가 없어도 Windows 에 화면을 하나 더 만들어, 폰/태블릿의 '미니 모니터'로 띄워 쓸 수 있습니다.\n	Even without a real monitor, Windows gets one more screen that you can show as the phone/tablet's 'Mini monitor'.\n
+아이콘 (폰/태블릿에서 그림으로 보임)	Icon (shown as a picture on the phone/tablet)
+이 기기	This device
+이 기기에만	This device only
+이 기기에만 저장	Save on this device only
+잘리는 곳 없이 기기 화면 전체에 맞춰 늘립니다 (비율이 조금 달라짐).	Stretches to the whole device screen with no cropping (aspect ratio changes slightly).
+이 기기 → PC	This device → PC
+이 기기 → PC: 받은 파일 폴더 · PC → 이 기기: 보낼 파일 폴더에 넣거나 탐색기 '보내기 → DeckNow'	This device → PC: received files folder · PC → this device: put files in the send folder or use Explorer 'Send to → DeckNow'
+폰/태블릿 → PC: 받은 파일 폴더 · PC → 폰/태블릿: 보낼 파일 폴더에 넣거나 탐색기 '보내기 → DeckNow'	Phone/tablet → PC: received files folder · PC → phone/tablet: put files in the send folder or use Explorer 'Send to → DeckNow'
+폰/태블릿 ↔ PC 파일 보내기·받기	Send/receive files between phone/tablet ↔ PC
+이 기기 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → DeckNow' 로도 보낼 수 있습니다	Exchange files between this device ↔ PC · you can also send from other apps via 'Share → DeckNow'
+폰/태블릿 연결	Phone/tablet connection
+폰/태블릿 요청 상한	Phone/tablet request limit
+이 기기 클립보드에 글이 없습니다	No text on this device's clipboard
+이 기기 화면을 바닥으로 뒤집어 놓으면 고른 덱 버튼을 실행합니다 (예: 음소거).	Placing this device face down runs the chosen deck button (e.g. mute).
+이 기기(안드로이드)의 밝기 설정을 그대로 따릅니다. 자동 밝기가 켜져 있으면 주변 밝기에 맞춰집니다.	Follows this device's (Android) brightness setting. With auto-brightness on, it adapts to the surroundings.
+이 기기에 맞춤	Fit to this device
+폰/태블릿에서 PC 마우스·키보드 조작 (터치로 PC 조작, 키 막대, 글자 보내기)	Control the PC mouse/keyboard from the phone/tablet (touch control, key bar, send text)
+폰/태블릿에서 PC 인코더·화질 설정 바꾸기	Change PC encoder/quality settings from the phone/tablet
+폰/태블릿에서 PC 창 테마 적용	Apply PC window theme from the phone/tablet
+폰/태블릿에서 되돌리기	Revert from the phone/tablet
+폰/태블릿에서 모두 끄기	Turn all off from the phone/tablet
+폰/태블릿으로 보낼 파일 폴더	Folder of files to send to the phone/tablet
+폰/태블릿을 15분 안 쓰면 끄기 (기본)	Turn off when the phone/tablet is unused for 15 min (default)
+폰/태블릿을 1시간 안 쓰면 끄기	Turn off when the phone/tablet is unused for 1 hour
+폰/태블릿을 30분 안 쓰면 끄기	Turn off when the phone/tablet is unused for 30 min
+폰/태블릿을 5분 안 쓰면 끄기	Turn off when the phone/tablet is unused for 5 min
+폰/태블릿을 안 써도 끄지 않음	Don't turn off even when the phone/tablet is unused
+이 기기를 안 쓰면 끄기	Turn off when this device is unused
+이 기기를 흔들면 고른 덱 버튼을 실행합니다.	Shaking this device runs the chosen deck button.
+이 기기의 화면 자동 꺼짐 시간을 그대로 따릅니다.	Follows this device's screen timeout.
+폰/태블릿이 쓰지 않음	The phone/tablet is not in use
+이 기기가 요청할 수 있는 상한 (PC 부하 제한)	The most this device can request (limits PC load)
+페이지 이동 (폰/태블릿)	Go to page (phone/tablet)
+폰/태블릿 스피커 모드인데 기본 녹음 장치가 DeckNow 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.	Phone/tablet speaker mode is on but the default recording device is DeckNow, so apps that use the default mic hear all PC sound.
+내 마이크와 사운드보드를 섞어 가상 마이크 'DeckNow' 로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'DeckNow' 를 고르세요. 폰/태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.	Mixes your microphone and the sound board into the virtual mic 'DeckNow'. Pick 'DeckNow' as the microphone (input device) in Discord, games or OBS. You can change the same settings in the phone/tablet app › Mixer · Settings.
+이 기기를 PC 스피커로	This device as PC speaker
+폰/태블릿을 PC 스피커로	Phone/tablet as PC speaker
+Windows 기본 재생 장치를 DeckNow 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 폰/태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 DeckNow 를 끄면 원래 장치로 되돌립니다.	Sets the Windows default playback device to the DeckNow cable. All PC sound goes through the cable and plays in the phone/tablet app (Mixer › Listen to PC sound). The PC speakers go quiet (except devices picked under 'Also play on' below). Changing the mode or closing DeckNow restores the original device.
+폰/태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기	In phone/tablet speaker mode, also play PC sound on these devices
+폰/태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\DeckNow\\사운드 폴더	Phone/tablet › Mixer › Sound board and the deck's 'Play sound' buttons · Documents\\DeckNow\\사운드 folder
+설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 이 기기를 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다.	After installing, pick 'DeckNow' in Discord › Settings › Voice & Video › Input Device. Multiple mics, 'Also play on', the voice changer and 'This device as PC speaker' are in the DeckNow window › Mic · Sound board.
+설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 폰/태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다.	After installing, pick 'DeckNow' in Discord › Settings › Voice & Video › Input Device. Multiple mics, 'Also play on', the voice changer and 'Phone/tablet as PC speaker' are in the DeckNow window › Mic · Sound board.
+가상 케이블 · 마이크 고르기 · 음성 변조 · 이 기기를 PC 스피커로	Virtual cable · mic selection · voice changer · this device as PC speaker
+가상 케이블 · 마이크 고르기 · 음성 변조 · 폰/태블릿을 PC 스피커로	Virtual cable · mic selection · voice changer · phone/tablet as PC speaker
+PC 의 Windows 기본 재생 장치를 DeckNow 케이블로 바꿔, PC 의 모든 소리를 이 기기에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 DeckNow 를 끄면 원래 장치로 돌아갑니다.	Sets the PC's Windows default playback device to the DeckNow cable so all PC sound plays on this device (the PC speakers go quiet). Changing the mode or closing DeckNow on the PC restores the original device.
+이 기기에서 PC 소리 재생 중	Playing PC sound on this device
+이 기기에서 듣고 있지 않음	Not listening on this device
+DeckNow 의 CPU · GPU · 메모리 · 전원 사용량 · 폰/태블릿 앱에서도 바꿀 수 있음	DeckNow's CPU · GPU · memory · power use · can also be changed in the phone/tablet app
+1ms 정밀 타이머 (폰/태블릿이 쓰는 동안)	1ms precise timer (while the phone/tablet is in use)
+# 폰 화면 · 워치/밴드 안내
+받기 ({0})	Receive ({0})
+화면 방향 (폰)	Screen orientation (phone)
+폰에서는 세로로도 쓸 수 있습니다. 미니 모니터 · 게임처럼 넓은 화면이 필요한 탭은 가로로 돌리면 크게 보입니다.	On a phone you can also use DeckNow upright. Tabs that need a wide screen, like Mini monitor or games, look bigger when you turn the phone sideways.
+돌리는 대로	Follow rotation
+세로 고정	Portrait only
+가로 고정	Landscape only
+워치 · 밴드	Watch · band
+손목에서 덱 버튼 · 미디어 · 볼륨 · 사운드보드 · 빠른 동작(리플레이 저장 · 음소거 · 잠금)을 누릅니다. 시계 앱은 GitHub 릴리스에서 받습니다.	Press deck buttons, media, volume, the sound board and quick actions (save replay · mute · lock) from your wrist. Get the watch apps from the GitHub release.
+Wear OS 시계	Wear OS watch
+갤럭시 워치 4 이상 · 픽셀 워치 등 · DeckNow-Wear-<버전>.apk	Galaxy Watch 4 or later · Pixel Watch etc. · DeckNow-Wear-<version>.apk
+설치: 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 adb connect <시계 주소> → adb install DeckNow-Wear-<버전>.apk	Install: on the watch turn on Settings › Developer options › 'ADB debugging' · 'Wireless debugging' → on the PC run adb connect <watch address> → adb install DeckNow-Wear-<version>.apk
+페어링 (PC 직접): 시계의 DeckNow › 연결 › PC 고르기 → PC 의 DeckNow 창에 나온 6자리 PIN 입력. 시계와 PC 가 같은 Wi-Fi 여야 합니다.	Pairing (direct): DeckNow on the watch › Connection › pick the PC → enter the 6-digit PIN shown in the PC's DeckNow window. The watch and the PC must be on the same Wi-Fi.
+페어링 (폰 경유): 이 폰의 DeckNow 가 PC 에 연결되어 있으면 시계는 따로 PIN 없이 폰을 거쳐 그 PC 를 씁니다 (연결 방식 '자동' 은 PC 직접 → 안 되면 폰).	Pairing (via phone): if DeckNow on this phone is connected to a PC, the watch uses that PC through the phone with no PIN of its own (connection mode 'Auto' tries the PC directly, then the phone).
+샤오미 스마트 밴드	Xiaomi Smart Band
+밴드 8 Pro · 9 · 9 Pro · 10 · DeckNow-Band-<버전>.rpk	Band 8 Pro · 9 · 9 Pro · 10 · DeckNow-Band-<version>.rpk
+설치: Mi Fitness 에 연결된 밴드에 AstroBox 같은 설치 도구로 rpk 를 넣습니다 (샤오미 스토어에는 없습니다).	Install: put the rpk on a band connected to Mi Fitness with an install tool such as AstroBox (it is not in Xiaomi's store).
+페어링: 밴드에는 PIN 이 없습니다. 이 폰의 DeckNow 를 PC 에 연결해 두면 밴드가 Mi Fitness → 이 폰 → PC 로 연결됩니다. 처음 한 번 Mi Fitness 가 기기 권한을 묻습니다.	Pairing: the band has no PIN. Keep DeckNow on this phone connected to a PC and the band connects through Mi Fitness → this phone → PC. The first time, Mi Fitness asks for the device permission.
+쓸 때: 이 폰의 DeckNow 앱이 켜져 있어야 합니다. 지금 이 폰: {0}	While using it, the DeckNow app on this phone must be running. This phone now: {0}
+밴드 연결 기능이 없는 빌드	a build without the band bridge
+PC 에 연결되지 않음 → 먼저 '연결' 탭에서 PC 연결	not connected to a PC → connect one in the 'Connect' tab first
+{0} 에 연결됨 · 밴드 준비 완료	connected to {0} · band ready
+샤오미 워치 (Vela)	Xiaomi watch (Vela)
+Xiaomi Watch S3 · S4 · S5 · Redmi Watch 5 · 6 · DeckNow-Watch-<버전>.rpk	Xiaomi Watch S3 · S4 · S5 · Redmi Watch 5 · 6 · DeckNow-Watch-<version>.rpk
+설치: AIoT-IDE(워치 S4) 나 AstroBox 같은 설치 도구로 rpk 를 넣습니다.	Install: put the rpk on the watch with AIoT-IDE (Watch S4) or an install tool such as AstroBox.
+페어링: 시계의 DeckNow › 연결 › PC 주소(예: 192.168.0.10) 입력 → PC 의 DeckNow 창에 나온 6자리 PIN 입력. 시계와 PC 가 같은 Wi-Fi 여야 합니다.	Pairing: DeckNow on the watch › Connection › enter the PC address (e.g. 192.168.0.10) → enter the 6-digit PIN shown in the PC's DeckNow window. The watch and the PC must be on the same Wi-Fi.
+릴리스에서 받기	Get from the release
+설치 · 페어링 안내	Install & pairing guide
+접기	Collapse
+펼치기	Expand
+폰 · 태블릿의 DeckNow 로 보내기	Send to DeckNow on the phone/tablet
