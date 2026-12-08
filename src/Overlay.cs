@@ -37,6 +37,8 @@ namespace ReplayLite
         }
 
         protected override bool ShowWithoutActivation => true;
+        /// <summary>녹화에 찍히지 않게 (저장 알림 · REPLAY 표시가 다음 클립에 남지 않도록)</summary>
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); UI.OverlayPanel.ExcludeFromCapture(Handle); }
 
         protected override CreateParams CreateParams
         {
@@ -48,27 +50,76 @@ namespace ReplayLite
             }
         }
 
-        public void ShowToast(string title, string sub, Color accent, int corner, int seconds, Screen screen = null)
+        int _style;
+
+        /// <summary>알림 위치 이름 (0~8, 3×3)</summary>
+        public static readonly string[] PosNames = { "왼쪽 위", "위 가운데", "오른쪽 위", "왼쪽 가운데", "화면 가운데", "오른쪽 가운데", "왼쪽 아래", "아래 가운데", "오른쪽 아래" };
+        /// <summary>알림 모양 이름 (설정 순서: 0 카드 · 1 클립 완료! · 2 아이콘 · 3 표시 안 함)</summary>
+        public static readonly string[] StyleNames = { "알림 카드 (제목 · 파일 이름)", "'클립 완료!' 한 줄", "아이콘만", "표시 안 함" };
+
+        /// <summary>게임이 떠 있는 모니터 (앞에 있는 창 기준 · 없으면 주 모니터)</summary>
+        public static Screen ForegroundScreen()
         {
-            _title = title; _sub = sub; _accent = accent;
-            if (Font.FontFamily.Name != Fam("Malgun Gothic")) Font = new Font(Fam("Malgun Gothic"), 10f, FontStyle.Bold);   // ReNow 글꼴을 바꿨으면
-            using (var g = CreateGraphics())
-            using (var f2 = new Font(Fam("Malgun Gothic"), 9f))
-            {
-                int w = (int)Math.Max(g.MeasureString(title, Font).Width, g.MeasureString(sub ?? "", f2).Width) + 64;
-                Size = _indicator ? new Size(86, 30) : new Size(Math.Max(220, w), 62);
-            }
-            var wa = (screen ?? Screen.PrimaryScreen).WorkingArea;
-            int m = 24;
-            int x = corner == 0 || corner == 2 ? wa.Left + m : wa.Right - Width - m;
-            int y = corner == 0 || corner == 1 ? wa.Top + m : wa.Bottom - Height - m;
+            try { var h = Native.GetForegroundWindow(); if (h != IntPtr.Zero) return Screen.FromHandle(h); } catch { }
+            return Screen.PrimaryScreen;
+        }
+
+        /// <param name="pos">0~8 (3×3 위치)</param>
+        /// <param name="style">0 카드 · 1 '클립 완료!' · 2 아이콘만</param>
+        public void ShowToast(string title, string sub, Color accent, int pos, int seconds, Screen screen = null, int style = 0)
+        {
+            Prepare(title, sub, accent, style);
+            var wa = (screen ?? ForegroundScreen()).WorkingArea;
+            float k = DeviceDpi / 96f;
+            int m = (int)(24 * k);
+            pos = Math.Max(0, Math.Min(8, pos));
+            int col = pos % 3, row = pos / 3;
+            int x = col == 0 ? wa.Left + m : col == 1 ? wa.Left + (wa.Width - Width) / 2 : wa.Right - Width - m;
+            int y = row == 0 ? wa.Top + m : row == 1 ? wa.Top + (wa.Height - Height) / 2 : wa.Bottom - Height - m;
             Location = new Point(x, y);
-            using (var gp = Round(new Rectangle(0, 0, Width, Height), 12)) Region = new Region(gp);
             _life = _indicator ? int.MaxValue : seconds * 1000 / _timer.Interval;
             _tick = 0;
             if (!Visible) Show();
             Invalidate();
             _timer.Start();
+        }
+
+        /// <summary>개발용: 화면에 띄우지 않고 그림으로 (모양 확인)</summary>
+        internal Bitmap DevRender(string title, string sub, Color accent, int style)
+        {
+            Prepare(title, sub, accent, style);
+            var bmp = new Bitmap(Width + 16, Height + 16);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.FromArgb(90, 110, 90));
+                g.TranslateTransform(8, 8);
+                g.SetClip(Region, System.Drawing.Drawing2D.CombineMode.Replace);
+                using (var b = new SolidBrush(BackColor)) g.FillRectangle(b, 0, 0, Width, Height);
+                OnPaint(new PaintEventArgs(g, new Rectangle(0, 0, Width, Height)));
+            }
+            return bmp;
+        }
+
+        void Prepare(string title, string sub, Color accent, int style)
+        {
+            _title = title; _sub = sub; _accent = accent; _style = _indicator ? 0 : Math.Max(0, Math.Min(2, style));
+            if (Font.FontFamily.Name != Fam("Malgun Gothic")) Font = new Font(Fam("Malgun Gothic"), 10f, FontStyle.Bold);   // ReNow 글꼴을 바꿨으면
+            float k = DeviceDpi / 96f;
+            using (var g = CreateGraphics())
+            using (var f2 = new Font(Fam("Malgun Gothic"), 9f))
+            using (var f3 = new Font(Fam("Malgun Gothic"), 12f, FontStyle.Bold))
+            {
+                if (_indicator) Size = new Size((int)(86 * k), (int)(30 * k));
+                else if (_style == 1) Size = new Size(TextRenderer.MeasureText(g, I18n.T("클립 완료!"), f3).Width + (int)(70 * k), (int)(48 * k));
+                else if (_style == 2) Size = new Size((int)(56 * k), (int)(56 * k));
+                else
+                {
+                    int w = (int)Math.Max(g.MeasureString(I18n.T(title), Font).Width, g.MeasureString(I18n.T(sub ?? ""), f2).Width) + (int)(64 * k);
+                    Size = new Size(Math.Max((int)(220 * k), w), (int)(62 * k));
+                }
+            }
+            if (_style == 2) using (var gp = new GraphicsPath()) { gp.AddEllipse(0, 0, Width, Height); Region = new Region(gp); }
+            else using (var gp = Round(new Rectangle(0, 0, Width, Height), _style == 1 ? Height / 2 : (int)(12 * k))) Region = new Region(gp);
         }
 
         void OnTick(object s, EventArgs e)
@@ -101,21 +152,44 @@ namespace ReplayLite
             if (_indicator)
             {
                 bool on = (_tick / 20) % 2 == 0;
-                using (var b = new SolidBrush(on ? _accent : Color.FromArgb(120, _accent))) g.FillEllipse(b, 12, 9, 12, 12);
+                float ki = DeviceDpi / 96f;
+                using (var b = new SolidBrush(on ? _accent : Color.FromArgb(120, _accent))) g.FillEllipse(b, 12 * ki, 9 * ki, 12 * ki, 12 * ki);
                 using (var f = new Font(Fam("Segoe UI"), 9f, FontStyle.Bold))
-                    TextRenderer.DrawText(g, I18n.T(_title ?? "REC"), f, new Rectangle(30, 0, Width - 34, Height), Color.White, TextFormatFlags.VerticalCenter);
+                    TextRenderer.DrawText(g, I18n.T(_title ?? "REC"), f, new Rectangle((int)(30 * ki), 0, Width - (int)(34 * ki), Height), Color.White, TextFormatFlags.VerticalCenter);
                 return;
             }
-            using (var b = new SolidBrush(_accent)) g.FillRectangle(b, 0, 0, 5, Height);
-            using (var b = new SolidBrush(_accent)) g.FillEllipse(b, 18, Height / 2 - 9, 18, 18);
-            using (var p = new Pen(Color.White, 2.2f))
+            float k = DeviceDpi / 96f;
+            if (_style == 2)
+            {
+                // 아이콘만: 강조색 원 + 흰 체크
+                using (var b = new SolidBrush(_accent)) g.FillEllipse(b, 0, 0, Width, Height);
+                float c = Width / 2f, u = Width / 56f;
+                using (var p = new Pen(Color.White, 4f * u) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    g.DrawLines(p, new[] { new PointF(c - 11 * u, c), new PointF(c - 3 * u, c + 8 * u), new PointF(c + 12 * u, c - 8 * u) });
+                return;
+            }
+            if (_style == 1)
+            {
+                // '클립 완료!' 한 줄: 둥근 알약 + 체크 원
+                float d = Height - 16 * k;
+                using (var b = new SolidBrush(_accent)) g.FillEllipse(b, 8 * k, 8 * k, d, d);
+                float cx = 8 * k + d / 2, cy = Height / 2f, u = d / 32f;
+                using (var p = new Pen(Color.White, 3f * u) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                    g.DrawLines(p, new[] { new PointF(cx - 7 * u, cy), new PointF(cx - 2 * u, cy + 5 * u), new PointF(cx + 8 * u, cy - 5 * u) });
+                using (var f3 = new Font(Fam("Malgun Gothic"), 12f, FontStyle.Bold))
+                    TextRenderer.DrawText(g, I18n.T("클립 완료!"), f3, new Rectangle((int)(16 * k + d), 0, Width - (int)(16 * k + d), Height), Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+                return;
+            }
+            using (var b = new SolidBrush(_accent)) g.FillRectangle(b, 0, 0, 5 * k, Height);
+            using (var b = new SolidBrush(_accent)) g.FillEllipse(b, 18 * k, Height / 2 - 9 * k, 18 * k, 18 * k);
+            using (var p = new Pen(Color.White, 2.2f * k))
             {
                 // 체크 표시
-                g.DrawLines(p, new[] { new PointF(22.5f, Height / 2f), new PointF(26f, Height / 2f + 3.5f), new PointF(32f, Height / 2f - 3.5f) });
+                g.DrawLines(p, new[] { new PointF(22.5f * k, Height / 2f), new PointF(26f * k, Height / 2f + 3.5f * k), new PointF(32f * k, Height / 2f - 3.5f * k) });
             }
-            TextRenderer.DrawText(g, I18n.T(_title), Font, new Rectangle(46, 10, Width - 52, 22), Color.White, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+            TextRenderer.DrawText(g, I18n.T(_title), Font, new Rectangle((int)(46 * k), (int)(10 * k), Width - (int)(52 * k), (int)(22 * k)), Color.White, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
             using (var f2 = new Font(Fam("Malgun Gothic"), 9f))
-                TextRenderer.DrawText(g, I18n.T(_sub ?? ""), f2, new Rectangle(46, 32, Width - 52, 20), Color.FromArgb(190, 190, 200), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, I18n.T(_sub ?? ""), f2, new Rectangle((int)(46 * k), (int)(32 * k), Width - (int)(52 * k), (int)(20 * k)), Color.FromArgb(190, 190, 200), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         }
 
         protected override void Dispose(bool disposing)

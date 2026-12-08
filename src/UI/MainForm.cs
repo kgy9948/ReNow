@@ -656,17 +656,28 @@ namespace ReplayLite.UI
         // ═════════════════════════════════════════════════════════════
         void BuildOverlay(FlowLayoutPanel f)
         {
-            PageHeader(f, "오버레이 · 알림", "저장하면 게임 화면 위에 잠깐 표시됩니다 (테두리 없는 창/창 모드 게임에서 보임).");
-            var c = Card(f, "화면 오버레이");
-            Row(c, "저장 알림", Switch("게임 화면 위에 '저장됨' 표시", _s.Overlay, v => _s.Overlay = v));
-            Row(c, "위치", Combo(200, _s.OverlayCorner, v => _s.OverlayCorner = v, "왼쪽 위", "오른쪽 위", "왼쪽 아래", "오른쪽 아래"));
+            PageHeader(f, "오버레이 · 알림", "저장하면 게임 화면 위에 잠깐 표시됩니다 (테두리 없는 창/창 모드 게임에서 보임). 알림 · 오버레이는 녹화에 찍히지 않습니다.");
+            var c = Card(f, "저장 알림");
+            Row(c, "모양", Combo(300, _s.Overlay ? _s.OverlayStyle : 3, v => { _s.Overlay = v != 3; if (v != 3) _s.OverlayStyle = v; }, OverlayToast.StyleNames));
+            var posName = L.Text(OverlayToast.PosNames[Math.Max(0, Math.Min(8, _s.OverlayPos))], false);
+            var pick = new PosPicker(_s.OverlayPos);
+            pick.SelectedChanged += (s, e) =>
+            {
+                int v = pick.Selected, col = v % 3, row = v / 3;
+                _s.OverlayPos = v;
+                _s.OverlayCorner = (row == 2 ? 2 : 0) + (col == 2 ? 1 : 0);   // 예전 버전과 맞춤 (가장 가까운 모서리)
+                posName.Text = I18n.T(OverlayToast.PosNames[v]);
+                MarkDirty();
+            };
+            Row(c, "위치", L.Row(pick, L.Stack(posName, L.Text("화면 그림에서 칸을 누르세요.\n게임이 떠 있는 모니터에 표시됩니다.", true, 260))));
             Row(c, "표시 시간", L.Row(Number(1, 15, _s.OverlaySeconds, v => _s.OverlaySeconds = v), Unit("초")));
             Row(c, "녹화 표시", Switch("버퍼가 동작하는 동안 작은 REPLAY 표시를 띄움", _s.RecIndicator, v => _s.RecIndicator = v));
-            var test = new TButton("미리 보기", BtnKind.Normal, "");
+            var test = new TButton("미리 보기", BtnKind.Normal, "");
             test.Click += (s, e) =>
             {
+                if (!_s.Overlay) { Msg("알림 모양이 '표시 안 함' 입니다."); return; }
                 var toast = new OverlayToast();
-                toast.ShowToast("리플레이 저장됨 · 30초", "미리 보기 · " + T.Cur.Name + " 테마", T.Cur.Rec, _s.OverlayCorner, Math.Max(1, _s.OverlaySeconds));
+                toast.ShowToast("리플레이 저장됨 · 30초", "미리 보기 · " + T.Cur.Name + " 테마", T.Cur.Rec, _s.OverlayPos, Math.Max(1, _s.OverlaySeconds), Screen.FromControl(this), _s.OverlayStyle);
                 var tm = new Timer { Interval = Math.Max(1, _s.OverlaySeconds) * 1000 + 800 };
                 tm.Tick += (o, a) => { tm.Dispose(); toast.Dispose(); };
                 tm.Start();
@@ -674,8 +685,46 @@ namespace ReplayLite.UI
             Row(c, "", test);
 
             var n = Card(f, "알림 · 소리");
-            Row(n, "알림", Switch("오버레이를 끄면 Windows 알림으로 표시", _s.NotifyOnSave, v => _s.NotifyOnSave = v));
+            Row(n, "알림", Switch("알림을 '표시 안 함' 으로 두면 Windows 알림으로 표시", _s.NotifyOnSave, v => _s.NotifyOnSave = v));
             Row(n, "효과음", Switch("저장 시 효과음", _s.SoundOnSave, v => _s.SoundOnSave = v));
+
+            var o2 = Card(f, "ReNow 오버레이", "단축키로 게임 위에 여는 작은 패널 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료 · 다시 시작");
+            Row(o2, "사용", Switch("ReNow 오버레이 켜기 (기본 꺼짐)", _s.Panel, v => _s.Panel = v));
+            Row(o2, "단축키", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("한 번 더 누르거나 Esc 로 닫기")));
+            Row(o2, "뒤 화면", L.Row(Combo(240, _s.PanelBackdrop, v => _s.PanelBackdrop = v, OverlayPanel.BackdropNames), Unit("오버레이가 열린 동안")));
+            var items = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
+            foreach (var (key, name) in OverlayPanel.Items)
+            {
+                string k = key;
+                items.Controls.Add(Switch(name, _s.PanelHas(k), v => _s.PanelItems = ListToggle(_s.PanelItems, k, v)));
+            }
+            Row(o2, "보일 칸", items);
+            var sets = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
+            foreach (var (key, name, restart) in OverlayPanel.QuickSettings)
+            {
+                string k = key;
+                sets.Controls.Add(Switch(name + (restart ? " ↻" : ""), _s.PanelSet(k), v => _s.PanelSettings = ListToggle(_s.PanelSettings, k, v)));
+            }
+            sets.Controls.Add(L.Text("빠른 설정 칸에서 바꿀 수 있는 설정입니다. ↻ 는 바꾸면 리플레이 버퍼가 새로 시작됩니다.", true, 460));
+            Row(o2, "바꿀 수 있는 설정", sets);
+            var tryIt = new TButton("지금 열어 보기", BtnKind.Normal, "");
+            tryIt.Click += (s, e) => _app.OpenPanel(_s);
+            Row(o2, "", L.Row(tryIt, Unit("편집 중인 칸 구성으로 열림 (적용하지 않아도)")));
+        }
+
+        /// <summary>쉼표 목록에 넣기 · 빼기</summary>
+        static string ListToggle(string list, string key, bool on)
+        {
+            var l = (list ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0 && x != key).ToList();
+            if (on) l.Add(key);
+            return string.Join(",", l);
+        }
+
+        /// <summary>오버레이에서 바꾼 설정: 그 항목만 이 창의 값에도 적용하고 지금 페이지를 다시 그림 (편집 중인 다른 값은 그대로)</summary>
+        internal void SyncFrom(List<Action<AppSettings>> changes)
+        {
+            foreach (var ch in changes) ch(_s);
+            if (_page != null) ShowPage(_page);
         }
 
         // ═════════════════════════════════════════════════════════════

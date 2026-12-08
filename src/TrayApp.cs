@@ -33,7 +33,7 @@ namespace ReplayLite
         public string LastSavedPath => _lastSavedPath;
 
         readonly NotifyIcon _tray;
-        readonly HotkeyWindow _hkSave = new HotkeyWindow(0x5250), _hkShort = new HotkeyWindow(0x5251), _hkToggle = new HotkeyWindow(0x5252);
+        readonly HotkeyWindow _hkSave = new HotkeyWindow(0x5250), _hkShort = new HotkeyWindow(0x5251), _hkToggle = new HotkeyWindow(0x5252), _hkPanel = new HotkeyWindow(0x5253);
         readonly SynchronizationContext _ui;
         readonly ToolStripMenuItem _miStatus, _miSave, _miShort, _miToggle, _miAdmin;
         readonly System.Windows.Forms.Timer _timer;
@@ -44,6 +44,7 @@ namespace ReplayLite
         Icon _icon;
         EngineState _iconState = (EngineState)(-1);
         OverlayToast _toast, _indicator;
+        OverlayPanel _panel;
 
         public TrayApp(bool showSettings)
         {
@@ -99,6 +100,7 @@ namespace ReplayLite
             _hkSave.Pressed += () => SaveReplay();
             _hkShort.Pressed += () => SaveReplay(Settings.ShortSeconds);
             _hkToggle.Pressed += ToggleBuffer;
+            _hkPanel.Pressed += TogglePanel;
             RegisterHotkey();
 
             Engine.StateChanged += () => _ui.Post(_ => { if (_exiting) return; UpdateIcon(); UpdateIndicator(); StatusChanged?.Invoke(); }, null);
@@ -190,9 +192,9 @@ namespace ReplayLite
         }
 
         /// <summary>다시 시작: 같은 인자로 새로 띄우고(이전 프로세스가 끝나길 기다림) 지금 것은 정상 종료</summary>
-        public void Restart(IWin32Window owner)
+        public void Restart(IWin32Window owner, bool ask = true)
         {
-            if (MessageBox.Show(owner, I18n.T("ReNow 를 다시 시작합니다. 메모리에 담긴 리플레이 버퍼는 비워집니다."), "ReNow",
+            if (ask && MessageBox.Show(owner, I18n.T("ReNow 를 다시 시작합니다. 메모리에 담긴 리플레이 버퍼는 비워집니다."), "ReNow",
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             try
             {
@@ -400,7 +402,7 @@ namespace ReplayLite
             }, null);
         }
 
-        public void SuspendHotkey() { _hkSave.Unregister(); _hkShort.Unregister(); _hkToggle.Unregister(); }
+        public void SuspendHotkey() { _hkSave.Unregister(); _hkShort.Unregister(); _hkToggle.Unregister(); _hkPanel.Unregister(); }
         public void ResumeHotkey() => RegisterHotkey();
 
         public bool HotkeyOk { get; private set; } = true;
@@ -411,6 +413,9 @@ namespace ReplayLite
             if (!_hkSave.Register((Keys)Settings.HotkeyKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyKeys));
             if (!_hkShort.Register((Keys)Settings.HotkeyShortKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyShortKeys));
             if (!_hkToggle.Register((Keys)Settings.HotkeyToggleKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyToggleKeys));
+            // ReNow 오버레이: 켰을 때만 단축키를 잡는다 (기본 꺼짐)
+            if (!Settings.Panel) _hkPanel.Unregister();
+            else if (!_hkPanel.Register((Keys)Settings.PanelKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.PanelKeys));
             HotkeyOk = bad.Count == 0;
             HotkeyErrors = string.Join(", ", bad);
         }
@@ -500,17 +505,54 @@ namespace ReplayLite
         public void ShowOverlay(string title, string sub)
         {
             if (_toast == null || _toast.IsDisposed) _toast = new OverlayToast();
-            _toast.ShowToast(title, sub, T.Cur.Rec, Settings.OverlayCorner, Math.Max(1, Settings.OverlaySeconds));
+            _toast.ShowToast(title, sub, T.Cur.Rec, Settings.OverlayPos, Math.Max(1, Settings.OverlaySeconds), null, Settings.OverlayStyle);
         }
 
+        /// <summary>ReNow 오버레이 열기 · 닫기 (단축키 · API)</summary>
+        public void TogglePanel()
+        {
+            if (_panel != null && !_panel.IsDisposed) { _panel.CloseOverlay(); return; }
+            if (!Settings.Panel) return;
+            OpenPanel(null);
+        }
+
+        /// <summary>오버레이 열기 (layout: 칸 구성을 읽을 설정 · 메인 창의 '지금 열어 보기')</summary>
+        public void OpenPanel(AppSettings layout)
+        {
+            if (_panel != null && !_panel.IsDisposed) _panel.CloseOverlay(false);
+            try
+            {
+                _panel = new OverlayPanel(this, layout);
+                var p = _panel;
+                p.FormClosed += (s, e) => { if (_panel == p) _panel = null; p.Dispose(); };
+                p.Open();
+            }
+            catch (Exception ex) { Log.Write("오버레이 열기 실패: " + ex); _panel = null; }
+        }
+
+        public bool PanelOpen => _panel != null && !_panel.IsDisposed && _panel.Visible;
+
+        /// <summary>오버레이에서 바꾼 설정을 열려 있는 메인 창에도 (편집 중인 값은 그대로 두고 그 항목만) · 창을 앞으로 가져오지 않음</summary>
+        internal void SyncMainForm(List<Action<AppSettings>> changes)
+        {
+            var f = _form;
+            if (f == null || f.IsDisposed) return;
+            try { f.SyncFrom(changes); } catch (Exception ex) { Log.Write("메인 창 맞추기 실패: " + ex.Message); }
+        }
+
+        public void RefreshIndicator() => UpdateIndicator();
+
+        int _indPos = -1;
         void UpdateIndicator()
         {
             bool show = Settings.RecIndicator && Engine.Running && Engine.State == EngineState.Buffering;
             if (show)
             {
                 if (_indicator == null || _indicator.IsDisposed) _indicator = new OverlayToast(true);
-                int corner = Settings.OverlayCorner == 1 ? 0 : 1;   // 알림과 반대쪽 위
-                if (!_indicator.Visible) _indicator.ShowToast("REPLAY", null, T.Cur.Rec, corner, 0);
+                int pos = Settings.OverlayPos == 2 ? 0 : 2;   // 알림이 오른쪽 위면 왼쪽 위, 아니면 오른쪽 위
+                if (_indicator.Visible && pos != _indPos) _indicator.Hide();
+                _indPos = pos;
+                if (!_indicator.Visible) _indicator.ShowToast("REPLAY", null, T.Cur.Rec, pos, 0, Screen.PrimaryScreen);
             }
             else if (_indicator != null && _indicator.Visible) _indicator.Hide();
         }
@@ -770,7 +812,8 @@ namespace ReplayLite
             try { _form?.Close(); } catch { }
             _timer.Stop();
             _showWait.Unregister(null);
-            _hkSave.Dispose(); _hkShort.Dispose(); _hkToggle.Dispose();
+            try { _panel?.Close(); } catch { }
+            _hkSave.Dispose(); _hkShort.Dispose(); _hkToggle.Dispose(); _hkPanel.Dispose();
             Events.Dispose();
             Api.Dispose();
             Engine.Dispose();

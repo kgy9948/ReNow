@@ -130,6 +130,24 @@ namespace ReplayLite
         [DataMember] public int OverlayCorner;        // 0 좌상 1 우상 2 좌하 3 우하
         [DataMember] public int OverlaySeconds;
         [DataMember] public bool RecIndicator;
+        /// <summary>저장 알림 위치 0~8 (3×3: 0 왼쪽 위 · 1 위 가운데 · 2 오른쪽 위 · 3 왼쪽 가운데 · 4 화면 가운데 · 5 오른쪽 가운데 · 6 왼쪽 아래 · 7 아래 가운데 · 8 오른쪽 아래).
+        /// -1 = 예전 설정(OverlayCorner)에서 가져옴</summary>
+        [DataMember] public int OverlayPos;
+        /// <summary>저장 알림 모양: 0 카드(제목 · 파일 이름) · 1 '클립 완료!' 한 줄 · 2 아이콘만 (표시 안 함 = Overlay 꺼짐)</summary>
+        [DataMember] public int OverlayStyle;
+
+        // ── ReNow 오버레이 (단축키로 여는 패널) ──
+        /// <summary>오버레이 패널 사용 (기본 꺼짐 · 켜야 단축키를 등록)</summary>
+        [DataMember] public bool Panel;
+        [DataMember] public int PanelKeys;
+        /// <summary>오버레이가 열린 동안 뒤 화면: 0 블러 · 1 어둡게 · 2 완전 까맣게 · 3 그대로</summary>
+        [DataMember] public int PanelBackdrop;
+        /// <summary>오버레이에 보일 칸 (쉼표): status · save · clips · mixer · settings</summary>
+        [DataMember] public string PanelItems;
+        /// <summary>오버레이에서 바꿀 수 있는 설정 (쉼표): replay · preset · mode · autoclip · notify · indicator · desktop · mic</summary>
+        [DataMember] public string PanelSettings;
+        public bool PanelHas(string key) => ("," + (PanelItems ?? "") + ",").Contains("," + key + ",");
+        public bool PanelSet(string key) => ("," + (PanelSettings ?? "") + ",").Contains("," + key + ",");
 
         // ── 2.0: 연동 / 공유 ────────────────────
         [DataMember] public bool ApiEnabled;
@@ -188,13 +206,16 @@ namespace ReplayLite
         [DataMember] public string ProbeKey;
         [DataMember] public string ProbeResult;      // "h264_nvenc,hevc_nvenc,libx264|dup"
 
-        public AppSettings() { SetDefaults(); }
+        public AppSettings() { SetDefaults(); OverlayPos = 2; }
 
         [OnDeserializing]
         void OnDeserializing(StreamingContext c) { SetDefaults(); }
 
         [OnDeserialized]
-        void OnDeserialized(StreamingContext c) { ResMode = ResourceLimits.Migrate(ResMode); FfPriLevel = -1; FfGpuLevel = -1; if (StartupView != "window" && StartupView != "quiet") StartupView = "notify"; }
+        void OnDeserialized(StreamingContext c) { ResMode = ResourceLimits.Migrate(ResMode); FfPriLevel = -1; FfGpuLevel = -1; if (StartupView != "window" && StartupView != "quiet") StartupView = "notify";
+            if (OverlayPos < 0 || OverlayPos > 8) OverlayPos = OverlayCorner == 0 ? 0 : OverlayCorner == 2 ? 6 : OverlayCorner == 3 ? 8 : 2;
+            if (OverlayStyle < 0 || OverlayStyle > 2) OverlayStyle = 0;
+            if (PanelBackdrop < 0 || PanelBackdrop > 3) PanelBackdrop = 0; }
 
         void SetDefaults()
         {
@@ -287,6 +308,13 @@ namespace ReplayLite
             OverlayCorner = 1;
             OverlaySeconds = 3;
             RecIndicator = false;
+            OverlayPos = -1;
+            OverlayStyle = 0;
+            Panel = false;
+            PanelKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.O);
+            PanelBackdrop = 0;
+            PanelItems = "status,save,clips,mixer,settings";
+            PanelSettings = "replay,preset,autoclip,notify";
 
             ApiEnabled = true;
             ApiPort = 48200;

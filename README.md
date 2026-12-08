@@ -44,6 +44,8 @@
 | ⚡ **자동 클립** | League of Legends 라이브 클라이언트 API 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 …)에서 자동 저장 |
 | 🗂️ **클립 보관함** | 재생 · 다듬기 · 디스코드 웹훅으로 보내기(용량 초과 시 자동 압축) |
 | 📤 **빠른 공유 · 편집** | 여러 구간 자르기 · 빼기, 화면 일부만 자르기(16:9 · 9:16 · 1:1 · 4:5), 소리 있는 미리 보기 → 파일 · 디스코드 · 카카오톡 · 유튜브 · 쇼츠 · 릴스 · 틱톡 · X · GIF 에 맞춰 만들고, 클립보드에 넣거나 업로드 페이지를 엶 |
+| 🕹️ **ReNow 오버레이** | 단축키(기본 `Ctrl + Alt + O`)로 게임 위에 여는 패널: 상태 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료/다시 시작. 보일 칸과 바꿀 설정을 고르고, 뒤 화면은 블러 · 어둡게 · 까맣게 · 그대로 (기본 꺼짐) |
+| 🔔 **저장 알림** | 화면 9곳 중 원하는 위치에, 알림 카드 · '클립 완료!' · 아이콘만 · 표시 안 함. 알림 · 오버레이는 녹화에 찍히지 않음 |
 | 📱 **DeckNow 연동** | 로컬 API로 태블릿 컴패니언 앱에서 저장 · 재생 · 믹서 조절 |
 | 🎨 **테마 12종** | Windows 11 Fluent · Windows 10 · Aero · Luna · macOS 풍 등 |
 | 🪶 **가벼움** | 실행 파일 약 640KB, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리 반환 |
@@ -182,7 +184,7 @@ dotnet build -c Release
 It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
 using `ffmpeg -c copy` (no re-encode). Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
-a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a local API for the DeckNow tablet companion, 12 window themes.
+a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the DeckNow tablet companion, 12 window themes.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).
 
 Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\ReNow.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.

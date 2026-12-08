@@ -111,6 +111,38 @@ namespace ReplayLite.UI
                             ed.Close();
                             continue;
                         }
+                        if (p == "overlaypanel")
+                        {
+                            // ReNow 오버레이: 화면 밖에 (뒤 화면 없이 · 포커스 안 뺏고) 열어 캡처 + 알림 모양 3가지 + 블러 (합성 그림)
+                            var lay = app.Settings.Clone();
+                            lay.PanelBackdrop = 3;
+                            lay.PanelItems = "status,save,clips,mixer,settings";
+                            lay.PanelSettings = "replay,preset,mode,autoclip,notify,indicator,desktop,mic";
+                            var op = new OverlayPanel(app, lay) { DevNoActivate = true };
+                            var size = op.Size;
+                            op.Location = new Point(-32000 + 100, -32000 + 100);
+                            op.Show();
+                            op.Size = size;
+                            await Task.Delay(2500);
+                            using (var bmp = new Bitmap(op.Width, op.Height, PixelFormat.Format24bppRgb)) { op.DrawToBitmap(bmp, new Rectangle(Point.Empty, op.Size)); bmp.Save(Path.Combine(dir, $"{i}_overlaypanel.png"), ImageFormat.Png); }
+                            if (Dump) File.WriteAllText(Path.Combine(dir, $"{i}_overlaypanel.txt"), Tree(op, 0));
+                            op.CloseOverlay(false);
+                            for (int st = 0; st < 3; st++)
+                                using (var tt = new OverlayToast())
+                                using (var bmp = tt.DevRender("리플레이 저장됨 · 30초", "Replay_2026-12-09_12-00-00.mp4", T.Cur.Rec, st))
+                                    bmp.Save(Path.Combine(dir, $"{i}_toast{st}.png"), ImageFormat.Png);
+                            using (var src = new Bitmap(960, 540))
+                            {
+                                using (var g = Graphics.FromImage(src))
+                                {
+                                    g.Clear(Color.SkyBlue);
+                                    for (int y = 0; y < 540; y += 60) for (int x = (y / 60 % 2) * 60; x < 960; x += 120) g.FillRectangle(Brushes.DarkGreen, x, y, 60, 60);
+                                    using (var fnt = new Font("Segoe UI", 48, FontStyle.Bold)) g.DrawString("GAME 123", fnt, Brushes.White, 300, 220);
+                                }
+                                using (var b = OverlayPanel.DevBlur(src)) b.Save(Path.Combine(dir, $"{i}_blur.png"), ImageFormat.Png);
+                            }
+                            continue;
+                        }
                         if (p == "themesync")
                         {
                             Log.Write("테마 맞추기 시험: 시작 테마=" + original);

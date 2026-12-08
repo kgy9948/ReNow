@@ -2713,3 +2713,67 @@ X (트위터)	X (Twitter)
 프레임 불러오는 중…	Loading frames…
 마이크 미리 듣기	Mic preview
 주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · DeckNow 연동 · 테마 12종	Features: game auto-detect · auto clips (LoL · CS2 · Dota 2 · Rocket League · F1) · per-app audio · multi-track · HEVC/AV1/10bit · recording presets · clip editing · quick share (Discord · YouTube · Instagram and more) · overlay · DeckNow link · 12 themes
+# DeckNow 연결 알림 · ReNow 저장 알림 위치/모양 · ReNow 오버레이
+위 가운데	Top center
+왼쪽 가운데	Left center
+화면 가운데	Screen center
+오른쪽 가운데	Right center
+아래 가운데	Bottom center
+알림 카드 (제목 · 파일 이름)	Notification card (title · file name)
+'클립 완료!' 한 줄	One line: 'Clip saved!'
+표시 안 함	Don't show
+클립 완료!	Clip saved!
+블러	Blur
+완전 까맣게	Fully black
+그대로 (아무것도 안 함)	Leave as is (do nothing)
+녹화 상태	Recording status
+저장 버튼	Save buttons
+녹음 믹서 (음량 · 음소거)	Recording mixer (volume · mute)
+저장 알림 모양	Save notification style
+녹화 표시 (REPLAY)	Recording indicator (REPLAY)
+ReNow 오버레이	ReNow overlay
+오버레이 · {0} · Esc 로 닫기	Overlay · {0} · Esc to close
+리플레이 저장 · {0}초	Save replay · {0}s
+최근 {0}초만	Last {0}s only
+단축키: 저장 {0} · 짧게 저장 {1}	Hotkeys: save {0} · short save {1}
+바로 적용 · 녹화 중인 소리에만 (Windows 음량은 그대로)	Applies right away · only to the recorded sound (Windows volume stays the same)
+녹음하는 소리가 없습니다 (시스템 소리 · 마이크 녹음이 모두 꺼짐).	Nothing is being recorded (system sound and microphone recording are both off).
+↻ 표시는 바꾸면 리플레이 버퍼가 새로 시작됩니다	Changing a setting marked ↻ restarts the replay buffer
+(지금 설정 · 프리셋 아님)	(current settings · not a preset)
+저장 후 새로	Restart after save
+게임 이벤트(킬 · 골 등)에서 자동 저장	Save automatically on game events (kills, goals…)
+버퍼가 도는 동안 작은 REPLAY 표시	Small REPLAY badge while the buffer runs
+시스템 · 게임 소리 녹음	Record system · game sound
+ReNow 종료	Quit ReNow
+ReNow 다시 시작	Restart ReNow
+프로그램 열기	Open ReNow
+한 번 더 누르면 종료	Press again to quit
+한 번 더 누르면 다시 시작	Press again to restart
+종료 · 다시 시작하면 메모리에 모아 둔 리플레이 버퍼는 비워집니다.	Quitting or restarting clears the replay buffer held in memory.
+저장하면 게임 화면 위에 잠깐 표시됩니다 (테두리 없는 창/창 모드 게임에서 보임). 알림 · 오버레이는 녹화에 찍히지 않습니다.	Shown briefly over the game when you save (visible in borderless/windowed games). Notifications and the overlay never appear in recordings.
+화면 그림에서 칸을 누르세요.	Click a spot on the screen picture.
+게임이 떠 있는 모니터에 표시됩니다.	Shown on the monitor the game is on.
+알림 모양이 '표시 안 함' 입니다.	The notification style is set to 'Don't show'.
+알림을 '표시 안 함' 으로 두면 Windows 알림으로 표시	Use a Windows notification when the style is 'Don't show'
+단축키로 게임 위에 여는 작은 패널 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료 · 다시 시작	A small panel you open over the game with a hotkey · save · recent clips · recording mixer · quick settings · quit · restart
+ReNow 오버레이 켜기 (기본 꺼짐)	Turn on the ReNow overlay (off by default)
+한 번 더 누르거나 Esc 로 닫기	Press it again or Esc to close
+뒤 화면	Background
+오버레이가 열린 동안	while the overlay is open
+보일 칸	Sections shown
+바꿀 수 있는 설정	Settings you can change
+빠른 설정 칸에서 바꿀 수 있는 설정입니다. ↻ 는 바꾸면 리플레이 버퍼가 새로 시작됩니다.	Settings you can change in the quick settings section. Changing one marked ↻ restarts the replay buffer.
+지금 열어 보기	Open it now
+편집 중인 칸 구성으로 열림 (적용하지 않아도)	Opens with the sections you're editing (even before Apply)
+오버레이 열기	Open overlay
+ReNow 오버레이를 켰을 때만 (오버레이 · 알림 페이지)	Only when the ReNow overlay is on (Overlay · notifications page)
+📱 {0} 이(가) 연결하려고 합니다	📱 {0} wants to connect
+PIN {0} {1} 을(를) 앱에 입력하세요 · 눌러서 DeckNow 창 열기	Enter PIN {0} {1} in the app · click to open DeckNow
+📱 {0}: PIN 이 맞지 않습니다	📱 {0}: wrong PIN
+PC 의 DeckNow 창에 보이는 PIN 을 확인하세요 · 눌러서 열기	Check the PIN shown in the DeckNow window on the PC · click to open
+📱 {0} 연결됨	📱 {0} connected
+이 PC 와 페어링했습니다	Paired with this PC
+페어링한 기기가 다시 연결되었습니다	A paired device connected again
+폰 · 태블릿이 연결(페어링)하려고 하면 알림 (PIN 함께 표시)	Notify me when a phone or tablet tries to connect (pair), with the PIN
+페어링한 기기가 10분 넘게 없다가 다시 연결되면 알림	Notify me when a paired device reconnects after 10+ minutes away
+PC 화면의 DeckNow 창이나 PC 에 뜬 알림의 6자리 PIN을 입력하세요.	Enter the 6-digit PIN shown in the DeckNow window or the notification on the PC.
