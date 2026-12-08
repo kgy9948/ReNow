@@ -5,21 +5,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReNow — 방금 그 장면을 저장하는 초경량 리플레이 녹화기</title>
 <meta name="description" content="트레이에 조용히 있다가 단축키 한 번이면 지나간 30초를 저장하는 Windows용 초경량 리플레이 녹화기. GPU 직결 인코딩, 재인코딩 없는 저장, 클립 보관함.">
-<meta property="og:title" content="ReNow — 방금 그 장면, 놓치지 마세요">
-<meta property="og:description" content="Windows용 초경량 리플레이 녹화기 · Ctrl+Alt+F10 한 번으로 지난 30초 저장">
+<meta property="og:title" content="ReNow — instant replay for Windows">
+<meta property="og:description" content="A tiny instant-replay recorder for Windows: keep the last 30 seconds in RAM, save them with Ctrl+Alt+F10.">
 <meta property="og:image" content="https://kgy9948.github.io/ReNow/images/home.png">
 <meta name="theme-color" content="#0c0d10">
+<!--KIT:BOOT--><script>/* theme + language before first paint */(()=>{const d=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
+d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
+d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23111'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ff3b3b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
+/* ReNow: a broadcast control room. Dark = on-air booth, light = daylight studio monitor. */
 :root{
   --bg:#0c0d10; --bg2:#121419; --card:#171a21; --line:#252a34; --line2:#323947;
   --tx:#e9ecf2; --tx2:#a4acbb; --tx3:#6d7585;
   --rec:#ff3b3b; --rec2:#ff6b5b; --amber:#ffb547; --ok:#3ddc97;
-  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
-  --r:14px;
+  --navbg:rgba(12,13,16,.8); --glow1:rgba(255,59,59,.16); --glow2:rgba(255,181,71,.07); --scan:rgba(255,255,255,.018);
+  --bufbg:linear-gradient(#12141a,#0e1014); --trk:#0a0b0e; --toast:rgba(20,22,28,.95); --note:#15140f; --pre:#08090b; --pretx:#d7dbe3;
+  --kbd1:#2a2f3a; --kbd2:#1d2129; --kbdb:#3a4150; --kbdtx:#fff; --chip:#1f2430; --chiptx:#cdd3df; --shadow:rgba(0,0,0,.8);
+  --kf-bg:#07080a; --kf-tx:#8d939f; --kf-hi:#fff; --kf-hov:rgba(255,255,255,.06); --kf-act:rgba(255,59,59,.18); --kf-line:#1b1f26;
+  --kf-font:600 12px/1 'JetBrains Mono','Pretendard Variable',monospace;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace; --r:14px;
+}
+html[data-theme=light]{
+  --bg:#f4f4f1; --bg2:#ebebe6; --card:#ffffff; --line:#e0e0d9; --line2:#cfcfc6;
+  --tx:#141519; --tx2:#4c515c; --tx3:#868b95;
+  --rec:#e5302f; --rec2:#d93a2b; --amber:#b9740f; --ok:#0f9b63;
+  --navbg:rgba(244,244,241,.85); --glow1:rgba(229,48,47,.10); --glow2:rgba(255,181,71,.12); --scan:rgba(0,0,0,.02);
+  --bufbg:linear-gradient(#ffffff,#f3f3f0); --trk:#ecece7; --toast:rgba(255,255,255,.97); --note:#fff8ea; --pre:#1a1c21; --pretx:#e5e8ee;
+  --kbd1:#ffffff; --kbd2:#ecece7; --kbdb:#c9c9c0; --kbdtx:#141519; --chip:#141519; --chiptx:#fff; --shadow:rgba(40,40,30,.28);
+  --kf-bg:#e9e9e3; --kf-tx:#646a74; --kf-hi:#111; --kf-hov:rgba(0,0,0,.05); --kf-act:rgba(229,48,47,.12); --kf-line:#d6d6ce;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -29,21 +47,27 @@ img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 .mono{font-family:var(--mono)}
 /* nav */
-nav{position:sticky;top:0;z-index:20;background:rgba(12,13,16,.78);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:22px;height:58px}
+nav.top{position:sticky;top:0;z-index:20;background:var(--navbg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:20px;height:58px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.01em}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--rec);box-shadow:0 0 0 4px rgba(255,59,59,.18),0 0 18px var(--rec);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.45;box-shadow:0 0 0 2px rgba(255,59,59,.1),0 0 6px var(--rec)}}
-nav .links{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--tx2)}
-nav .links a{text-decoration:none}
-nav .links a:hover{color:var(--tx)}
+nav.top .links{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--tx2)}
+nav.top .links a{text-decoration:none}
+nav.top .links a:hover{color:var(--tx)}
 .gh{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);padding:6px 12px;border-radius:999px;font-size:13px;text-decoration:none;color:var(--tx)}
 .gh:hover{border-color:var(--tx3)}
-@media(max-width:760px){nav .links{display:none}nav .gh{margin-left:auto}}
+/* switches = little broadcast console keys */
+.kctl button{height:30px;padding:0 10px;border-radius:6px;border:1px solid var(--line2);background:var(--card);color:var(--tx2);font:700 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;box-shadow:inset 0 -2px 0 var(--line)}
+.kctl button:hover{color:var(--tx);border-color:var(--tx3)}
+.kctl .lg b{opacity:.4}
+html[lang=ko] .kctl .lg .lk,html[lang=en] .kctl .lg .le{color:var(--rec)}
+@media(max-width:860px){nav.top .links{display:none}.kctl{margin-left:auto}}
+@media(max-width:420px){.kctl .tl{display:none}.gh span{display:none}}
 /* hero */
 .hero{position:relative;overflow:hidden;padding:72px 0 40px;border-bottom:1px solid var(--line)}
-.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(800px 420px at 85% 10%,rgba(255,59,59,.16),transparent 60%),radial-gradient(600px 300px at 0% 100%,rgba(255,181,71,.07),transparent 60%);pointer-events:none}
-.hero:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);pointer-events:none}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(800px 420px at 85% 10%,var(--glow1),transparent 60%),radial-gradient(600px 300px at 0% 100%,var(--glow2),transparent 60%);pointer-events:none}
+.hero:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,var(--scan) 0 1px,transparent 1px 3px);pointer-events:none}
 .hero .wrap{position:relative;display:grid;grid-template-columns:1fr 1.12fr;gap:48px;align-items:center}
 .hero .wrap>*{min-width:0}
 @media(max-width:960px){.hero .wrap{grid-template-columns:1fr}}
@@ -55,27 +79,27 @@ h1 em{font-style:normal;color:var(--rec)}
 .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;border:1px solid var(--line2);background:var(--card);color:var(--tx);transition:transform .15s,border-color .15s,background .15s}
 .btn:hover{transform:translateY(-1px);border-color:var(--tx3)}
 .btn.primary{background:var(--rec);border-color:var(--rec);color:#fff;box-shadow:0 10px 30px -10px rgba(255,59,59,.7)}
-.btn.primary:hover{background:#ff5050}
+.btn.primary:hover{filter:brightness(1.08)}
 .btn small{font-weight:500;opacity:.75;font-size:12px}
 .meta{margin-top:18px;font-size:13px;color:var(--tx3)}
 .meta b{color:var(--tx2);font-weight:600}
 /* hero visual */
-.screen{position:relative;border-radius:14px;border:1px solid var(--line2);background:#000;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 6px rgba(255,255,255,.02)}
+.screen{position:relative;border-radius:14px;border:1px solid var(--line2);background:#000;box-shadow:0 40px 80px -30px var(--shadow),0 0 0 6px rgba(127,127,127,.05)}
 .screen img{border-radius:13px 13px 0 0;width:100%;height:auto;aspect-ratio:1280/700;object-fit:cover;object-position:top}
 .screen .rec{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:8px;font:700 12px var(--mono);background:rgba(0,0,0,.72);padding:5px 10px;border-radius:6px;color:#fff;letter-spacing:.08em}
-.buffer{padding:14px 16px 16px;border-top:1px solid var(--line);background:linear-gradient(#12141a,#0e1014);border-radius:0 0 13px 13px}
-.buffer .row{display:flex;justify-content:space-between;font:500 12px var(--mono);color:var(--tx3);margin-bottom:8px}
-.track{position:relative;height:30px;border-radius:6px;background:#0a0b0e;border:1px solid var(--line);overflow:hidden;display:flex;gap:2px;padding:3px}
+.buffer{padding:14px 16px 16px;border-top:1px solid var(--line);background:var(--bufbg);border-radius:0 0 13px 13px}
+.buffer .row{display:flex;justify-content:space-between;gap:10px;font:500 12px var(--mono);color:var(--tx3);margin-bottom:8px}
+.track{position:relative;height:30px;border-radius:6px;background:var(--trk);border:1px solid var(--line);overflow:hidden;display:flex;gap:2px;padding:3px}
 .seg{flex:1;border-radius:3px;background:linear-gradient(#ff5a4a,#c92828);opacity:.15;transition:opacity .25s}
 .seg.on{opacity:1}
 .seg.key{box-shadow:inset 2px 0 0 #ffd2cc}
-.track .head{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 10px #fff;right:3px}
+.track .head{position:absolute;top:0;bottom:0;width:2px;background:var(--tx);box-shadow:0 0 10px var(--tx);right:3px}
 .track.flash .seg.on{background:linear-gradient(#ffe08a,#ffb547)}
-.toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,10px);opacity:0;background:rgba(20,22,28,.95);border:1px solid var(--line2);border-left:3px solid var(--ok);padding:10px 14px;border-radius:10px;font-size:13px;white-space:nowrap;transition:.3s;pointer-events:none}
+.toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,10px);opacity:0;background:var(--toast);border:1px solid var(--line2);border-left:3px solid var(--ok);padding:10px 14px;border-radius:10px;font-size:13px;white-space:nowrap;transition:.3s;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast code{font-family:var(--mono);color:var(--ok)}
 .try{margin-top:14px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tx3);flex-wrap:wrap}
-kbd{display:inline-block;font:700 12px var(--mono);padding:4px 8px;border-radius:6px;background:linear-gradient(#2a2f3a,#1d2129);border:1px solid #3a4150;border-bottom-width:3px;color:#fff;min-width:28px;text-align:center}
+kbd{display:inline-block;font:700 12px var(--mono);padding:4px 8px;border-radius:6px;background:linear-gradient(var(--kbd1),var(--kbd2));border:1px solid var(--kbdb);border-bottom-width:3px;color:var(--kbdtx);min-width:28px;text-align:center}
 .try button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;padding:4px;border-radius:8px}
 .try button:hover kbd{border-color:var(--rec)}
 .try button:active kbd{transform:translateY(2px);border-bottom-width:1px}
@@ -83,12 +107,13 @@ kbd{display:inline-block;font:700 12px var(--mono);padding:4px 8px;border-radius
 .stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
 .stats div{padding:26px 20px;border-right:1px solid var(--line)}
 .stats div:last-child{border-right:0}
-.stats b{display:block;font:700 30px var(--mono);letter-spacing:-.02em;color:#fff}
+.stats b{display:block;font:700 30px var(--mono);letter-spacing:-.02em;color:var(--tx)}
 .stats span{font-size:13px;color:var(--tx3)}
 @media(max-width:760px){.stats{grid-template-columns:1fr 1fr}.stats div:nth-child(2){border-right:0}.stats div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 /* sections */
 section{padding:88px 0;border-bottom:1px solid var(--line)}
-.kicker{font:700 12px var(--mono);letter-spacing:.16em;color:var(--rec2);text-transform:uppercase}
+.kicker{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--mono);letter-spacing:.16em;color:var(--rec2);text-transform:uppercase}
+.kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.03em;line-height:1.2;margin:10px 0 14px}
 .sub{color:var(--tx2);max-width:44em;margin:0 0 40px;font-size:17px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
@@ -98,31 +123,32 @@ h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.03em;line-height:1.2;margin
 .card h3{margin:0 0 6px;font-size:17px}
 .card p{margin:0;color:var(--tx2);font-size:14.5px}
 /* pipeline */
-.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:stretch;counter-reset:s}
-.step{position:relative;padding:22px 20px 22px;background:var(--card);border:1px solid var(--line);margin-right:28px;border-radius:var(--r)}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:0;align-items:stretch}
+.step{position:relative;padding:22px 20px;background:var(--card);border:1px solid var(--line);margin-right:28px;border-radius:var(--r)}
 .step:not(:last-child):after{content:"";position:absolute;right:-24px;top:50%;width:20px;height:2px;background:linear-gradient(90deg,var(--rec),transparent)}
 .step:last-child{margin-right:0}
 .step .n{font:700 12px var(--mono);color:var(--tx3)}
 .step h4{margin:6px 0 6px;font-size:16px}
 .step p{margin:0;font-size:13.5px;color:var(--tx2)}
-.step .tag{display:inline-block;margin-top:10px;font:600 11px var(--mono);padding:3px 7px;border-radius:5px;background:#0d0f13;border:1px solid var(--line);color:var(--amber)}
+.step .tag{display:inline-block;margin-top:10px;font:600 11px var(--mono);padding:3px 7px;border-radius:5px;background:var(--bg2);border:1px solid var(--line);color:var(--amber)}
 @media(max-width:900px){.pipe{grid-template-columns:1fr 1fr;gap:14px}.step{margin-right:0}.step:after{display:none}}
 @media(max-width:520px){.pipe{grid-template-columns:1fr}}
 /* gallery */
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
 .tabs button{all:unset;cursor:pointer;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
 .tabs button:hover{color:var(--tx);border-color:var(--line2)}
-.tabs button[aria-selected=true]{background:var(--tx);color:#000;border-color:var(--tx);font-weight:700}
-.shot{display:grid;grid-template-columns:1fr;gap:14px;max-width:1100px;margin:0 auto}.shot>div{order:-1;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
-.shot figure{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#000;box-shadow:0 30px 60px -30px #000}
-.shot h3{font-size:22px;margin:0 0 8px;letter-spacing:-.02em}
+.tabs button[aria-selected=true]{background:var(--tx);color:var(--bg);border-color:var(--tx);font-weight:700}
+.shot{display:grid;grid-template-columns:1fr;gap:14px;max-width:1100px;margin:0 auto}
+.shot>div{order:-1;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.shot figure{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#000;box-shadow:0 30px 60px -30px var(--shadow)}
+.shot h3{font-size:22px;margin:0;letter-spacing:-.02em}
 .shot p{color:var(--tx2);margin:0}
-
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
 .themes figure{margin:0}
 .themes img{border-radius:10px;border:1px solid var(--line2)}
 .themes figcaption{font-size:13px;color:var(--tx3);margin-top:8px}
 @media(max-width:700px){.themes{grid-template-columns:1fr}}
+.shotnote{font-size:13px;color:var(--tx3);margin:14px 0 0}
 /* install */
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
@@ -131,41 +157,49 @@ ol.steps li{counter-increment:i;position:relative;padding:0 0 22px 46px}
 ol.steps li:before{content:counter(i);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--mono);background:rgba(255,59,59,.12);color:var(--rec2);border:1px solid rgba(255,59,59,.35)}
 ol.steps b{display:block;margin-bottom:2px}
 ol.steps span{color:var(--tx2);font-size:14.5px}
-.note{border:1px solid var(--line);border-left:3px solid var(--amber);background:#15140f;padding:14px 16px;border-radius:10px;color:var(--tx2);font-size:14px;margin-top:6px}
+.note{border:1px solid var(--line);border-left:3px solid var(--amber);background:var(--note);padding:14px 16px;border-radius:10px;color:var(--tx2);font-size:14px;margin-top:6px}
 .keys{width:100%;border-collapse:collapse;font-size:14.5px}
 .keys td{padding:12px 4px;border-bottom:1px solid var(--line)}
 .keys td:first-child{white-space:nowrap;width:1%;padding-right:18px}
-pre{margin:0;background:#08090b;border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto;font:500 13.5px/1.7 var(--mono);color:#d7dbe3}
-pre .c{color:var(--tx3)}
+pre{margin:0;background:var(--pre);border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto;font:500 13.5px/1.7 var(--mono);color:var(--pretx)}
+pre .c{color:#7d8595}
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 18px;margin-bottom:10px}
 summary{cursor:pointer;padding:16px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font:700 18px var(--mono);color:var(--tx3)}
 details[open] summary:after{content:"−"}
 details p{margin:0 0 16px;color:var(--tx2);font-size:14.5px}
-.en{background:var(--bg2)}
-.en p{color:var(--tx2);max-width:50em}
 footer{padding:48px 0 60px;color:var(--tx3);font-size:13.5px}
 footer .ai{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;margin-bottom:28px;color:var(--tx2)}
-footer .ai .b{flex:none;font:700 11px var(--mono);letter-spacing:.1em;padding:4px 8px;border-radius:6px;background:#1f2430;color:#cdd3df}
+footer .ai .b{flex:none;font:700 11px var(--mono);letter-spacing:.1em;padding:4px 8px;border-radius:6px;background:var(--chip);color:var(--chiptx)}
 footer .row{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between}
 footer a{color:var(--tx2)}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}
 .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 .cols>*,.shot>*{min-width:0}
-
-/* ── kgy9948 app family bar + image viewer (shared across sites) ── */
-.kfam{position:relative;z-index:40;background:#08090b;color:#9a9ea8;border-bottom:1px solid rgba(255,255,255,.08);font:500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+/*KIT:CSS*/
+/* ── shared kit: language, app bar, switches, viewer ── */
+html[lang=en] body [lang=ko],html[lang=ko] body [lang=en]{display:none!important}
+html.kgy-tt,html.kgy-tt *,html.kgy-tt *:before,html.kgy-tt *:after{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
+.kfam{position:relative;z-index:40;background:var(--kf-bg);color:var(--kf-tx);border-bottom:1px solid var(--kf-line);font:var(--kf-font,500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
 .kfam-in{max-width:1180px;margin:0 auto;padding:0 16px;height:36px;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .kfam-in::-webkit-scrollbar{display:none}
-.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
-.kfam a:hover{color:#fff;background:rgba(255,255,255,.07)}
-.kfam a.cur{color:#fff;background:rgba(255,255,255,.1)}
-.kfam a.home{color:#e9eaee;font-weight:700}
+.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:var(--kf-r,7px);display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
+.kfam a:hover{color:var(--kf-hi);background:var(--kf-hov)}
+.kfam a.cur{color:var(--kf-hi);background:var(--kf-act)}
+.kfam a.home{color:var(--kf-hi);font-weight:700}
 .kfam a.home svg{width:14px;height:14px}
 .kfam i{width:7px;height:7px;border-radius:50%;flex:none}
-.kfam .sep{width:1px;height:14px;background:rgba(255,255,255,.14);margin:0 6px;flex:none}
-.kfam .gh{margin-left:auto;color:#6f7380}
+.kfam .sep{width:1px;height:14px;background:var(--kf-line);margin:0 6px;flex:none}
+.kfam .ghl{margin-left:auto;opacity:.7}
+.kctl{display:inline-flex;align-items:center;gap:6px;flex:none}
+.kctl button{cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.kctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kctl .ti{display:none}
+html[data-theme-pref=auto] .kctl .ti-auto,html[data-theme-pref=light] .kctl .ti-light,html[data-theme-pref=dark] .kctl .ti-dark{display:block}
+.kctl .lg b{opacity:.42;font-weight:inherit}
+html[lang=ko] .kctl .lg .lk,html[lang=en] .kctl .lg .le{opacity:1}
 img.zoomable{cursor:zoom-in}
 .lbx{position:fixed;inset:0;z-index:999;background:rgba(6,7,9,.92);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .lbx.open{display:flex;animation:lbxIn .18s ease-out}
@@ -173,181 +207,183 @@ img.zoomable{cursor:zoom-in}
 .lbx .x{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 22px/1 system-ui;cursor:pointer}
 .lbx .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#c9ccd3;font:500 13px/1.4 Pretendard,system-ui,sans-serif;padding:0 20px}
 @keyframes lbxIn{from{opacity:0}to{opacity:1}}
-/* kfam-end */
+/*/KIT:CSS*/
 </style>
 </head>
-<body>
-<div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>전체 앱</a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/" class=cur aria-current=page><i style="background:#ff3b3b"></i>ReNow</a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow</a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam</a><a href="https://kgy9948.github.io/#ironsight"><i style="background:#36e0ff"></i>IRONSIGHT</a><a class="gh" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div>
-<nav><div class="wrap">
+<body data-app="ReNow">
+<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/" class=cur aria-current=page><i style="background:#ff3b3b"></i>ReNow</a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow</a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam</a><a href="https://kgy9948.github.io/#ironsight"><i style="background:#36e0ff"></i>IRONSIGHT</a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
+<nav class="top"><div class="wrap">
   <a class="brand" href="#"><span class="dot"></span>ReNow</a>
-  <div class="links"><a href="#features">기능</a><a href="#how">작동 방식</a><a href="#shots">스크린샷</a><a href="#install">설치</a><a href="#build">직접 빌드</a><a href="#faq">문제 해결</a><a href="#english">English</a></div>
-  <a class="gh" href="https://github.com/kgy9948/ReNow"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+  <div class="links">
+    <a href="#features"><span lang="ko">기능</span><span lang="en">Features</span></a>
+    <a href="#how"><span lang="ko">작동 방식</span><span lang="en">How it works</span></a>
+    <a href="#shots"><span lang="ko">스크린샷</span><span lang="en">Screenshots</span></a>
+    <a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a>
+    <a href="#build"><span lang="ko">직접 빌드</span><span lang="en">Build</span></a>
+    <a href="#faq"><span lang="ko">문제 해결</span><span lang="en">FAQ</span></a>
+  </div>
+  <!--KIT:CTL--><div class="kctl"><button type="button" class="th" data-kctl="theme" aria-label="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg><svg class="ti ti-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg><svg class="ti ti-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span class="tl"></span></button><button type="button" class="lg" data-kctl="lang" aria-label="Language"><b class="lk">KO</b><b class="le">EN</b></button></div><!--/KIT:CTL-->
+  <a class="gh" href="https://github.com/kgy9948/ReNow"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
   <div>
     <span class="tc"><span class="dot" style="width:8px;height:8px"></span>REC · BUFFER −00:30</span>
-    <h1>방금 그 장면,<br><em>놓치지 마세요.</em></h1>
-    <p class="lead">ReNow는 트레이에 조용히 있다가, 단축키 한 번이면 <b>지나간 30초</b>를 파일로 남기는 Windows용 초경량 리플레이 녹화기입니다. OBS의 리플레이 버퍼만 떼어 내 더 가볍게 만들었습니다.</p>
+    <h1><span lang="ko">방금 그 장면,<br><em>놓치지 마세요.</em></span><span lang="en">That moment you just saw?<br><em>Keep it.</em></span></h1>
+    <p class="lead"><span lang="ko">ReNow는 트레이에 조용히 있다가, 단축키 한 번이면 <b>지나간 30초</b>를 파일로 남기는 Windows용 초경량 리플레이 녹화기입니다. OBS의 리플레이 버퍼만 떼어 내 더 가볍게 만들었습니다.</span><span lang="en">ReNow sits quietly in the tray and, with one hotkey, saves <b>the last 30 seconds</b> to a file. It is a tiny instant-replay recorder for Windows: the OBS replay buffer on its own, made lighter.</span></p>
     <div class="cta">
-      <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/ReNow/releases/latest">⬇ 설치 프로그램 받기 <small data-ver>최신 버전</small></a>
-      <a class="btn" data-asset="portable" href="https://github.com/kgy9948/ReNow/releases/latest">포터블 zip</a>
+      <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/ReNow/releases/latest">⬇ <span lang="ko">설치 프로그램 받기</span><span lang="en">Download installer</span> <small data-ver>latest</small></a>
+      <a class="btn" data-asset="portable" href="https://github.com/kgy9948/ReNow/releases/latest"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
     </div>
-    <div class="meta"><b>Windows 10 (1903+) · 11</b> · 64비트 · 무료 · 오픈소스(MIT) · <span data-size>설치 파일 약 0.4MB</span></div>
+    <div class="meta"><b>Windows 10 (1903+) · 11</b> · <span lang="ko">64비트 · 무료 · 오픈소스(MIT) · 설치 파일 약 <span data-size>0.4</span>MB</span><span lang="en">64-bit · free · open source (MIT) · installer about <span data-size>0.4</span> MB</span></div>
   </div>
   <div class="reveal in">
     <div class="screen">
       <span class="rec"><span class="dot" style="width:8px;height:8px"></span>REC <span id="clock" class="mono">00:00:30</span></span>
-      <img src="images/home.png" alt="ReNow 홈 화면: 리플레이 버퍼 동작 중" width="1280" height="860">
+      <img src="images/home.png" alt="ReNow 홈 화면: 리플레이 버퍼 동작 중" data-en-alt="ReNow home screen with the replay buffer running" width="1280" height="860">
       <div class="buffer">
-        <div class="row"><span>RAM 링 버퍼 · 키프레임 2초 단위</span><span id="bufinfo">30s · 50MB</span></div>
+        <div class="row"><span lang="ko">RAM 링 버퍼 · 키프레임 2초 단위</span><span lang="en">RAM ring buffer · 2 s keyframe chunks</span><span id="bufinfo">30s · 50MB</span></div>
         <div class="track" id="track"><span class="head"></span></div>
       </div>
-      <div class="toast" id="toast">✓ 저장됨 <code id="fname">Replay_Display1.mp4</code></div>
+      <div class="toast" id="toast">✓ <span lang="ko">저장됨</span><span lang="en">Saved</span> <code id="fname">Replay_Display1.mp4</code></div>
     </div>
-    <div class="try">직접 눌러 보세요 →
-      <button id="press" aria-label="리플레이 저장 단축키 눌러 보기"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></button>
-      <span>(키보드로 눌러도 됩니다)</span>
+    <div class="try"><span lang="ko">직접 눌러 보세요 →</span><span lang="en">Try it →</span>
+      <button id="press" aria-label="리플레이 저장 단축키 눌러 보기" data-en-aria="Press the save-replay hotkey"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></button>
+      <span lang="ko">(키보드로 눌러도 됩니다)</span><span lang="en">(your keyboard works too)</span>
     </div>
   </div>
 </div></header>
 
 <div class="stats wrap" style="padding:0">
-  <div><b>0회</b><span>저장할 때 재인코딩 — <code class="mono">-c copy</code></span></div>
-  <div><b>&lt;1초</b><span>단축키 → 파일 저장</span></div>
-  <div><b>0 B</b><span>저장 전까지 디스크 쓰기</span></div>
-  <div><b>GPU</b><span>캡처 → 인코딩 직결, CPU 복사 0회</span></div>
+  <div><b>0×</b><span lang="ko">저장할 때 재인코딩 — <code class="mono">-c copy</code></span><span lang="en">re-encodes when saving — <code class="mono">-c copy</code></span></div>
+  <div><b>&lt;1s</b><span lang="ko">단축키 → 파일 저장</span><span lang="en">hotkey → file on disk</span></div>
+  <div><b>0 B</b><span lang="ko">저장 전까지 디스크 쓰기</span><span lang="en">disk writes until you save</span></div>
+  <div><b>GPU</b><span lang="ko">캡처 → 인코딩 직결, CPU 복사 0회</span><span lang="en">capture → encoder, zero CPU copies</span></div>
 </div>
 
 <section id="features"><div class="wrap">
   <div class="kicker">Features</div>
-  <h2>가볍게 켜 두고, 필요할 때만 저장</h2>
-  <p class="sub">녹화 버튼을 미리 누를 필요가 없습니다. 화면은 늘 메모리에 담기고, 저장하고 싶은 순간이 지나간 뒤에 단축키를 누르면 됩니다.</p>
+  <h2><span lang="ko">가볍게 켜 두고, 필요할 때만 저장</span><span lang="en">Leave it on, save only what matters</span></h2>
+  <p class="sub"><span lang="ko">녹화 버튼을 미리 누를 필요가 없습니다. 화면은 늘 메모리에 담기고, 저장하고 싶은 순간이 지나간 뒤에 단축키를 누르면 됩니다.</span><span lang="en">No need to hit record in advance. The screen is always kept in memory; press the hotkey after the moment has happened.</span></p>
   <div class="grid">
-    <div class="card reveal"><div class="ic">⏪</div><h3>리플레이 버퍼</h3><p>15초–5분. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> 한 번이면 재인코딩 없이 보통 1초 안에 저장됩니다.</p></div>
-    <div class="card reveal"><div class="ic">✂️</div><h3>짧게 저장</h3><p>다른 단축키로 최근 15초만 따로 저장. 하이라이트만 빠르게 남길 때.</p></div>
-    <div class="card reveal"><div class="ic">🎯</div><h3>게임 자동 감지</h3><p>모니터 전체 · 특정 창 · 게임 자동 감지. 프로그램(exe) 기준으로 연결해 게임을 껐다 켜도 다시 붙습니다.</p></div>
-    <div class="card reveal"><div class="ic">🚀</div><h3>GPU 직결 인코딩</h3><p>Windows.Graphics.Capture → NVENC · AMF · QSV. 실패하면 호환 모드로 자동 전환합니다.</p></div>
-    <div class="card reveal"><div class="ic">🔊</div><h3>시스템 소리 + 마이크</h3><p>WASAPI 루프백 · 앱별 소리 · 마이크를 녹음 믹서로 섞습니다. 전체 / 게임 / 마이크 멀티 트랙도 됩니다.</p></div>
-    <div class="card reveal"><div class="ic">⚡</div><h3>자동 클립</h3><p>League of Legends 라이브 클라이언트 이벤트(킬 · 멀티킬 · 에이스 · 드래곤…)가 나오면 자동으로 저장.</p></div>
-    <div class="card reveal"><div class="ic">🗂️</div><h3>클립 보관함</h3><p>게임별 필터 · 재생 · 다듬기 · GIF · 세로 영상(쇼츠) · 디스코드 웹훅으로 보내기. 용량에 맞춰 압축합니다.</p></div>
-    <div class="card reveal"><div class="ic">📱</div><h3>DeckNow 연동</h3><p>로컬 API로 태블릿 컴패니언 앱 <a href="https://kgy9948.github.io/DeckNow/">DeckNow</a>에서 저장 · 재생 · 믹서 조절.</p></div>
-    <div class="card reveal"><div class="ic">🎨</div><h3>테마 12종</h3><p>Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 각각 밝게/어둡게. 글꼴도 고를 수 있습니다.</p></div>
-    <div class="card reveal"><div class="ic">🪶</div><h3>정말 가벼움</h3><p>실행 파일 하나, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리를 돌려줍니다.</p></div>
+    <div class="card reveal"><div class="ic">⏪</div><h3><span lang="ko">리플레이 버퍼</span><span lang="en">Replay buffer</span></h3><p><span lang="ko">15초–5분. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> 한 번이면 재인코딩 없이 보통 1초 안에 저장됩니다.</span><span lang="en">15 s to 5 min. One <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> saves it, usually in under a second, without re-encoding.</span></p></div>
+    <div class="card reveal"><div class="ic">✂️</div><h3><span lang="ko">짧게 저장</span><span lang="en">Quick clip</span></h3><p><span lang="ko">다른 단축키로 최근 15초만 따로 저장. 하이라이트만 빠르게 남길 때.</span><span lang="en">A second hotkey saves just the last 15 seconds, for quick highlights.</span></p></div>
+    <div class="card reveal"><div class="ic">🎯</div><h3><span lang="ko">게임 자동 감지</span><span lang="en">Game auto-detect</span></h3><p><span lang="ko">모니터 전체 · 특정 창 · 게임 자동 감지. 프로그램(exe) 기준으로 연결해 게임을 껐다 켜도 다시 붙습니다.</span><span lang="en">Whole monitor, a single window, or auto-detected games. It follows the program (exe), so it reattaches when you restart the game.</span></p></div>
+    <div class="card reveal"><div class="ic">🚀</div><h3><span lang="ko">GPU 직결 인코딩</span><span lang="en">Straight-to-GPU encoding</span></h3><p><span lang="ko">Windows.Graphics.Capture → NVENC · AMF · QSV. 실패하면 호환 모드로 자동 전환합니다.</span><span lang="en">Windows.Graphics.Capture → NVENC · AMF · QSV, with an automatic compatibility fallback.</span></p></div>
+    <div class="card reveal"><div class="ic">🔊</div><h3><span lang="ko">시스템 소리 + 마이크</span><span lang="en">System audio + mic</span></h3><p><span lang="ko">WASAPI 루프백 · 앱별 소리 · 마이크를 녹음 믹서로 섞습니다. 전체 / 게임 / 마이크 멀티 트랙도 됩니다.</span><span lang="en">WASAPI loopback, per-app audio and mic, mixed in a recording mixer. Multi-track (all / game / mic) too.</span></p></div>
+    <div class="card reveal"><div class="ic">⚡</div><h3><span lang="ko">자동 클립</span><span lang="en">Auto clips</span></h3><p><span lang="ko">League of Legends · 로켓 리그 · F1 이벤트(킬 · 멀티킬 · 골 · 추월…)가 나오면 자동으로 저장.</span><span lang="en">Saves automatically on League of Legends, Rocket League and F1 events (kills, multikills, goals, overtakes…).</span></p></div>
+    <div class="card reveal"><div class="ic">🗂️</div><h3><span lang="ko">클립 보관함</span><span lang="en">Clip library</span></h3><p><span lang="ko">게임별 필터 · 재생 · 다듬기 · GIF · 세로 영상(쇼츠) · 디스코드 웹훅으로 보내기. 용량에 맞춰 압축합니다.</span><span lang="en">Filter by game, play, trim, GIF, vertical (Shorts) export, send to a Discord webhook, compressed to fit.</span></p></div>
+    <div class="card reveal"><div class="ic">📱</div><h3><span lang="ko">DeckNow 연동</span><span lang="en">DeckNow link</span></h3><p><span lang="ko">로컬 API로 태블릿 컴패니언 앱 <a href="https://kgy9948.github.io/DeckNow/">DeckNow</a>에서 저장 · 재생 · 믹서 조절.</span><span lang="en">A local API lets the <a href="https://kgy9948.github.io/DeckNow/">DeckNow</a> tablet app save, play clips and adjust the mixer.</span></p></div>
+    <div class="card reveal"><div class="ic">🎨</div><h3><span lang="ko">테마 12종</span><span lang="en">12 themes</span></h3><p><span lang="ko">Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 각각 밝게/어둡게. 글꼴도 고를 수 있습니다.</span><span lang="en">Windows 11 / 10 / 7 / XP, macOS and Ubuntu styles, each light and dark. Pick your own font too.</span></p></div>
+    <div class="card reveal"><div class="ic">🪶</div><h3><span lang="ko">정말 가벼움</span><span lang="en">Truly light</span></h3><p><span lang="ko">실행 파일 하나, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리를 돌려줍니다.</span><span lang="en">One executable, no external libraries. The settings window is built only when opened and frees its memory when closed.</span></p></div>
   </div>
 </div></section>
 
 <section id="how"><div class="wrap">
   <div class="kicker">How it works</div>
-  <h2>자원을 적게 쓰는 이유</h2>
-  <p class="sub">캡처와 인코딩은 FFmpeg가 GPU에서 처리하고, ReNow 본체는 이미 압축된 영상 조각을 메모리에 보관하는 일만 합니다. 30초 · 15Mbps 기준 약 55MB.</p>
+  <h2><span lang="ko">자원을 적게 쓰는 이유</span><span lang="en">Why it uses so little</span></h2>
+  <p class="sub"><span lang="ko">캡처와 인코딩은 FFmpeg가 GPU에서 처리하고, ReNow 본체는 이미 압축된 영상 조각을 메모리에 보관하는 일만 합니다. 30초 · 15Mbps 기준 약 55MB.</span><span lang="en">FFmpeg captures and encodes on the GPU; ReNow itself only keeps already-compressed video chunks in memory. About 55 MB for 30 s at 15 Mbps.</span></p>
   <div class="pipe">
-    <div class="step reveal"><div class="n">01 · CAPTURE</div><h4>게임 · 창 · 모니터</h4><p>OBS의 "Windows 10 캡처"와 같은 API. GPU 텍스처 그대로 넘깁니다.</p><span class="tag">gfxcapture</span></div>
-    <div class="step reveal"><div class="n">02 · ENCODE</div><h4>하드웨어 인코더</h4><p>NVENC / AMF / QSV, 없으면 x264. 색 변환 · 크기 조절도 GPU에서.</p><span class="tag">H.264 · HEVC</span></div>
-    <div class="step reveal"><div class="n">03 · BUFFER</div><h4>메모리 링 버퍼</h4><p>키프레임(2초) 단위로 보관하고 오래된 것부터 버립니다. 디스크 쓰기 없음.</p><span class="tag">MPEG-TS → RAM</span></div>
-    <div class="step reveal"><div class="n">04 · SAVE</div><h4>단축키 → 파일</h4><p>다시 인코딩하지 않고 그대로 묶어 mp4 · mkv · mov로 씁니다.</p><span class="tag">ffmpeg -c copy</span></div>
+    <div class="step reveal"><div class="n">01 · CAPTURE</div><h4><span lang="ko">게임 · 창 · 모니터</span><span lang="en">Game · window · monitor</span></h4><p><span lang="ko">OBS의 "Windows 10 캡처"와 같은 API. GPU 텍스처 그대로 넘깁니다.</span><span lang="en">The same API as OBS's "Windows 10 capture", passing GPU textures as they are.</span></p><span class="tag">gfxcapture</span></div>
+    <div class="step reveal"><div class="n">02 · ENCODE</div><h4><span lang="ko">하드웨어 인코더</span><span lang="en">Hardware encoder</span></h4><p><span lang="ko">NVENC / AMF / QSV, 없으면 x264. 색 변환 · 크기 조절도 GPU에서.</span><span lang="en">NVENC / AMF / QSV, x264 otherwise. Colour conversion and scaling stay on the GPU.</span></p><span class="tag">H.264 · HEVC</span></div>
+    <div class="step reveal"><div class="n">03 · BUFFER</div><h4><span lang="ko">메모리 링 버퍼</span><span lang="en">RAM ring buffer</span></h4><p><span lang="ko">키프레임(2초) 단위로 보관하고 오래된 것부터 버립니다. 디스크 쓰기 없음.</span><span lang="en">Kept in 2-second keyframe chunks, oldest dropped first. No disk writes.</span></p><span class="tag">MPEG-TS → RAM</span></div>
+    <div class="step reveal"><div class="n">04 · SAVE</div><h4><span lang="ko">단축키 → 파일</span><span lang="en">Hotkey → file</span></h4><p><span lang="ko">다시 인코딩하지 않고 그대로 묶어 mp4 · mkv · mov로 씁니다.</span><span lang="en">Chunks are muxed as-is into mp4 · mkv · mov, never re-encoded.</span></p><span class="tag">ffmpeg -c copy</span></div>
   </div>
 </div></section>
 
 <section id="shots"><div class="wrap">
   <div class="kicker">Screenshots</div>
-  <h2>필요한 설정은 다 있고, 복잡하지 않게</h2>
-  <p class="sub">처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg 받기 → 단축키 · 리플레이 길이 → 캡처 대상 · 화질 · 마이크를 차례로 안내합니다. 나머지는 기본값 그대로 써도 됩니다.</p>
+  <h2><span lang="ko">필요한 설정은 다 있고, 복잡하지 않게</span><span lang="en">Everything you need, nothing confusing</span></h2>
+  <p class="sub"><span lang="ko">처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg 받기 → 단축키 · 리플레이 길이 → 캡처 대상 · 화질 · 마이크를 차례로 안내합니다. 나머지는 기본값 그대로 써도 됩니다.</span><span lang="en">On first launch a setup wizard walks you through language → save folder → FFmpeg download → hotkeys and replay length → capture target, quality and mic. Everything else works fine on defaults.</span></p>
   <div class="tabs" role="tablist" id="tabs"></div>
   <div class="shot">
     <figure><img id="shotImg" src="images/home.png" alt="" width="1280" height="860"></figure>
     <div><h3 id="shotT"></h3><p id="shotD"></p></div>
   </div>
+  <p class="shotnote"><span lang="ko">스크린샷은 한국어 화면입니다. 앱은 Windows 언어를 따라 한국어 또는 English로 나옵니다.</span><span lang="en">Screenshots show the Korean UI. The app follows your Windows language (Korean or English).</span></p>
   <div class="themes">
-    <figure class="reveal"><img src="images/theme.png" alt="테마 고르기 화면" loading="lazy" width="1280" height="860"><figcaption>테마 12종 — 누르면 바로 바뀝니다</figcaption></figure>
-    <figure class="reveal"><img src="images/home_classic.png" alt="클래식(Windows XP) 테마" loading="lazy" width="1280" height="860"><figcaption>클래식 (Windows XP 풍)</figcaption></figure>
-    <figure class="reveal"><img src="images/home_old.png" alt="올드(Windows 7) 테마" loading="lazy" width="1280" height="860"><figcaption>올드 (Windows 7 Aero 풍)</figcaption></figure>
+    <figure class="reveal"><img src="images/theme.png" alt="테마 고르기 화면" data-en-alt="Theme picker" loading="lazy" width="1280" height="860"><figcaption><span lang="ko">테마 12종 — 누르면 바로 바뀝니다</span><span lang="en">12 themes, applied instantly</span></figcaption></figure>
+    <figure class="reveal"><img src="images/home_classic.png" alt="클래식(Windows XP) 테마" data-en-alt="Classic (Windows XP) theme" loading="lazy" width="1280" height="860"><figcaption><span lang="ko">클래식 (Windows XP 풍)</span><span lang="en">Classic (Windows XP style)</span></figcaption></figure>
+    <figure class="reveal"><img src="images/home_old.png" alt="올드(Windows 7) 테마" data-en-alt="Old (Windows 7) theme" loading="lazy" width="1280" height="860"><figcaption><span lang="ko">올드 (Windows 7 Aero 풍)</span><span lang="en">Old (Windows 7 Aero style)</span></figcaption></figure>
   </div>
 </div></section>
 
 <section id="install"><div class="wrap">
   <div class="kicker">Install</div>
-  <h2>설치는 1분이면 끝</h2>
-  <p class="sub">설치 프로그램(권장)과 압축만 풀면 되는 포터블 두 가지로 배포합니다. 둘 다 <a href="https://github.com/kgy9948/ReNow/releases/latest">Releases</a>에 있습니다.</p>
+  <h2><span lang="ko">설치는 1분이면 끝</span><span lang="en">Installed in a minute</span></h2>
+  <p class="sub"><span lang="ko">설치 프로그램(권장)과 압축만 풀면 되는 포터블 두 가지로 배포합니다. 둘 다 <a href="https://github.com/kgy9948/ReNow/releases/latest">Releases</a>에 있습니다.</span><span lang="en">Comes as an installer (recommended) or a portable zip you just extract. Both are on <a href="https://github.com/kgy9948/ReNow/releases/latest">Releases</a>.</span></p>
   <div class="cols">
     <div class="card">
       <ol class="steps">
-        <li><b>받기</b><span><code class="mono">ReNow-&lt;버전&gt;-Setup.exe</code>를 실행합니다. '나만' 설치는 관리자 권한이 필요 없습니다. 포터블은 zip을 풀고 <code class="mono">ReNow.exe</code> 실행.</span></li>
-        <li><b>FFmpeg 한 번 받기</b><span>설정 › 일반 › <b style="display:inline">자동 다운로드</b>를 누르면 <code class="mono">%LOCALAPPDATA%\ReNow\ffmpeg</code>에 설치됩니다 (약 200MB, 처음 한 번만).</span></li>
-        <li><b>게임하다가 누르기</b><span><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> → <code class="mono">동영상\ReNow</code>에 저장. 트레이 아이콘이 빨간색이면 녹화 대기 중입니다.</span></li>
+        <li><b><span lang="ko">받기</span><span lang="en">Download</span></b><span lang="ko"><code class="mono">ReNow-&lt;버전&gt;-Setup.exe</code>를 실행합니다. '나만' 설치는 관리자 권한이 필요 없습니다. 포터블은 zip을 풀고 <code class="mono">ReNow.exe</code> 실행.</span><span lang="en">Run <code class="mono">ReNow-&lt;version&gt;-Setup.exe</code>. "Just me" needs no admin rights. Portable: extract the zip and run <code class="mono">ReNow.exe</code>.</span></li>
+        <li><b><span lang="ko">FFmpeg 한 번 받기</span><span lang="en">Get FFmpeg once</span></b><span lang="ko">설정 › 일반 › <b style="display:inline">자동 다운로드</b>를 누르면 <code class="mono">%LOCALAPPDATA%\ReNow\ffmpeg</code>에 설치됩니다 (약 200MB, 처음 한 번만).</span><span lang="en">Settings › General › <b style="display:inline">Auto download</b> installs it to <code class="mono">%LOCALAPPDATA%\ReNow\ffmpeg</code> (about 200 MB, first time only).</span></li>
+        <li><b><span lang="ko">게임하다가 누르기</span><span lang="en">Press it mid-game</span></b><span lang="ko"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> → <code class="mono">동영상\ReNow</code>에 저장. 트레이 아이콘이 빨간색이면 녹화 대기 중입니다.</span><span lang="en"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd> → saved to <code class="mono">Videos\ReNow</code>. A red tray icon means the buffer is running.</span></li>
       </ol>
-      <div class="note">Windows SmartScreen이 "알 수 없는 게시자"로 막으면 <b>추가 정보 → 실행</b>을 누르세요. 코드 서명 인증서가 없는 개인 프로젝트라서 그렇습니다.</div>
+      <div class="note"><span lang="ko">Windows SmartScreen이 "알 수 없는 게시자"로 막으면 <b>추가 정보 → 실행</b>을 누르세요. 코드 서명 인증서가 없는 개인 프로젝트라서 그렇습니다.</span><span lang="en">If Windows SmartScreen blocks an "unknown publisher", click <b>More info → Run anyway</b>. This personal project has no code-signing certificate.</span></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">기본 단축키</h3>
+      <h3 style="margin-top:0"><span lang="ko">기본 단축키</span><span lang="en">Default hotkeys</span></h3>
       <table class="keys">
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></td><td>리플레이 저장 (설정한 길이만큼)</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F9</kbd></td><td>짧게 저장 (최근 15초)</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F8</kbd></td><td>버퍼 켜기 / 끄기</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></td><td><span lang="ko">리플레이 저장 (설정한 길이만큼)</span><span lang="en">Save replay (your set length)</span></td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F9</kbd></td><td><span lang="ko">짧게 저장 (최근 15초)</span><span lang="en">Quick clip (last 15 s)</span></td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F8</kbd></td><td><span lang="ko">버퍼 켜기 / 끄기</span><span lang="en">Buffer on / off</span></td></tr>
       </table>
-      <p style="color:var(--tx2);font-size:14px;margin:16px 0 0">저장 · 단축키 탭에서 원하는 조합으로 바꿀 수 있습니다. 파일 이름 규칙(<code class="mono">{target}_{date}_{time}</code> 같은 토큰)과 하위 폴더도 정할 수 있습니다.</p>
-      <h3>필요한 것</h3>
-      <p style="color:var(--tx2);font-size:14px;margin:0">Windows 10 1903 이상 또는 11 · <code class="mono">gfxcapture</code>가 들어 있는 FFmpeg 8.1 이상(자동 다운로드가 맞는 버전을 받습니다) · .NET Framework 4.8 (Windows에 기본 포함)</p>
+      <p style="color:var(--tx2);font-size:14px;margin:16px 0 0"><span lang="ko">저장 · 단축키 탭에서 원하는 조합으로 바꿀 수 있습니다. 파일 이름 규칙(<code class="mono">{target}_{date}_{time}</code> 같은 토큰)과 하위 폴더도 정할 수 있습니다.</span><span lang="en">Change them in the Save &amp; hotkeys tab, along with file-name patterns (tokens like <code class="mono">{target}_{date}_{time}</code>) and sub-folders.</span></p>
+      <h3><span lang="ko">필요한 것</span><span lang="en">Requirements</span></h3>
+      <p style="color:var(--tx2);font-size:14px;margin:0"><span lang="ko">Windows 10 1903 이상 또는 11 · <code class="mono">gfxcapture</code>가 들어 있는 FFmpeg 8.1 이상(자동 다운로드가 맞는 버전을 받습니다) · .NET Framework 4.8 (Windows에 기본 포함)</span><span lang="en">Windows 10 1903+ or 11 · FFmpeg 8.1+ with <code class="mono">gfxcapture</code> (auto download fetches the right build) · .NET Framework 4.8 (built into Windows)</span></p>
     </div>
   </div>
 </div></section>
 
 <section id="build"><div class="wrap">
   <div class="kicker">Build from source</div>
-  <h2>직접 빌드</h2>
-  <p class="sub">.NET SDK 6 이상만 있으면 됩니다. 대상은 .NET Framework 4.8이고 참조 어셈블리는 NuGet이 알아서 받습니다.</p>
-<pre><span class="c"># 소스 받기</span>
+  <h2><span lang="ko">직접 빌드</span><span lang="en">Build it yourself</span></h2>
+  <p class="sub"><span lang="ko">.NET SDK 6 이상만 있으면 됩니다. 대상은 .NET Framework 4.8이고 참조 어셈블리는 NuGet이 알아서 받습니다.</span><span lang="en">All you need is the .NET SDK 6+. The target is .NET Framework 4.8; NuGet fetches the reference assemblies.</span></p>
+<pre><span class="c"># <span lang="ko">소스 받기</span><span lang="en">get the source</span></span>
 git clone https://github.com/kgy9948/ReNow.git
 cd ReNow
 
-<span class="c"># 빌드 → bin\Release\net48\ReNow.exe</span>
+<span class="c"># <span lang="ko">빌드</span><span lang="en">build</span> → bin\Release\net48\ReNow.exe</span>
 dotnet build -c Release</pre>
-  <p style="color:var(--tx3);font-size:14px;margin-top:14px">프로젝트 파일 이름(<code class="mono">ReplayLite.csproj</code>)은 예전 이름 그대로입니다. 설정은 <code class="mono">%APPDATA%\ReNow\settings.json</code>, exe 옆에 <code class="mono">settings.json</code>을 두면 포터블 모드로 동작합니다.</p>
+  <p style="color:var(--tx3);font-size:14px;margin-top:14px"><span lang="ko">프로젝트 파일 이름(<code class="mono">ReplayLite.csproj</code>)은 예전 이름 그대로입니다. 설정은 <code class="mono">%APPDATA%\ReNow\settings.json</code>, exe 옆에 <code class="mono">settings.json</code>을 두면 포터블 모드로 동작합니다.</span><span lang="en">The project file keeps its old name (<code class="mono">ReplayLite.csproj</code>). Settings live in <code class="mono">%APPDATA%\ReNow\settings.json</code>; a <code class="mono">settings.json</code> next to the exe switches to portable mode.</span></p>
 </div></section>
 
 <section id="faq"><div class="wrap">
   <div class="kicker">Troubleshooting</div>
-  <h2>문제 해결</h2>
-  <details><summary>녹화 화면이 검게 나와요 / 캡처를 시작하지 못해요</summary><p>관리자 권한으로 실행된 게임은 일반 권한 프로그램이 캡처할 수 없습니다(Windows 보안 정책). 캡처 탭의 <b>관리자 권한으로 재시작</b>을 누르세요. 일부 안티치트 게임은 캡처 자체를 막습니다.</p></details>
-  <details><summary>"GPU 직결 실패"가 떠요</summary><p>자동으로 호환 모드(GPU → RAM)로 다시 시도합니다. 노트북에서 게임은 외장 GPU, 화면은 내장 GPU에 연결된 경우에 흔합니다.</p></details>
-  <details><summary>녹화가 끊겨요</summary><p>일반 탭의 녹화 우선순위를 '높음'으로 올리거나, 녹화 화질에서 프리셋을 '성능 우선'으로 바꿔 보세요.</p></details>
-  <details><summary>단축키가 안 먹혀요</summary><p>다른 프로그램(예: GeForce Experience의 Alt+F10)이 이미 쓰는 조합일 수 있습니다. 저장 · 단축키 탭에서 다른 조합을 지정하세요.</p></details>
-  <details><summary>설정한 것보다 조금 길게 저장돼요</summary><p>시작 지점을 키프레임(2초 간격)에 맞추기 때문에 최대 2초 길어질 수 있습니다. 정상입니다.</p></details>
-</div></section>
-
-<section id="english" class="en"><div class="wrap">
-  <div class="kicker">English</div>
-  <h2>ReNow in English</h2>
-  <p><b>ReNow</b> is a tiny instant-replay recorder for Windows 10/11 — the OBS <i>replay buffer</i> on its own. It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd>) using <code class="mono">ffmpeg -c copy</code>, so there is no re-encode. Capture uses Windows.Graphics.Capture through FFmpeg's <code class="mono">gfxcapture</code>, encoding goes straight to NVENC / AMF / QSV (x264 fallback), and audio is WASAPI loopback + mic.</p>
-  <p>Extras: game auto-detect, League of Legends auto clips, a clip library with trimming and Discord webhook upload, a local API for the DeckNow tablet companion, and 12 window themes. The UI follows the Windows language (Korean or English).</p>
-  <p><b>Install:</b> download <code class="mono">ReNow-&lt;version&gt;-Setup.exe</code> (or the portable zip) from <a href="https://github.com/kgy9948/ReNow/releases/latest">Releases</a>, then press <i>General › Auto download</i> once to fetch FFmpeg. <b>Build:</b> <code class="mono">dotnet build -c Release</code> with the .NET SDK 6+.</p>
+  <h2><span lang="ko">문제 해결</span><span lang="en">Troubleshooting</span></h2>
+  <details><summary><span lang="ko">녹화 화면이 검게 나와요 / 캡처를 시작하지 못해요</span><span lang="en">The recording is black / capture won't start</span></summary><p><span lang="ko">관리자 권한으로 실행된 게임은 일반 권한 프로그램이 캡처할 수 없습니다(Windows 보안 정책). 캡처 탭의 <b>관리자 권한으로 재시작</b>을 누르세요. 일부 안티치트 게임은 캡처 자체를 막습니다.</span><span lang="en">Games running as administrator can't be captured by a normal-privilege program (a Windows security rule). Use <b>Restart as administrator</b> in the Capture tab. Some anti-cheat games block capture entirely.</span></p></details>
+  <details><summary><span lang="ko">"GPU 직결 실패"가 떠요</span><span lang="en">"GPU direct path failed"</span></summary><p><span lang="ko">자동으로 호환 모드(GPU → RAM)로 다시 시도합니다. 노트북에서 게임은 외장 GPU, 화면은 내장 GPU에 연결된 경우에 흔합니다.</span><span lang="en">It retries automatically in compatibility mode (GPU → RAM). Common on laptops where the game runs on the discrete GPU and the display hangs off the integrated one.</span></p></details>
+  <details><summary><span lang="ko">녹화가 끊겨요</span><span lang="en">The recording stutters</span></summary><p><span lang="ko">녹화 화질 › 성능 프리셋을 '성능' 이상으로 올리거나, 녹화 우선순위를 '높음'으로 바꿔 보세요.</span><span lang="en">Raise Recording quality › Performance preset to "Performance" or higher, or set the recording priority to "High".</span></p></details>
+  <details><summary><span lang="ko">단축키가 안 먹혀요</span><span lang="en">The hotkey does nothing</span></summary><p><span lang="ko">다른 프로그램(예: GeForce Experience의 Alt+F10)이 이미 쓰는 조합일 수 있습니다. 저장 · 단축키 탭에서 다른 조합을 지정하세요.</span><span lang="en">Another program may already use that combination (GeForce Experience's Alt+F10, for example). Pick another one in the Save &amp; hotkeys tab.</span></p></details>
+  <details><summary><span lang="ko">설정한 것보다 조금 길게 저장돼요</span><span lang="en">Clips are a bit longer than set</span></summary><p><span lang="ko">시작 지점을 키프레임(2초 간격)에 맞추기 때문에 최대 2초 길어질 수 있습니다. 정상입니다.</span><span lang="en">The start snaps to a keyframe (every 2 s), so a clip can be up to 2 seconds longer. That's expected.</span></p></details>
 </div></section>
 
 <footer><div class="wrap">
-  <div class="ai"><span class="b">AI-MADE</span><div><b style="color:var(--tx)">AI로 만든 프로젝트입니다.</b> 이 앱의 코드 · 문서 · 이 웹사이트는 Anthropic의 AI 모델 Claude(Claude Code)를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.<br><span style="color:var(--tx3)">Built with AI: the code, docs and this site were created with Claude (Claude Code) by Anthropic, directed and tested by the author.</span></div></div>
+  <div class="ai"><span class="b">AI-MADE</span><div><span lang="ko"><b style="color:var(--tx)">AI로 만든 프로젝트입니다.</b> 이 앱의 코드 · 문서 · 이 웹사이트는 Anthropic의 AI 모델 Claude(Claude Code)를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.</span><span lang="en"><b style="color:var(--tx)">Made with AI.</b> The code, docs and this website were created with Claude (Claude Code) by Anthropic; the author set the direction and tested and refined it in daily use.</span></div></div>
   <div class="row">
-    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/ReNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/ReNow/blob/main/CHANGELOG.md">변경 사항</a> · <a href="https://github.com/kgy9948/ReNow/issues">문제 신고</a></div>
-    <div>함께 쓰기 좋은 앱: <a href="https://kgy9948.github.io/DeckNow/">DeckNow</a> · <a href="https://kgy9948.github.io/RealCam/">RealCam</a></div>
+    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/ReNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/ReNow/blob/main/CHANGELOG.md"><span lang="ko">변경 사항</span><span lang="en">Changelog</span></a> · <a href="https://github.com/kgy9948/ReNow/issues"><span lang="ko">문제 신고</span><span lang="en">Report an issue</span></a></div>
+    <div><span lang="ko">함께 쓰기 좋은 앱:</span><span lang="en">Goes well with:</span> <a href="https://kgy9948.github.io/DeckNow/">DeckNow</a> · <a href="https://kgy9948.github.io/RealCam/">RealCam</a></div>
   </div>
-  <p style="margin-top:18px">OBS, League of Legends, Discord, NVIDIA, AMD, Intel, Windows는 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</p>
+  <p style="margin-top:18px"><span lang="ko">OBS, League of Legends, Rocket League, F1, Discord, NVIDIA, AMD, Intel, Windows는 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</span><span lang="en">OBS, League of Legends, Rocket League, F1, Discord, NVIDIA, AMD, Intel and Windows are trademarks of their owners. This project is not affiliated with them.</span></p>
 </div></footer>
 
 <script>
+window.KIT = {
+  title: ['ReNow — 방금 그 장면을 저장하는 초경량 리플레이 녹화기', 'ReNow — a tiny instant-replay recorder for Windows'],
+  desc: ['트레이에 조용히 있다가 단축키 한 번이면 지나간 30초를 저장하는 Windows용 초경량 리플레이 녹화기.', 'A tiny instant-replay recorder for Windows: keeps the last 30 seconds in RAM and saves them with one hotkey.'],
+  tc: { dark: '#0c0d10', light: '#f4f4f1' }
+};
 (() => {
   const REPO = 'kgy9948/ReNow';
+  const en = () => document.documentElement.lang === 'en';
   // --- replay buffer animation ---
   const track = document.getElementById('track'), N = 30;
   for (let i = 0; i < N; i++) { const s = document.createElement('span'); s.className = 'seg' + (i % 2 === 0 ? ' key' : ''); track.insertBefore(s, track.lastElementChild); }
   const segs = [...track.querySelectorAll('.seg')];
   let fill = 0, t = 0, saving = false;
   const clock = document.getElementById('clock');
-  const tick = () => {
-    t++; if (fill < N) fill++;
-    segs.forEach((s, i) => s.classList.toggle('on', i >= N - fill));
-    const sec = Math.min(t, 30); clock.textContent = '00:00:' + String(sec).padStart(2, '0');
-  };
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) { fill = N; t = 30; tick(); } else { setInterval(tick, 260); }
+  const tick = () => { t++; if (fill < N) fill++; segs.forEach((s, i) => s.classList.toggle('on', i >= N - fill)); clock.textContent = '00:00:' + String(Math.min(t, 30)).padStart(2, '0'); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { fill = N; t = 30; tick(); } else { setInterval(tick, 260); }
   // --- try the hotkey ---
   const toast = document.getElementById('toast'), fname = document.getElementById('fname');
   const save = () => {
@@ -355,31 +391,34 @@ dotnet build -c Release</pre>
     const d = new Date(), p = n => String(n).padStart(2, '0');
     fname.textContent = `Replay_Display1_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}.mp4`;
     track.classList.add('flash'); toast.classList.add('show');
-    setTimeout(() => { track.classList.remove('flash'); }, 700);
+    setTimeout(() => track.classList.remove('flash'), 700);
     setTimeout(() => { toast.classList.remove('show'); saving = false; }, 2600);
   };
   document.getElementById('press').addEventListener('click', save);
   addEventListener('keydown', e => { if (e.ctrlKey && e.altKey && e.key === 'F10') { e.preventDefault(); save(); } });
   // --- screenshot tabs ---
   const shots = [
-    ['home', '홈', '버퍼 상태 · 캡처 대상 · 인코더 · 최근 클립을 한눈에. 리플레이 저장 · 짧게 저장 · 일시정지 버튼이 바로 있습니다.'],
-    ['capture', '캡처 대상', '모니터 전체, 특정 창 · 게임, 게임 자동 감지. 실행 중인 창 목록과 실시간 미리보기가 나옵니다.'],
-    ['record', '녹화 화질', '간단 · 세부 · 전문 모드. 인코더 · 비트레이트 · FPS · 해상도를 고르면 예상 메모리를 바로 계산해 보여 줍니다.'],
-    ['audio', '오디오', '시스템 소리 · 마이크 · 앱별 소리. 녹음 믹서로 음량을 맞추고, 트랙을 나눠 저장할 수 있습니다.'],
-    ['save', '저장 · 단축키', '리플레이 길이 · 녹화 방식(버퍼 유지 / 저장 후 새로 시작) · 최대 메모리 · 단축키 · 파일 이름 규칙.'],
-    ['auto', '자동 클립', 'League of Legends 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 · 바론…)가 생기면 앞뒤를 붙여 자동 저장합니다.'],
-    ['clips', '클립 보관함', '저장한 클립을 재생 · 다듬기 · GIF로 만들기 · 디스코드로 보내기. 용량이 넘치면 자동 압축.'],
-    ['overlay', '오버레이 · 알림', '게임 위에 녹화 표시등과 저장 알림 토스트를 띄웁니다. 위치 · 표시 시간 · Windows 알림 · 효과음을 고를 수 있습니다.'],
-    ['link', '연동 · 공유', 'DeckNow 태블릿 앱을 위한 로컬 API(키로 보호)와 디스코드 웹훅 공유 설정.'],
-    ['general', '일반', 'Windows 시작 시 실행, 시작할 때 버퍼 자동 시작, FFmpeg 경로 · 자동 다운로드, 녹화 우선순위.']
+    ['home', ['홈', 'Home'], ['버퍼 상태 · 캡처 대상 · 인코더 · 최근 클립을 한눈에. 리플레이 저장 · 짧게 저장 · 일시정지 버튼이 바로 있습니다.', 'Buffer status, capture target, encoder and recent clips at a glance, with save, quick clip and pause right there.']],
+    ['capture', ['캡처 대상', 'Capture'], ['모니터 전체, 특정 창 · 게임, 게임 자동 감지. 실행 중인 창 목록과 실시간 미리보기가 나옵니다.', 'Whole monitor, a window or game, or game auto-detect, with a list of open windows and a live preview.']],
+    ['record', ['녹화 화질', 'Quality'], ['간단 · 세부 · 전문 모드. 인코더 · 비트레이트 · FPS · 해상도를 고르면 예상 메모리를 바로 계산해 보여 줍니다.', 'Simple, detailed and expert views. Pick encoder, bitrate, FPS and resolution and see the memory estimate right away.']],
+    ['audio', ['오디오', 'Audio'], ['시스템 소리 · 마이크 · 앱별 소리. 녹음 믹서로 음량을 맞추고, 트랙을 나눠 저장할 수 있습니다.', 'System audio, mic and per-app sound. Balance them in the recording mixer and save separate tracks.']],
+    ['save', ['저장 · 단축키', 'Save & hotkeys'], ['리플레이 길이 · 녹화 방식(버퍼 유지 / 저장 후 새로 시작) · 최대 메모리 · 단축키 · 파일 이름 규칙.', 'Replay length, buffer mode (keep / restart after saving), memory cap, hotkeys and file-name patterns.']],
+    ['auto', ['자동 클립', 'Auto clips'], ['게임 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 · 바론…)가 생기면 앞뒤를 붙여 자동 저장합니다.', 'When a game event happens (kill, multikill, ace, dragon, baron…), it saves a clip around it automatically.']],
+    ['clips', ['클립 보관함', 'Clip library'], ['저장한 클립을 재생 · 다듬기 · GIF로 만들기 · 디스코드로 보내기. 용량이 넘치면 자동 압축.', 'Play, trim, turn into GIFs and send saved clips to Discord, auto-compressed when they are too big.']],
+    ['overlay', ['오버레이 · 알림', 'Overlay'], ['게임 위에 녹화 표시등과 저장 알림 토스트를 띄웁니다. 위치 · 표시 시간 · Windows 알림 · 효과음을 고를 수 있습니다.', 'A REC indicator and save toasts over your game. Choose position, duration, Windows notifications and sounds.']],
+    ['link', ['연동 · 공유', 'Link & share'], ['DeckNow 태블릿 앱을 위한 로컬 API(키로 보호)와 디스코드 웹훅 공유 설정.', 'A key-protected local API for the DeckNow tablet app, plus Discord webhook sharing.']],
+    ['general', ['일반', 'General'], ['Windows 시작 시 실행, 시작할 때 버퍼 자동 시작, FFmpeg 경로 · 자동 다운로드, 녹화 우선순위.', 'Start with Windows, start the buffer on launch, FFmpeg path and auto download, recording priority.']]
   ];
   const tabs = document.getElementById('tabs'), img = document.getElementById('shotImg'), T = document.getElementById('shotT'), D = document.getElementById('shotD');
+  let cur = 0;
   const show = i => {
-    const [f, t2, d] = shots[i]; img.src = `images/${f}.png`; img.alt = `ReNow ${t2} 화면`; T.textContent = t2; D.textContent = d;
-    [...tabs.children].forEach((b, j) => b.setAttribute('aria-selected', i === j));
+    cur = i; const [f, t2, d] = shots[i], k = en() ? 1 : 0;
+    img.src = `images/${f}.png`; img.alt = `ReNow — ${t2[k]}`; T.textContent = t2[k]; D.textContent = d[k];
+    [...tabs.children].forEach((b, j) => { b.setAttribute('aria-selected', i === j); b.textContent = shots[j][1][k]; });
   };
-  shots.forEach((s, i) => { const b = document.createElement('button'); b.role = 'tab'; b.textContent = s[1]; b.onclick = () => show(i); tabs.appendChild(b); });
+  shots.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('role', 'tab'); b.onclick = () => show(i); tabs.appendChild(b); });
   show(0);
+  addEventListener('kgy:lang', () => show(cur));
   // --- reveal on scroll ---
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
@@ -388,28 +427,48 @@ dotnet build -c Release</pre>
     document.querySelectorAll('[data-ver]').forEach(e => e.textContent = rel.tag_name);
     const pick = re => rel.assets.find(a => re.test(a.name));
     const setup = pick(/Setup\.exe$/i), port = pick(/Portable\.zip$/i);
-    if (setup) { document.querySelectorAll('[data-asset=setup]').forEach(a => a.href = setup.browser_download_url); document.querySelectorAll('[data-size]').forEach(e => e.textContent = `설치 파일 ${(setup.size / 1048576).toFixed(1)}MB`); }
+    if (setup) { document.querySelectorAll('[data-asset=setup]').forEach(a => a.href = setup.browser_download_url); document.querySelectorAll('[data-size]').forEach(e => e.textContent = (setup.size / 1048576).toFixed(1)); }
     if (port) document.querySelectorAll('[data-asset=portable]').forEach(a => a.href = port.browser_download_url);
   }).catch(() => {});
 })();
 </script>
-<div class="lbx" id="lbx" role="dialog" aria-modal="true" aria-label="이미지 크게 보기"><button class="x" aria-label="닫기">×</button><img alt=""><div class="cap"></div></div>
-<script>/* kfam viewer */(()=>{
+<!--KIT:JS--><div class="lbx" id="lbx" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><img alt=""><div class="cap"></div></div>
+<script>/* shared kit: theme + language switches, image viewer */(()=>{
+  const d=document.documentElement, mq=matchMedia('(prefers-color-scheme: dark)'), K=window.KIT||{};
+  const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const en=()=>d.lang==='en';
+  const TL={auto:['자동','Auto'],light:['라이트','Light'],dark:['다크','Dark']};
+  const label=()=>{const p=d.dataset.themePref||'auto',t=TL[p][en()?1:0];
+    document.querySelectorAll('[data-kctl=theme]').forEach(b=>{b.querySelector('.tl').textContent=t;b.title=b.ariaLabel=(en()?'Theme: ':'테마: ')+t+(en()?' (click to change)':' (눌러서 바꾸기)');});
+    document.querySelectorAll('[data-kctl=lang]').forEach(b=>{b.title=b.ariaLabel=en()?'한국어로 보기':'View in English';});};
+  const theme=()=>{const p=d.dataset.themePref||'auto';d.dataset.theme=(p==='dark'||(p==='auto'&&mq.matches))?'dark':'light';
+    const m=document.querySelector('meta[name=theme-color]'); if(m&&K.tc) m.content=K.tc[d.dataset.theme]; label();
+    dispatchEvent(new CustomEvent('kgy:theme',{detail:d.dataset.theme}));};
+  const lang=()=>{const E=en();
+    document.querySelectorAll('[data-en-alt]').forEach(e=>{if(e.dataset.koAlt===undefined)e.dataset.koAlt=e.alt;e.alt=E?e.dataset.enAlt:e.dataset.koAlt;});
+    document.querySelectorAll('[data-en-aria]').forEach(e=>{if(e.dataset.koAria===undefined)e.dataset.koAria=e.getAttribute('aria-label')||'';e.setAttribute('aria-label',E?e.dataset.enAria:e.dataset.koAria);});
+    if(K.title) document.title=K.title[E?1:0];
+    const md=document.querySelector('meta[name=description]'); if(md&&K.desc) md.content=K.desc[E?1:0];
+    label(); dispatchEvent(new CustomEvent('kgy:lang',{detail:d.lang}));};
+  (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(()=>{if((d.dataset.themePref||'auto')==='auto')theme();});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-kctl]'); if(!b) return;
+    if(b.dataset.kctl==='theme'){const o=['auto','light','dark'],p=o[(o.indexOf(d.dataset.themePref||'auto')+1)%3];
+      d.dataset.themePref=p; save('kgy.theme',p); d.classList.add('kgy-tt'); theme(); setTimeout(()=>d.classList.remove('kgy-tt'),450);}
+    else{d.lang=en()?'ko':'en'; save('kgy.lang',d.lang); lang();}});
+  theme(); lang();
+  /* image viewer */
   const box=document.getElementById('lbx'), big=box.querySelector('img'), cap=box.querySelector('.cap');
-  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img';
-  const pick=t=>{const s=t.closest('.scr'); return s ? (s.querySelector('img.on')||t) : t;};
-  const ok=im=>!im.matches(skip) && !im.closest('a') && (im.naturalWidth||0)>=320;
-  const mark=()=>document.querySelectorAll('img').forEach(im=>{ if(ok(im)) im.classList.add('zoomable'); });
+  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img, .nozoom img, img.nozoom';
+  const ok=im=>!im.matches(skip)&&!im.closest('a')&&(im.naturalWidth||0)>=320;
+  const mark=()=>document.querySelectorAll('img').forEach(im=>{if(ok(im))im.classList.add('zoomable');});
   addEventListener('load',mark); document.querySelectorAll('img').forEach(im=>im.addEventListener('load',mark,{once:true}));
-  document.addEventListener('click',e=>{
-    const t=e.target.closest('img, .scr'); if(!t) return;
-    const im=t.matches('.scr')?t.querySelector('img.on'):pick(t); if(!im||!ok(im)) return;
-    e.preventDefault(); big.src=im.currentSrc||im.src;
-    const f=im.closest('figure'); cap.textContent=(f&&f.querySelector('figcaption')?f.querySelector('figcaption').textContent:im.alt)||'';
-    box.classList.add('open'); document.documentElement.style.overflow='hidden';
-  });
-  const close=()=>{box.classList.remove('open'); document.documentElement.style.overflow='';};
-  box.addEventListener('click',close); addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
-})();</script>
+  const vis=el=>{const c=el.cloneNode(true); c.querySelectorAll(en()?'[lang=ko]':'[lang=en]').forEach(x=>x.remove()); return c.textContent.trim();};
+  document.addEventListener('click',e=>{const t=e.target.closest('img, .scr'); if(!t) return;
+    const s=t.closest('.scr'), im=s?(s.querySelector('img.on')||t):t; if(!im||im.tagName!=='IMG'||!ok(im)) return;
+    e.preventDefault(); big.src=im.currentSrc||im.src; const f=im.closest('figure'), fc=f&&f.querySelector('figcaption');
+    cap.textContent=fc?vis(fc):(im.alt||''); box.classList.add('open'); d.style.overflow='hidden';});
+  const close=()=>{box.classList.remove('open'); d.style.overflow='';};
+  box.addEventListener('click',close); addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();</script><!--/KIT:JS-->
 </body>
 </html>
