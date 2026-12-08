@@ -2916,3 +2916,13 @@ Xiaomi Watch S3 · S4 · S5 · Redmi Watch 5 · 6 · DeckNow-Watch-<버전>.rpk	
 접기	Collapse
 펼치기	Expand
 폰 · 태블릿의 DeckNow 로 보내기	Send to DeckNow on the phone/tablet
+# 밴드: Notify for Xiaomi 지원
+설치: 밴드를 Mi Fitness 나 Notify for Xiaomi 에 연결해 둡니다. Notify 는 기기 › 서드파티 앱 에서 rpk 를 올리고, Mi Fitness 는 AstroBox 같은 설치 도구로 넣습니다 (샤오미 스토어에는 없습니다).	Install: keep the band connected to Mi Fitness or Notify for Xiaomi. In Notify, upload the rpk under Device › Third party app; with Mi Fitness, use an install tool such as AstroBox (it is not in Xiaomi's store).
+페어링: 밴드에는 PIN 이 없습니다. 이 폰의 DeckNow 를 PC 에 연결해 두면 밴드가 Mi Fitness (또는 Notify) → 이 폰 → PC 로 연결됩니다. 처음 한 번 그 앱이 기기 권한을 묻습니다.	Pairing: the band has no PIN. Keep DeckNow on this phone connected to a PC and the band connects through Mi Fitness (or Notify) → this phone → PC. The first time, that app asks for the device permission.
+Mi Fitness 도 Notify for Xiaomi 도 없음 → 둘 중 하나에 밴드를 연결하세요	neither Mi Fitness nor Notify for Xiaomi is installed → connect the band to one of them
+Notify for Xiaomi 에 연결하지 못함 → Notify 를 최신으로 업데이트하고 이 앱을 다시 여세요	couldn't connect to Notify for Xiaomi → update Notify and reopen this app
+밴드가 연결되어 있지 않음 → Mi Fitness / Notify 에서 밴드 연결을 확인하세요	no band connected → check the band connection in Mi Fitness / Notify
+밴드 권한을 기다리는 중 → Mi Fitness / Notify 의 허용 창을 확인하세요	waiting for the band permission → check the allow prompt in Mi Fitness / Notify
+{0} 에 연결됨 · 밴드: {1}	connected to {0} · band: {1}
+갤럭시 워치 4 이상 · 픽셀 워치 등 · DeckNow-Wear-<버전>.zip	Galaxy Watch 4 or later · Pixel Watch etc. · DeckNow-Wear-<version>.zip
+설치: 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 adb connect <시계 주소> → zip 을 풀고 adb install DeckNow-Wear-<버전>.apk	Install: on the watch turn on Settings › Developer options › 'ADB debugging' · 'Wireless debugging' → on the PC run adb connect <watch address> → unzip and run adb install DeckNow-Wear-<version>.apk
