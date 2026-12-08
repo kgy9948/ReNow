@@ -39,9 +39,11 @@
 | ✂️ **짧게 저장** | 별도 단축키로 최근 15초만 (`Ctrl + Alt + F9`) |
 | 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) |
 | 🚀 **GPU 직결** | Windows.Graphics.Capture → NVENC / AMF / QSV, CPU 복사 0회. 실패하면 호환 모드로 자동 전환 |
-| 🔊 **오디오** | WASAPI 루프백(시스템 소리) + 마이크, 녹음 믹서 |
+| 🔊 **오디오** | WASAPI 루프백(시스템 소리) + 마이크, 녹음 믹서, **실시간 마이크 막대 · 지금 듣는 장치 표시**. 소리를 영상 첫 프레임 시각에 맞춰 놓아 밀리지 않음 |
+| 🎚️ **녹화 프리셋** | 일반 · 빠른 녹화 · 빠른 공유 · 고화질 · 부드럽게 · 4K 를 누르면 해상도 · 프레임 · 비트레이트를 한 번에. 지금 설정을 **내 프리셋**으로 저장 |
 | ⚡ **자동 클립** | League of Legends 라이브 클라이언트 API 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 …)에서 자동 저장 |
 | 🗂️ **클립 보관함** | 재생 · 다듬기 · 디스코드 웹훅으로 보내기(용량 초과 시 자동 압축) |
+| 📤 **빠른 공유 · 편집** | 여러 구간 자르기 · 빼기, 화면 일부만 자르기(16:9 · 9:16 · 1:1 · 4:5), 소리 있는 미리 보기 → 파일 · 디스코드 · 카카오톡 · 유튜브 · 쇼츠 · 릴스 · 틱톡 · X · GIF 에 맞춰 만들고, 클립보드에 넣거나 업로드 페이지를 엶 |
 | 📱 **DeckNow 연동** | 로컬 API로 태블릿 컴패니언 앱에서 저장 · 재생 · 믹서 조절 |
 | 🎨 **테마 12종** | Windows 11 Fluent · Windows 10 · Aero · Luna · macOS 풍 등 |
 | 🪶 **가벼움** | 실행 파일 약 640KB, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리 반환 |
@@ -180,7 +182,7 @@ dotnet build -c Release
 It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
 using `ffmpeg -c copy` (no re-encode). Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
-a clip library with trimming and Discord webhook upload, a local API for the DeckNow tablet companion, 12 window themes.
+a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a local API for the DeckNow tablet companion, 12 window themes.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).
 
 Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\ReNow.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.

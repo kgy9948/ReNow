@@ -802,7 +802,7 @@ namespace ReplayLite.UI
             Row(info, "문제 해결", log);
             Span(info, L.Text("ReNow " + ApiServer.Version + " — OBS 리플레이 버퍼 방식의 초경량 녹화기.\n" +
                               "캡처: Windows.Graphics.Capture · 버퍼: 인코딩된 영상을 메모리에 보관(디스크 쓰기 없음) · 저장: 재인코딩 없이 즉시 컨테이너 변환.\n" +
-                              "2.0: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 클립 편집 · 디스코드 공유 · 오버레이 · DeckNow 연동 · 테마 8종", true, 780));
+                              "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · DeckNow 연동 · 테마 12종", true, 780));
         }
 
         void UpdateProbeLabel()
