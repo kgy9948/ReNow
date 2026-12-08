@@ -25,7 +25,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--tx);font-family:'Pretendard Variable',Pretendard,-apple-system,'Segoe UI','Malgun Gothic',sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased;word-break:keep-all}
 a{color:inherit}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1160px;margin:0 auto;padding:0 20px}
 .mono{font-family:var(--mono)}
 /* nav */
@@ -113,11 +113,11 @@ h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.03em;line-height:1.2;margin
 .tabs button{all:unset;cursor:pointer;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
 .tabs button:hover{color:var(--tx);border-color:var(--line2)}
 .tabs button[aria-selected=true]{background:var(--tx);color:#000;border-color:var(--tx);font-weight:700}
-.shot{display:grid;grid-template-columns:1.6fr 1fr;gap:28px;align-items:center}
+.shot{display:grid;grid-template-columns:1fr;gap:14px;max-width:1100px;margin:0 auto}.shot>div{order:-1;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
 .shot figure{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#000;box-shadow:0 30px 60px -30px #000}
 .shot h3{font-size:22px;margin:0 0 8px;letter-spacing:-.02em}
 .shot p{color:var(--tx2);margin:0}
-@media(max-width:860px){.shot{grid-template-columns:1fr}}
+
 .themes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
 .themes figure{margin:0}
 .themes img{border-radius:10px;border:1px solid var(--line2)}
@@ -153,9 +153,31 @@ footer a{color:var(--tx2)}
 .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 .cols>*,.shot>*{min-width:0}
+
+/* ── kgy9948 app family bar + image viewer (shared across sites) ── */
+.kfam{position:relative;z-index:40;background:#08090b;color:#9a9ea8;border-bottom:1px solid rgba(255,255,255,.08);font:500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+.kfam-in{max-width:1180px;margin:0 auto;padding:0 16px;height:36px;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.kfam-in::-webkit-scrollbar{display:none}
+.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
+.kfam a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.kfam a.cur{color:#fff;background:rgba(255,255,255,.1)}
+.kfam a.home{color:#e9eaee;font-weight:700}
+.kfam a.home svg{width:14px;height:14px}
+.kfam i{width:7px;height:7px;border-radius:50%;flex:none}
+.kfam .sep{width:1px;height:14px;background:rgba(255,255,255,.14);margin:0 6px;flex:none}
+.kfam .gh{margin-left:auto;color:#6f7380}
+img.zoomable{cursor:zoom-in}
+.lbx{position:fixed;inset:0;z-index:999;background:rgba(6,7,9,.92);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.lbx.open{display:flex;animation:lbxIn .18s ease-out}
+.lbx img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 30px 80px -20px #000}
+.lbx .x{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 22px/1 system-ui;cursor:pointer}
+.lbx .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#c9ccd3;font:500 13px/1.4 Pretendard,system-ui,sans-serif;padding:0 20px}
+@keyframes lbxIn{from{opacity:0}to{opacity:1}}
+/* kfam-end */
 </style>
 </head>
 <body>
+<div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>전체 앱</a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/" class=cur aria-current=page><i style="background:#ff3b3b"></i>ReNow</a><a href="https://kgy9948.github.io/DeckNow/"><i style="background:#8b7bff"></i>DeckNow</a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam</a><a href="https://kgy9948.github.io/#ironsight"><i style="background:#36e0ff"></i>IRONSIGHT</a><a class="gh" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div>
 <nav><div class="wrap">
   <a class="brand" href="#"><span class="dot"></span>ReNow</a>
   <div class="links"><a href="#features">기능</a><a href="#how">작동 방식</a><a href="#shots">스크린샷</a><a href="#install">설치</a><a href="#build">직접 빌드</a><a href="#faq">문제 해결</a><a href="#english">English</a></div>
@@ -371,5 +393,23 @@ dotnet build -c Release</pre>
   }).catch(() => {});
 })();
 </script>
+<div class="lbx" id="lbx" role="dialog" aria-modal="true" aria-label="이미지 크게 보기"><button class="x" aria-label="닫기">×</button><img alt=""><div class="cap"></div></div>
+<script>/* kfam viewer */(()=>{
+  const box=document.getElementById('lbx'), big=box.querySelector('img'), cap=box.querySelector('.cap');
+  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img';
+  const pick=t=>{const s=t.closest('.scr'); return s ? (s.querySelector('img.on')||t) : t;};
+  const ok=im=>!im.matches(skip) && !im.closest('a') && (im.naturalWidth||0)>=320;
+  const mark=()=>document.querySelectorAll('img').forEach(im=>{ if(ok(im)) im.classList.add('zoomable'); });
+  addEventListener('load',mark); document.querySelectorAll('img').forEach(im=>im.addEventListener('load',mark,{once:true}));
+  document.addEventListener('click',e=>{
+    const t=e.target.closest('img, .scr'); if(!t) return;
+    const im=t.matches('.scr')?t.querySelector('img.on'):pick(t); if(!im||!ok(im)) return;
+    e.preventDefault(); big.src=im.currentSrc||im.src;
+    const f=im.closest('figure'); cap.textContent=(f&&f.querySelector('figcaption')?f.querySelector('figcaption').textContent:im.alt)||'';
+    box.classList.add('open'); document.documentElement.style.overflow='hidden';
+  });
+  const close=()=>{box.classList.remove('open'); document.documentElement.style.overflow='';};
+  box.addEventListener('click',close); addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+})();</script>
 </body>
 </html>
