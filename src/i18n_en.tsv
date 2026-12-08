@@ -2481,3 +2481,146 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 휴지통으로 옮겼습니다.	Moved to the Recycle Bin.
 흔들 때 실행할 버튼	Button to run when shaken
 흔들어서 실행	Shake to run
+Windows 기본 재생 장치가 DeckNow 케이블입니다. PC 소리가 스피커 대신 DeckNow 마이크로 들어갑니다. '기본 장치 되돌리기'를 누르세요.	The Windows default playback device is the DeckNow cable, so PC sound goes into the DeckNow mic instead of your speakers. Press 'Restore default devices'.
+태블릿 스피커 모드인데 기본 녹음 장치가 DeckNow 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.	Tablet speaker mode is on but the default recording device is DeckNow, so apps that use the default mic hear all PC sound.
+마이크를 하나도 고르지 않았습니다. 지금은 사운드보드 소리만 DeckNow 마이크로 들어갑니다.	No microphone selected. Only the sound board goes into the DeckNow mic right now.
+알 수 없는 모드: {0}	Unknown mode: {0}
+VB-CABLE 받는 중	Downloading VB-CABLE
+이름 바꾸는 중	Renaming
+VB-CABLE 설치 창에서 'Install Driver' 를 눌러 주세요	Press 'Install Driver' in the VB-CABLE setup window
+VB-CABLE 장치가 아직 보이지 않습니다. 설치 창에서 'Install Driver' 를 눌렀는지 확인하고, 그래도 없으면 PC 를 다시 시작한 뒤 '이름을 DeckNow 로' 를 누르세요.	The VB-CABLE device isn't showing yet. Check that you pressed 'Install Driver' in the setup window. If it still doesn't appear, restart the PC and press 'Rename to DeckNow'.
+가상 케이블 설치: {0}	Virtual cable install: {0}
+가상 케이블 'DeckNow' 준비됨 · {0}	Virtual cable 'DeckNow' is ready · {0}
+내려받은 VB-CABLE 파일이 예상과 다릅니다 (SHA-256 불일치). 설치를 중단했습니다. vb-audio.com 에서 직접 받아 설치할 수도 있습니다.	The downloaded VB-CABLE file is not the expected one (SHA-256 mismatch), so the install was stopped. You can also download it from vb-audio.com and install it yourself.
+VB-CABLE 패키지에 설치 파일이 없습니다	The VB-CABLE package has no setup program
+VB-CABLE 제거 준비	Preparing to remove VB-CABLE
+VB-CABLE 창에서 'Remove Driver' 를 눌러 주세요	Press 'Remove Driver' in the VB-CABLE window
+VB-CABLE 이 아직 있습니다 (제거하지 않았거나 다시 시작이 필요)	VB-CABLE is still there (not removed, or a restart is needed)
+VB-CABLE 제거됨 (완전히 지우려면 PC 를 다시 시작하세요)	VB-CABLE removed (restart the PC to finish)
+VB-CABLE 이 설치되어 있지 않습니다	VB-CABLE is not installed
+이름을 원래대로 (CABLE Output · CABLE Input)	Original names restored (CABLE Output · CABLE Input)
+이름: {0} (마이크) · {1} (스피커)	Names: {0} (mic) · {1} (speaker)
+출력 장치 멈춤: {0}	Output device stopped: {0}
+마이크 멈춤: {0}	Microphone stopped: {0}
+케이블 출력 멈춤: {0}	Cable output stopped: {0}
+케이블 캡처 멈춤: {0}	Cable capture stopped: {0}
+기본 장치 바꾸기: {0}	Changing default devices: {0}
+장치 이름 바꾸기 실패 (0x{0})	Renaming the device failed (0x{0})
+높은 목소리 (다람쥐)	High voice (chipmunk)
+낮은 목소리	Low voice
+괴물	Monster
+로봇	Robot
+외계인	Alien
+무전기	Walkie-talkie
+동굴	Cave
+메아리	Echo
+마이크 · 사운드보드	Mic · Sound board
+내 마이크와 사운드보드를 섞어 가상 마이크 'DeckNow' 로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'DeckNow' 를 고르세요. 태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.	Mixes your microphone and the sound board into the virtual mic 'DeckNow'. Pick 'DeckNow' as the microphone (input device) in Discord, games or OBS. You can change the same settings in the tablet app › Mixer · Settings.
+가상 케이블 'DeckNow'	Virtual cable 'DeckNow'
+VB-CABLE (VB-Audio 의 기부형 무료 드라이버 · vb-cable.com) 을 받아 씁니다	Uses VB-CABLE (a free donationware driver by VB-Audio · vb-cable.com)
+설치됨 · 이름 DeckNow ✓	Installed · named DeckNow ✓
+설치됨 · 이름이 아직 CABLE Output	Installed · still named CABLE Output
+설치 (VB-CABLE)	Install (VB-CABLE)
+VB-CABLE 을 설치합니다.	This installs VB-CABLE.
+1. vb-audio.com 의 공식 파일(약 1.3MB)을 받아 변조되지 않았는지 확인합니다.	1. Downloads the official file from vb-audio.com (about 1.3 MB) and checks that it wasn't modified.
+2. VB-Audio 의 설치 창이 열립니다 (관리자 확인). 그 창에서 'Install Driver' 를 누르세요.	2. VB-Audio's setup window opens (admin prompt). Press 'Install Driver' in that window.
+3. 설치가 끝나면 장치 이름을 'DeckNow' 로 바꾸고 'Discord 마이크' 모드를 켭니다.	3. When it's done, the device is renamed to 'DeckNow' and 'Discord mic' mode is turned on.
+VB-CABLE 은 VB-Audio 의 기부형(donationware) 제품입니다: www.vb-cable.com	VB-CABLE is a donationware product by VB-Audio: www.vb-cable.com
+원래 이름으로	Restore original names
+이름을 DeckNow 로	Rename to DeckNow
+제거…	Remove…
+VB-CABLE 을 제거합니다. DeckNow 가 바꾼 기본 장치를 먼저 되돌린 뒤, VB-Audio 창이 열리면 'Remove Driver' 를 누르세요.	This removes VB-CABLE. DeckNow first restores the default devices it changed. When the VB-Audio window opens, press 'Remove Driver'.
+(다른 프로그램도 VB-CABLE 을 쓰고 있다면 같이 사라집니다)	(If other programs also use VB-CABLE, it's removed for them too)
+VB-Audio 사이트 (기부)	VB-Audio website (donate)
+마이크: {0} · 스피커 쪽: {1}	Mic: {0} · Speaker side: {1}
+설치를 누르면 공식 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다 ('Install Driver'). 끝나면 이름을 'DeckNow' 로 바꿉니다 (Windows 소리 설정의 이름 바꾸기와 같음, 언제든 되돌릴 수 있음). 장치가 바로 안 보이면 PC 를 다시 시작하세요.	Install downloads and checks the official file, then opens VB-Audio's setup window ('Install Driver'). When it's done, the device is renamed to 'DeckNow' (same as renaming in Windows Sound settings; you can undo it any time). If the device doesn't show up right away, restart the PC.
+가상 케이블이 하나라서 두 모드 중 하나만 쓸 수 있습니다	There is only one virtual cable, so only one of the two modes can be used
+Discord 마이크	Discord mic
+태블릿을 PC 스피커로	Tablet as PC speaker
+고른 마이크 + 사운드보드(+음성 변조) → 'DeckNow' 마이크. Discord 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 출력 장치는 평소 쓰던 스피커/헤드셋 그대로 두면 됩니다.	Selected mics + sound board (+ voice changer) → 'DeckNow' mic. In Discord, go to Settings › Voice & Video › Input Device and pick 'DeckNow'. Leave the output device as your usual speakers or headset.
+Windows 기본 재생 장치를 DeckNow 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 DeckNow 를 끄면 원래 장치로 되돌립니다.	Sets the Windows default playback device to the DeckNow cable. All PC sound goes through the cable and plays in the tablet app (Mixer › Listen to PC sound). The PC speakers go quiet (except devices picked under 'Also play on' below). Changing the mode or closing DeckNow restores the original device.
+DeckNow 마이크를 쓰지 않습니다. 사운드보드는 고른 출력 장치에서만 재생됩니다.	The DeckNow mic is off. The sound board plays only on the chosen output device.
+먼저 위에서 가상 케이블을 설치하세요.	Install the virtual cable above first.
+Windows 기본	Windows default
+재생: {0} · 녹음: {1}	Playback: {0} · Recording: {1}
+Windows 기본 녹음 장치를 DeckNow 로	Make DeckNow the Windows default recording device
+마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 DeckNow 를 쓰게 합니다. 끄면 원래 마이크로 되돌립니다. 기본 '재생' 장치는 절대 DeckNow 케이블로 두지 마세요 — PC 소리가 전부 마이크로 들어갑니다.	Lets apps that can't pick a mic (browsers, some games) use DeckNow too. Turning it off restores your original mic. Never set the DeckNow cable as the default 'playback' device, or all PC sound goes into the mic.
+기본 장치 되돌리기	Restore default devices
+마이크 (여러 개 고를 수 있음)	Microphones (pick one or more)
+고른 마이크를 모두 섞어 DeckNow 마이크로 보냅니다 · 음량 0~200%	All selected mics are mixed into the DeckNow mic · volume 0–200%
+ (기본)	 (default)
+마이크가 없습니다	No microphones
+마이크 전체	All mics
+나가는 소리	Output level
+같이 듣기 (출력 장치, 여러 개)	Also play on (output devices, one or more)
+태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기	In tablet speaker mode, also play PC sound on these devices
+사운드보드 소리를 이 장치에서도 듣기 (나도 들을 수 있게)	Also play the sound board on these devices (so you hear it too)
+내 목소리도 듣기 (변조 확인용 · 지연이 있음)	Hear my own voice (to check the voice changer · slight delay)
+태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\DeckNow\\사운드 폴더	Tablet › Mixer › Sound board and the deck's 'Play sound' buttons · Documents\\DeckNow\\사운드 folder
+사운드보드를 DeckNow 마이크로 보내기	Send the sound board to the DeckNow mic
+시험 소리 보내기	Send a test tone
+'Discord 마이크' 모드에서만 됩니다.	Only works in 'Discord mic' mode.
+음량 (마이크로)	Volume (to the mic)
+음성 변조	Voice changer
+기본은 끔 · 마이크 목소리에만 적용 (사운드보드는 그대로)	Off by default · applies to your mic voice only (not the sound board)
+끔 (기본)	Off (default)
+효과	Effect
+음높이	Pitch
+ 반음	 semitones
+로봇 주파수	Robot frequency
+메아리 간격	Echo delay
+메아리 되울림	Echo feedback
+울림 (잔향)	Reverb
+찌그러짐	Distortion
+저음 자르기	Low cut
+고음 자르기	High cut
+모든 효과는 실시간 소리 처리라 음성 합성(TTS)이 필요하지 않습니다. 다른 사람 목소리처럼 바꾸는 AI 음성 변환은 음성 합성 모델이 필요해서 넣지 않았습니다. 음높이를 바꾸면 소리가 약 20ms 늦어집니다.	All effects are real-time sound processing, so no speech synthesis (TTS) is needed. AI voice conversion that makes you sound like another person would need a speech-synthesis model, so it isn't included. Changing the pitch adds about 20 ms of delay.
+DeckNow 마이크 (사운드보드)	DeckNow mic (sound board)
+DeckNow 마이크	DeckNow mic
+켜짐 · Discord 에서 'DeckNow' 를 마이크로	On · pick 'DeckNow' as the mic in Discord
+설치됨 · 꺼짐	Installed · off
+설치 안 함 (사운드보드는 스피커로만)	Not installed (sound board plays on speakers only)
+사운드보드를 Discord · 게임 음성 채팅에서 마이크처럼 쓰려면 가상 오디오 케이블이 필요합니다. 버튼 하나로 VB-CABLE(VB-Audio 의 무료 기부형 드라이버)을 받아 설치하고, 이름을 'DeckNow' 로 바꿔 내 마이크와 사운드보드를 함께 보냅니다. 필요 없으면 건너뛰세요.	To use the sound board like a microphone in Discord or game voice chat, you need a virtual audio cable. One button downloads and installs VB-CABLE (a free donationware driver by VB-Audio), renames it to 'DeckNow', and sends your mic and the sound board through it. Skip this if you don't need it.
+설치하기 (VB-CABLE)	Install (VB-CABLE)
+설치 중… VB-Audio 창에서 'Install Driver' 를 누르세요	Installing… press 'Install Driver' in the VB-Audio window
+설치됨 ✓	Installed ✓
+마이크 없음 (사운드보드만)	No mic (sound board only)
+내 마이크	My mic
+설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다.	After installing, pick 'DeckNow' in Discord › Settings › Voice & Video › Input Device. Multiple mics, 'Also play on', the voice changer and 'Tablet as PC speaker' are in the DeckNow window › Mic · Sound board.
+vb-audio.com 의 공식 VB-CABLE 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다.	Downloads and checks the official VB-CABLE file from vb-audio.com, then opens VB-Audio's setup window.
+관리자 확인 후 그 창에서 'Install Driver' 를 누르세요. 끝나면 DeckNow 가 이름을 바꾸고 연결합니다.	After the admin prompt, press 'Install Driver' in that window. DeckNow then renames and connects it.
+VB-CABLE 은 VB-Audio 의 기부형 제품입니다 (www.vb-cable.com).	VB-CABLE is a donationware product by VB-Audio (www.vb-cable.com).
+가상 케이블 · 마이크 고르기 · 음성 변조 · 태블릿을 PC 스피커로	Virtual cable · mic selection · voice changer · tablet as PC speaker
+PC 의 DeckNow 를 최신 버전으로 업데이트하세요 (DeckNow 마이크는 1.0.3 부터).	Update DeckNow on the PC (the DeckNow mic needs 1.0.3 or later).
+가상 케이블 'DeckNow' 설치됨	Virtual cable 'DeckNow' installed
+VB-CABLE 설치됨 · 이름이 아직 CABLE Output	VB-CABLE installed · still named CABLE Output
+PC 에 가상 케이블이 없습니다	The PC has no virtual cable
+VB-CABLE (VB-Audio 의 무료 기부형 드라이버 · vb-cable.com) 을 PC 에 설치해 'DeckNow' 라는 마이크를 만듭니다.	Installs VB-CABLE (a free donationware driver by VB-Audio · vb-cable.com) on the PC to create a mic named 'DeckNow'.
+PC 에서 관리자 확인 후 VB-Audio 창의 'Install Driver' 를 누르세요	On the PC, accept the admin prompt, then press 'Install Driver' in the VB-Audio window
+PC 에 설치 (VB-CABLE)	Install on PC (VB-CABLE)
+이름 바꾸기: {0}	Rename: {0}
+PC 화면에 관리자 확인 → VB-Audio 설치 창이 뜹니다. 'Install Driver' 를 누르면 DeckNow 가 알아서 이어서 설정합니다.	The PC shows an admin prompt, then VB-Audio's setup window. Press 'Install Driver' and DeckNow finishes the setup by itself.
+모드 (케이블이 하나라 하나만)	Mode (one at a time: there is one cable)
+먼저 PC 에 가상 케이블을 설치하세요	Install the virtual cable on the PC first
+고른 마이크 + 사운드보드(+음성 변조)가 PC 의 'DeckNow' 마이크로 들어갑니다. Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요.	Selected mics + sound board (+ voice changer) go into the PC's 'DeckNow' mic. In Discord, pick 'DeckNow' in Settings › Voice & Video › Input Device.
+PC 의 Windows 기본 재생 장치를 DeckNow 케이블로 바꿔, PC 의 모든 소리를 이 태블릿에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 DeckNow 를 끄면 원래 장치로 돌아갑니다.	Sets the PC's Windows default playback device to the DeckNow cable so all PC sound plays on this tablet (the PC speakers go quiet). Changing the mode or closing DeckNow on the PC restores the original device.
+DeckNow 마이크를 쓰지 않습니다.	The DeckNow mic is off.
+태블릿에서 PC 소리 재생 중	Playing PC sound on the tablet
+태블릿에서 듣고 있지 않음	Not listening on the tablet
+멈추기	Stop
+듣기	Listen
+Windows 기본 · 재생: {0} · 녹음: {1}	Windows default · Playback: {0} · Recording: {1}
+마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 DeckNow 를 쓰게 합니다. 끄면 원래 마이크로 되돌립니다.	Lets apps that can't pick a mic (browsers, some games) use DeckNow too. Turning it off restores your original mic.
+PC 소리를 이 장치에서도 듣기 (여러 개)	Also play PC sound on (one or more)
+사운드보드를 이 장치에서도 듣기 (여러 개)	Also play the sound board on (one or more)
+내 목소리도 듣기	Hear my own voice
+음성 변조 확인용 (조금 늦게 들림)	To check the voice changer (slight delay)
+믹서 › 사운드보드와 덱의 '소리 재생' 버튼	Mixer › Sound board and the deck's 'Play sound' buttons
+사운드보드 음량	Sound board volume
+음성 변조 (기본은 끔)	Voice changer (off by default)
+모든 효과는 실시간 소리 처리라 음성 합성(TTS)이 필요하지 않습니다. 다른 사람 목소리처럼 바꾸는 AI 음성 변환은 음성 합성 모델이 필요해서 넣지 않았습니다.	All effects are real-time sound processing, so no speech synthesis (TTS) is needed. AI voice conversion that makes you sound like another person would need a speech-synthesis model, so it isn't included.
+기본 장치 (DeckNow 마이크가 켜져 있으면 마이크로)	Default device (into the mic when the DeckNow mic is on)
+DeckNow 마이크로만	DeckNow mic only
+위쪽 'DeckNow 마이크' 를 켜면 사운드보드가 Discord 등의 마이크(DeckNow)로도 들어갑니다.	Turn on 'DeckNow mic' above to also send the sound board into Discord and other apps' mic (DeckNow).
+DeckNow 마이크 · 가상 케이블	DeckNow mic · virtual cable
+DeckNow 마이크: {0}	DeckNow mic: {0}
