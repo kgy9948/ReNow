@@ -381,7 +381,10 @@ namespace ReplayLite.UI
             restart.Click += (s, e) => _app.Restart(this);
             var quit = new TButton("강제 종료", BtnKind.Danger, "\uE7E8");
             quit.Click += (s, e) => _app.ForceQuit(this);
-            var hbtn = new List<Control> { help, log };
+            var lastU = UpdateCheck.Last;
+            var upd = new TButton(lastU != null && lastU.Newer ? I18n.T("새 버전 v") + lastU.Ver.ToString(3) : I18n.T("업데이트 확인"), lastU != null && lastU.Newer ? BtnKind.Primary : BtnKind.Normal, "\uE895");
+            upd.Click += (s, e) => _app.ShowUpdate(this, lastU != null && lastU.Newer ? lastU : null);
+            var hbtn = new List<Control> { help, log, upd };
             string gh = Brand.GitHubRepo(_app.Settings);
             if (gh != null)
             {
@@ -715,6 +718,18 @@ namespace ReplayLite.UI
             Row(ff, "", L.Stack(_btnDownload, _ffLabel));
             UpdateProbeLabel();
 
+            var uc = Card(f, "업데이트", "GitHub 저장소의 최신 릴리스와 비교합니다 · " + UpdateCheck.RepoUrl);
+            var now = new TButton("지금 확인", BtnKind.Primary, "\uE895");
+            now.Click += (s2, e2) => _app.ShowUpdate(this);
+            var lu = UpdateCheck.Last;
+            string luText = lu == null ? I18n.T("지금 버전: v") + UpdateCheck.CurrentText
+                : lu.Error != null ? I18n.T("지난 확인 실패: ") + I18n.T(lu.Error)
+                : lu.Newer ? I18n.T("새 버전이 있습니다: v") + lu.Ver.ToString(3) : I18n.T("최신 버전입니다") + " (v" + UpdateCheck.CurrentText + ")";
+            Row(uc, "최신 버전", L.Stack(now, L.Text(luText, true)));
+            var autoU = new TCheck("시작할 때 새 버전 확인 (하루 한 번)") { Checked = !_app.Settings.NoAutoUpdateCheck };
+            autoU.CheckedChanged += (s2, e2) => { _app.Settings.NoAutoUpdateCheck = !autoU.Checked; _app.Settings.Save(); _s.NoAutoUpdateCheck = !autoU.Checked; };
+            Row(uc, "자동 확인", L.Stack(autoU, L.Text("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다", true)));
+
             var setup = Card(f, "초기 설정", "저장 폴더 · FFmpeg · 단축키 · 캡처 대상 등 처음에 정한 것을 단계별로 다시 정합니다.");
             var rerun = new TButton("초기 설정 다시 하기", BtnKind.Normal, "");
             rerun.Click += (s2, e2) => _app.ShowSetup();
@@ -791,8 +806,12 @@ namespace ReplayLite.UI
                 BeginInvoke((Action)(() => _app.RebuildForm(this, "theme", _dirty ? _s : null)));
             };
             Span(c2, follow);
+            var syncOn = new TCheck("DeckNow 와 테마 맞추기") { Checked = ThemeSync.Read().On, Margin = new Padding(0, T.Dpi(12), 0, 0) };
+            syncOn.CheckedChanged += (s, e) => ThemeSync.Write(syncOn.Checked, _app.Settings.Theme, _app.Settings.ThemeFollowSystem);
             Span(c2, L.Text("켜면 Windows 설정 → 개인 설정 → 색의 '앱 모드'에 맞춰 짝 테마로 바뀝니다: 기본 ↔ 기본 다크, 라이트 ↔ 라이트 다크, 심플 라이트 ↔ 심플 다크, 리퀴드 ↔ 리퀴드 다크, 오픈소스 ↔ 오픈소스 다크. 짝이 없는 테마(올드·클래식)는 그대로입니다." +
                 (_app.Settings.ThemeFollowSystem ? $"\n지금 Windows: {I18n.T(Theme.SystemDark() ? "어두움" : "밝음")} → {T.Cur.Name}" : ""), true, 760));
+            Span(c2, syncOn);
+            Span(c2, L.Text("켜면 DeckNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. DeckNow 의 테마 페이지에서 켜고 꺼도 같습니다.", true, 760));
 
             // 글꼴: Windows 에 설치된 글꼴 (바로 적용 · 저장)
             var c3 = Card(f, "글꼴", "Windows 에 설치된 글꼴로 바꿉니다 · ReNow 창 · 트레이 메뉴 · 화면 알림에 바로 적용");

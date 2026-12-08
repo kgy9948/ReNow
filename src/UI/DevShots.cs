@@ -72,6 +72,18 @@ namespace ReplayLite.UI
                     if (!WinSize.IsEmpty) { f.Size = WinSize; await Task.Delay(300); }
                     foreach (var p in only ?? Pages)
                     {
+                        if (p == "themesync")
+                        {
+                            Log.Write("테마 맞추기 시험: 시작 테마=" + original);
+                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"기본\", \"follow\": false, \"from\": \"DeckNow\" }");
+                            await Task.Delay(1800);
+                            Log.Write("테마 맞추기 시험: 받은 뒤 Settings.Theme=" + app.Settings.Theme + " · T.Cur=" + T.Cur.Name);
+                            f = app.CurrentForm; if (f == null) continue;
+                            f.ShowPage("theme"); await Task.Delay(700);
+                            Capture(f, Path.Combine(dir, $"{i}_themesync.png"));
+                            original = app.Settings.Theme;
+                            continue;
+                        }
                         f.ShowPage(p);
                         await Task.Delay(p == "clips" || p == "capture" ? 1500 : 700);
                         Capture(f, Path.Combine(dir, $"{i}_{p}.png"));

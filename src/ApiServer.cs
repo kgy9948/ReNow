@@ -17,7 +17,8 @@ namespace ReplayLite
     /// </summary>
     public sealed class ApiServer : IDisposable
     {
-        public const string Version = "2.0.0";
+        /// <summary>실행 파일 버전 = 설치 프로그램 · GitHub 릴리스 태그와 같은 번호 (ReplayLite.csproj 의 Version)</summary>
+        public static string Version => UpdateCheck.CurrentText;
         readonly TrayApp _app;
         HttpListener _http;
         public bool Running => _http != null && _http.IsListening;

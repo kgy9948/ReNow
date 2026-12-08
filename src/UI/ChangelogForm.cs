@@ -43,7 +43,7 @@ namespace ReplayLite.UI
             return "# ReNow\n\n(변경 내역을 찾지 못했습니다)";
         }
 
-        static void Render(RichTextBox box, string md)
+        internal static void Render(RichTextBox box, string md)
         {
             var t = T.Cur;
             var fam = t.Font.FontFamily;

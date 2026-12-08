@@ -150,8 +150,11 @@ namespace ReplayLite
         [DataMember] public int UiScalePercent;
         /// <summary>처음 실행: 초기 설정을 마치기 전까지 true (버퍼를 켜지 않고 초기 설정 창을 띄움). 예전 설정 파일엔 없음 = false</summary>
         [DataMember] public bool SetupPending;
-        /// <summary>GitHub 저장소 주소 (https://github.com/이름/저장소). 비어 있으면 홈의 GitHub 버튼을 숨김</summary>
+        /// <summary>(예전 설정 · 쓰지 않음) 업데이트 확인 · GitHub 버튼은 늘 빌드에 넣은 저장소(UpdateCheck.Repo)</summary>
         [DataMember] public string GitHubRepo;
+        /// <summary>시작할 때 GitHub 에서 새 버전 확인 끄기 (기본: 켜짐 · 하루 한 번)</summary>
+        [DataMember] public bool NoAutoUpdateCheck;
+        [DataMember] public long LastUpdateCheckTicks;   // UTC ticks (DateTime 은 JSON 직렬화가 시간대에 따라 깨질 수 있어 숫자로)
 
         // ── 리소스 제한 (DeckNow 와 같은 4가지) ──
         [DataMember] public string ResMode;          // auto / extreme / custom / off

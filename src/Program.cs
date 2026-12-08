@@ -12,12 +12,11 @@ namespace ReplayLite
         public const string Name = "ReNow";
         public const string Old = "ReplayLite";
 
-        /// <summary>GitHub 저장소: 빌드에 넣은 주소 (비어 있으면 설정의 GitHubRepo) — 둘 다 없으면 홈의 GitHub 버튼을 숨김</summary>
-        public const string BuiltInGitHubRepo = "";
+        /// <summary>GitHub 저장소: 늘 이 주소 (업데이트 확인 · GitHub 버튼)</summary>
+        public const string BuiltInGitHubRepo = UpdateCheck.RepoUrl;
         public static string GitHubRepo(AppSettings s)
         {
-            string u = string.IsNullOrWhiteSpace(s?.GitHubRepo) ? BuiltInGitHubRepo : s.GitHubRepo.Trim();
-            return Uri.TryCreate(u, UriKind.Absolute, out var x) && x.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) ? u : null;
+            return BuiltInGitHubRepo;
         }
 
         /// <summary>실행 파일에 넣은 app.ico 에서 큰 그림을 꺼낸 로고</summary>

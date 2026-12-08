@@ -627,6 +627,47 @@ DeckNow 창의 글자 크기 · 서브 모니터는 '서브 모니터' 페이지
 DeckNow 가 이미 실행 중입니다	DeckNow is already running
 ReNow 가 이미 실행 중입니다	ReNow is already running
 실행 중인 DeckNow 를 열지 못했습니다 (관리자 권한으로 실행 중일 수 있음).\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.	Couldn't open the running DeckNow (it may be running as administrator).\nCheck the tray icon at the right of the taskbar.
+안 만지면 위쪽 탭 숨기기	Hide the top tabs when idle
+숨기면 빈 자리 채우기 (화면을 위까지 늘림)	Fill the space when hidden (stretch the screen to the top)
+마우스를 움직이거나 누르면 다시 나옵니다 · '빈 자리 채우기' 를 끄면 배치가 그대로라 누를 곳이 움직이지 않고, 켜면 숨긴 동안 화면이 위까지 늘어나며 첫 누름은 탭만 다시 띄웁니다	They come back when you move the mouse or tap · With 'Fill the space' off the layout stays put so tap targets don't move; with it on the screen stretches to the top while hidden and the first tap only brings the tabs back
+업데이트	Updates
+받아서 설치	Download and install
+GitHub 에서 보기	View on GitHub
+업데이트 확인 중…	Checking for updates…
+GitHub 저장소: 	GitHub repository: 
+업데이트를 확인하지 못했습니다	Couldn't check for updates
+지금 버전: v	Current version: v
+새 버전이 있습니다: v	A new version is available: v
+GitHub 릴리스 	GitHub release 
+최신 버전입니다	You're on the latest version
+GitHub 최신 릴리스: v	Latest GitHub release: v
+받는 중… 	Downloading… 
+설치 프로그램을 엽니다 · DeckNow 는 설치하는 동안 닫힙니다	Opening the installer · DeckNow closes while it installs
+설치 프로그램을 엽니다 · ReNow 는 설치하는 동안 닫힙니다	Opening the installer · ReNow closes while it installs
+받지 못했습니다: 	Download failed: 
+릴리스 태그에서 버전을 읽지 못했습니다: 	Couldn't read a version from the release tag: 
+GitHub 에 아직 릴리스가 없습니다	There are no releases on GitHub yet
+GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요	GitHub rate limit reached. Try again in a little while
+이 릴리스에는 설치 프로그램이 없습니다	This release has no installer
+새 버전 v	New version v
+업데이트 확인	Check for updates
+GitHub 저장소의 최신 릴리스와 비교합니다 · 	Compares with the latest release in the GitHub repository · 
+지금 확인	Check now
+지난 확인 실패: 	Last check failed: 
+최신 버전	Latest version
+시작할 때 새 버전 확인 (하루 한 번)	Check for a new version at startup (once a day)
+자동 확인	Automatic check
+새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다	A tray notification tells you when a new version is out · Click it for the changelog and 'Download and install'
+눌러서 변경 내역 보기 · 받아서 설치	Click to see what's new · download and install
+ReNow 와 테마 맞추기	Match theme with ReNow
+DeckNow 와 테마 맞추기	Match theme with DeckNow
+켜면 ReNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. ReNow 의 테마 페이지에서 켜고 꺼도 같습니다.	When on, ReNow switches to this theme (and follow setting) too, and after that a change on either side applies to the other right away. Turning it on or off on ReNow's theme page does the same.
+켜면 DeckNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. DeckNow 의 테마 페이지에서 켜고 꺼도 같습니다.	When on, DeckNow switches to this theme (and follow setting) too, and after that a change on either side applies to the other right away. Turning it on or off on DeckNow's theme page does the same.
+ReNow 업데이트	ReNow update
+DeckNow 업데이트	DeckNow update
+APK 받기	Download APK
+변경 내역 보기	View changelog
+PC 의 DeckNow 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').	Update DeckNow on the PC to the same version too (PC app's 'Check for updates').
    (기기마다 태블릿의 덱 화면 → 프리셋에서 고릅니다)	   (each device picks it in the tablet's Deck screen → Presets)
    ·   연결된 덱 기기: 	   ·   Connected deck devices: 
    ● 적용하지 않은 변경 있음	   ● Unapplied changes

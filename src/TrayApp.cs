@@ -60,6 +60,10 @@ namespace ReplayLite
                 Settings.StartupMode = Settings.StartWithWindows ? StartupManager.Detect(StartupName) : "off";
             Theme.SetFontOverride(Settings.FontFamily);
             Theme.SetFontScale(Settings.FontSizePercent);
+            // DeckNow 와 테마 맞추기: 꺼져 있는 동안 DeckNow 에서 바꾼 테마를 따라감
+            var sync = ThemeSync.Read();
+            if (sync.On && Theme.All.Any(x => x.Name == Theme.Canon(sync.Theme)) && (Settings.Theme != Theme.Canon(sync.Theme) || Settings.ThemeFollowSystem != sync.Follow))
+            { Settings.Theme = Theme.Canon(sync.Theme); Settings.ThemeFollowSystem = sync.Follow; Settings.Save(); }
             T.Cur = Theme.Get(ActiveTheme);
             T.UiScale = T.ScaleOf(Settings.UiScalePercent);
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnSystemPrefs;
@@ -89,7 +93,7 @@ namespace ReplayLite
             _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true, Text = "ReNow" };
             I18n.HookStrip(menu);
             _tray.DoubleClick += (s, e) => ShowSettings();
-            _tray.BalloonTipClicked += (s, e) => RevealLastSaved();
+            _tray.BalloonTipClicked += (s, e) => { var a = _balloonAction; _balloonAction = null; if (a != null) a(); else RevealLastSaved(); };
             UpdateIcon();
 
             _hkSave.Pressed += () => SaveReplay();
@@ -107,6 +111,11 @@ namespace ReplayLite
             };
             _timer.Start();
 
+            // DeckNow 와 테마 맞추기 · 시작하고 20초 뒤 (하루 한 번) 새 버전 확인
+            ThemeSync.Watch(st => _ui.Post(_ => ApplyThemeSync(st), null));
+            var ut = new System.Windows.Forms.Timer { Interval = 20000 };
+            ut.Tick += (s, e) => { ut.Stop(); ut.Dispose(); AutoCheckUpdate(); };
+            ut.Start();
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
             _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (o, t) => _ui.Post(_ => ShowSettings(), null), null, -1, false);
 
@@ -290,6 +299,7 @@ namespace ReplayLite
         {
             Settings.Theme = name;
             Settings.Save();
+            ThemeSync.Push(Settings.Theme, Settings.ThemeFollowSystem);
             T.Cur = Theme.Get(ActiveTheme);
             _tray.ContextMenuStrip.Renderer = new TMenuRenderer();
         }
@@ -326,8 +336,53 @@ namespace ReplayLite
         {
             Settings.ThemeFollowSystem = on;
             Settings.Save();
+            ThemeSync.Push(Settings.Theme, Settings.ThemeFollowSystem);
             T.Cur = Theme.Get(ActiveTheme);
             _tray.ContextMenuStrip.Renderer = new TMenuRenderer();
+        }
+
+        /// <summary>DeckNow 에서 테마를 바꿨을 때 (맞추기 켜짐): 여기도 바로 바꿈</summary>
+        void ApplyThemeSync(ThemeSync.State st)
+        {
+            string n = Theme.Canon(st.Theme);
+            bool change = st.On && Theme.All.Any(x => x.Name == n) && (Settings.Theme != n || Settings.ThemeFollowSystem != st.Follow);
+            var f = _form;
+            if (change)
+            {
+                Settings.Theme = n; Settings.ThemeFollowSystem = st.Follow; Settings.Save();
+                Log.Write("DeckNow 와 테마 맞추기: " + n);
+                T.Cur = Theme.Get(ActiveTheme);
+                _tray.ContextMenuStrip.Renderer = new TMenuRenderer();
+                if (f != null && !f.IsDisposed)
+                {
+                    var p = f.PendingSettings; if (p != null) { p.Theme = n; p.ThemeFollowSystem = st.Follow; }
+                    RebuildForm(f, f.CurrentPage, p);
+                }
+            }
+            else if (f != null && !f.IsDisposed && f.CurrentPage == "theme") RebuildForm(f, "theme", f.PendingSettings);   // 켜고 끈 것만 바뀜
+        }
+
+        /// <summary>업데이트 창 (확인 결과가 있으면 그대로)</summary>
+        public void ShowUpdate(IWin32Window owner, UpdateCheck.Release known = null)
+        {
+            using (var uf = new UpdateForm(known)) { if (owner != null) uf.ShowDialog(owner); else { uf.StartPosition = FormStartPosition.CenterScreen; uf.ShowDialog(); } }
+            var f = _form;
+            if (f != null && !f.IsDisposed && (f.CurrentPage == "home" || f.CurrentPage == "general")) RebuildForm(f, f.CurrentPage, f.PendingSettings);
+        }
+
+        /// <summary>시작할 때 (하루 한 번) GitHub 최신 릴리스 확인 → 새 버전이면 트레이 알림</summary>
+        async void AutoCheckUpdate()
+        {
+            if (Settings.NoAutoUpdateCheck || NoFirstRunUi || !UpdateCheck.Due(new DateTime(Math.Max(0, Settings.LastUpdateCheckTicks), DateTimeKind.Utc))) return;
+            var r = await UpdateCheck.Latest();
+            if (_exiting) return;
+            if (r.Error == null) { Settings.LastUpdateCheckTicks = DateTime.UtcNow.Ticks; Settings.Save(); }
+            Log.Write(r.Error != null ? "업데이트 확인 실패: " + r.Error : r.Newer ? "새 버전 있음: " + r.Tag + " (지금 v" + UpdateCheck.CurrentText + ")" : "최신 버전 (v" + UpdateCheck.CurrentText + ")");
+            if (!r.Newer) return;
+            Notify("ReNow", I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 변경 내역 보기 · 받아서 설치"), ToolTipIcon.Info);
+            _balloonAction = () => ShowUpdate(null, r);
+            var f = _form;
+            if (f != null && !f.IsDisposed && f.CurrentPage == "home") RebuildForm(f, "home", f.PendingSettings);
         }
 
         /// <summary>Windows 밝은/어두운 모드가 바뀌면 (따라가기 켜져 있을 때) 창을 다시 그림</summary>
@@ -542,8 +597,10 @@ namespace ReplayLite
         }
 
         // ─────────────────────────────────────────────
+        Action _balloonAction;
         void Notify(string title, string text, ToolTipIcon icon)
         {
+            _balloonAction = null;
             _tray.BalloonTipTitle = I18n.T(title);
             _tray.BalloonTipText = string.IsNullOrEmpty(text) ? " " : I18n.T(text);
             _tray.BalloonTipIcon = icon;
