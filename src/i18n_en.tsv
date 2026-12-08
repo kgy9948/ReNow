@@ -2624,3 +2624,10 @@ DeckNow 마이크로만	DeckNow mic only
 위쪽 'DeckNow 마이크' 를 켜면 사운드보드가 Discord 등의 마이크(DeckNow)로도 들어갑니다.	Turn on 'DeckNow mic' above to also send the sound board into Discord and other apps' mic (DeckNow).
 DeckNow 마이크 · 가상 케이블	DeckNow mic · virtual cable
 DeckNow 마이크: {0}	DeckNow mic: {0}
+PC 의 문서 › DeckNow › 사운드 폴더의 소리를 PC 에서 재생	Plays the sounds in the PC's Documents › DeckNow › 사운드 folder on the PC
+{0} 깨우기 · Wake-on-LAN	Wake {0} · Wake-on-LAN
+먼저 '연결' 탭에서 PC를 한 번 연결하세요	First connect to the PC once in the 'Connect' tab
+지금 쓰는 출력 장치로도 듣기 (Windows 기본 재생 장치 · 바꾸면 따라감)	Also play on the output device I'm using (Windows default playback device · follows changes)
+아래에서 고른 장치에서도 함께 들립니다.	The devices picked below play it too.
+지금 쓰는 출력 장치로도 듣기	Also play on the output device I'm using
+PC 의 Windows 기본 재생 장치 · 바꾸면 따라감	The PC's Windows default playback device · follows changes
