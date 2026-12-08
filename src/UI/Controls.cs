@@ -21,10 +21,22 @@ namespace ReplayLite.UI
         public static float UiScale = 1f;
         public static readonly int[] UiScales = { 80, 90, 100, 110, 125, 150, 175, 200, 225, 250 };
         public static float ScaleOf(int percent) => percent <= 0 ? 1f : Math.Max(50, Math.Min(300, percent)) / 100f;
+        /// <summary>모니터 배율 보정 = 창이 있는 모니터 DPI ÷ 시스템(주 모니터) DPI. 배율이 다른 모니터로 옮기면 창을 이 배율로 다시 만든다</summary>
+        public static float MonScale = 1f;
+        static int _sysDpi;
+        /// <summary>시스템(주 모니터) DPI — .NET Framework 의 글꼴(pt) · DeviceDpi 는 늘 이 값 기준</summary>
+        public static int SystemDpi
+        {
+            get
+            {
+                if (_sysDpi == 0) try { using (var g = Graphics.FromHwnd(IntPtr.Zero)) _sysDpi = (int)Math.Round(g.DpiX); } catch { _sysDpi = 96; }
+                return _sysDpi;
+            }
+        }
         /// <summary>창의 모니터 DPI × 사용자 배율</summary>
-        public static float FormScale(Control c) => c.DeviceDpi / 96f * UiScale;
-        /// <summary>고정 크기 글꼴(pt)에 사용자 배율을 곱한다</summary>
-        public static float Pt(float size) => size * UiScale;
+        public static float FormScale(Control c) => c.DeviceDpi / 96f * UiScale * MonScale;
+        /// <summary>고정 크기 글꼴(pt)에 사용자 배율 · 모니터 배율을 곱한다</summary>
+        public static float Pt(float size) => size * UiScale * MonScale;
 
         /// <summary>투명 패널을 건너뛰고 실제로 칠해진 부모 배경색을 찾는다 (모서리 흰색 번짐 방지)</summary>
         public static Color BackOf(Control c)

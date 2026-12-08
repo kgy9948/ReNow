@@ -642,9 +642,10 @@ namespace ReplayLite
         {
             if (!offscreen) { OpenForm(page, null, bounds, FormWindowState.Normal); return; }
             // 개발용 스크린샷: 화면 밖 · 작업 표시줄 없음 · 포커스 안 뺏음
-            _form = new MainForm(this, page, null) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+            // 배율 시험: 작업 표시줄에 없는 창은 Windows 가 숨은 소유 창(주 모니터) 배율을 알려 와 시험이 안 됨 → 실제 창처럼
+            _form = new MainForm(this, page, null) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = UI.DevShots.DpiTest };
             var sz = _form.Size;
-            _form.Location = new Point(-32000 + 100, -32000 + 100);
+            _form.Location = bounds.IsEmpty ? new Point(-32000 + 100, -32000 + 100) : bounds.Location;
             _form.Size = sz;
             _form.FormClosed += (s, e) => { if (_form != null && !_form.RebuildRequested) _form = null; };
             _form.NoActivate = true;
@@ -674,9 +675,11 @@ namespace ReplayLite
             var b = old.WindowState == FormWindowState.Normal ? old.Bounds : old.RestoreBounds;
             if (resize) b = Rectangle.Empty;   // 배율이 바뀌면 새 크기로 화면 가운데에
             var st = old.WindowState;
+            bool hidden = old.NoActivate;
             old.RebuildRequested = true;
             old.Close();
             old.Dispose();
+            if (hidden) { OpenFormAt(page, b, true); return; }   // 개발용 숨은 창 (배율 시험)
             OpenForm(page, pending, b, st);
         }
 

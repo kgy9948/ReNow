@@ -33,6 +33,16 @@ namespace ReplayLite.UI
         /// <summary>개발용 스크린샷: 포커스를 뺏지 않고 띄운다</summary>
         public bool NoActivate;
         protected override bool ShowWithoutActivation => NoActivate;
+        // 다른 배율 모니터로 옮기면 그 배율로 창을 다시 만든다 (같은 페이지 · 편집 중인 값 유지). 개발용 숨은 창은 배율 시험 때만
+        protected override bool HandlesDpi => !NoActivate || DevShots.DpiTest;
+        protected override void OnMonitorDpi(int dpi, bool atOpen)
+        {
+            float ms = dpi / (float)T.SystemDpi;
+            if (Math.Abs(ms - T.MonScale) < 0.01f || RebuildRequested) return;
+            Log.Write($"화면 배율 바뀜: {dpi * 100 / 96}% → 창 다시 만듦" + (atOpen ? " (열 때)" : ""));
+            T.MonScale = ms;
+            _app.RebuildForm(this, _page ?? "home", _dirty ? _s : null, atOpen && !NoActivate);
+        }
         readonly Timer _tick = new Timer { Interval = 1000 };
         // 녹음 믹서 (홈): 소리 막대는 빠르게, 슬라이더는 DeckNow 에서 바꾼 값도 따라감
         readonly Timer _mixTick = new Timer { Interval = 120 };
@@ -678,7 +688,7 @@ namespace ReplayLite.UI
                     _s.UiScalePercent = pct;
                     BeginInvoke((Action)(() => _app.RebuildForm(this, "general", _dirty ? _s : null, true)));
                 }, T.UiScales.Select(p => (object)(p == 100 ? "100% (기본)" : p + "%")).ToArray()),
-                L.Text($"글자 · 버튼 · 창 크기를 함께 키웁니다. 고르면 바로 바뀌고 저장됩니다. 지금 모니터: Windows 배율 {(int)Math.Round(DeviceDpi / 96f * 100)}% × {curPct}%", true)));
+                L.Text($"글자 · 버튼 · 창 크기를 함께 키웁니다. 고르면 바로 바뀌고 저장됩니다. 지금 모니터: Windows 배율 {(int)Math.Round(T.SystemDpi * T.MonScale / 96f * 100)}% × {curPct}%", true)));
             var c = Card(f, "백그라운드 실행", "창을 닫아도 트레이(작업 표시줄 오른쪽)에서 계속 동작합니다. 완전히 끄려면 트레이 아이콘 › 종료.");
             Row(c, "Windows 시작 시", L.Stack(
                 Combo(380, Math.Max(0, Array.IndexOf(StartupManager.Modes, _s.StartupMode)), v => _s.StartupMode = StartupManager.Modes[v],

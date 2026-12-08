@@ -44,9 +44,33 @@ namespace ReplayLite.UI
 
         protected int TitleH => T.Dpi(T.Cur.TitleHeight);
 
+        // ── 모니터 배율(DPI) ──
+        // .NET Framework 4.8 WinForms 는 (App.config 설정 없이는) 모니터 배율이 바뀌어도 아무것도 하지 않아, 주 모니터와 배율이
+        // 다른 모니터(예: 150%)에서는 창 전체가 작게 보였다. → 창을 다시 만들 수 있는 창(HandlesDpi)은 그 모니터 배율로 다시 만든다.
+        // 창을 끄는 중이면 끌기가 끝난 뒤에 (끄는 도중 창을 다시 만들면 끌기가 끊김).
+        [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+        /// <summary>이 창이 있는 모니터의 DPI (Windows 10 1607 이상, 아니면 시스템 DPI)</summary>
+        public static int WindowDpi(IntPtr h)
+        {
+            try { int d = (int)GetDpiForWindow(h); return d > 0 ? d : T.SystemDpi; } catch { return T.SystemDpi; }
+        }
+        /// <summary>모니터 배율이 바뀌면 창을 다시 만드는 창인가</summary>
+        protected virtual bool HandlesDpi => false;
+        /// <summary>다른 배율 모니터에 있게 됐을 때 (atOpen = 처음 열 때부터). 기본: 아무것도 안 함</summary>
+        protected virtual void OnMonitorDpi(int dpi, bool atOpen) { }
+        bool _sizeMove, _dpiPending;
+        /// <summary>지금 창 크기(픽셀)가 맞춰져 있는 DPI — 처음엔 만든 배율</summary>
+        int _sizeDpi = (int)Math.Round(T.MonScale * T.SystemDpi);
+
+        void QueueDpi(bool atOpen)
+        {
+            try { BeginInvoke((Action)(() => { if (!IsDisposed && IsHandleCreated) OnMonitorDpi(WindowDpi(Handle), atOpen); })); } catch { }
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            if (HandlesDpi && Math.Abs(WindowDpi(Handle) / (float)T.SystemDpi - T.MonScale) > 0.01f) QueueDpi(true);
             var t = T.Cur;
             try
             {
@@ -70,6 +94,29 @@ namespace ReplayLite.UI
 
         protected override void WndProc(ref Message m)
         {
+            const int WM_DPICHANGED = 0x02E0, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
+            if (HandlesDpi)
+            {
+                if (m.Msg == WM_DPICHANGED)
+                {
+                    // 위치는 Windows 가 제안한 곳, 크기는 '지금 크기 × 새 DPI ÷ 지금 크기의 DPI' (Windows 의 '옛 배율' 은 숨은 창 등에서 틀릴 수 있음).
+                    // 내용은 다시 만든다
+                    int dpi = (int)((long)m.WParam & 0xFFFF);
+                    var r = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
+                    MinimumSize = Size.Empty;
+                    if (WindowState == FormWindowState.Normal && dpi > 0 && _sizeDpi > 0)
+                    {
+                        int w = (int)Math.Round(Width * (double)dpi / _sizeDpi), h = (int)Math.Round(Height * (double)dpi / _sizeDpi);
+                        SetWindowPos(Handle, IntPtr.Zero, r.L, r.T, w, h, 0x0014); // NOZORDER|NOACTIVATE
+                    }
+                    if (dpi > 0) _sizeDpi = dpi;
+                    if (_sizeMove) _dpiPending = true; else QueueDpi(false);
+                    m.Result = IntPtr.Zero;
+                    return;
+                }
+                if (m.Msg == WM_ENTERSIZEMOVE) _sizeMove = true;
+                if (m.Msg == WM_EXITSIZEMOVE) { _sizeMove = false; if (_dpiPending) { _dpiPending = false; QueueDpi(false); } }
+            }
             const int WM_NCCALCSIZE = 0x83, WM_NCHITTEST = 0x84;
             if (m.Msg == WM_NCCALCSIZE && m.WParam != IntPtr.Zero)
             {

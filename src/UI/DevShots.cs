@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -18,6 +19,8 @@ namespace ReplayLite.UI
     static class DevShots
     {
         public static bool Hidden;
+        /// <summary>--shot-pages 에 dpi: 숨은 창도 모니터 배율을 따라 다시 만들어지게 (배율 시험)</summary>
+        public static bool DpiTest;
         public static int Scale;
         public static int[] Themes;
         /// <summary>--shot-size 1600x1000: 창 크기 (화면 밖 캡처)</summary>
@@ -57,6 +60,7 @@ namespace ReplayLite.UI
             string original = app.Settings.Theme;
             try
             {
+                DpiTest = only != null && Array.IndexOf(only, "dpi") >= 0;
                 if (Scale > 0) T.UiScale = T.ScaleOf(Scale);   // 저장하지 않음
                 for (int i = 0; i < Theme.All.Length; i++)
                 {
@@ -72,6 +76,26 @@ namespace ReplayLite.UI
                     if (!WinSize.IsEmpty) { f.Size = WinSize; await Task.Delay(300); }
                     foreach (var p in only ?? Pages)
                     {
+                        if (p == "dpi")
+                        {
+                            // 모니터마다: 그 모니터 바깥 모서리에 1픽셀만 걸치게 (창의 배율 = 겹친 모니터) → 다시 만들어진 창을 캡처
+                            var spots = Screen.AllScreens.Select(sc => (b: sc.Bounds, left: Screen.AllScreens.All(o => o.Bounds.Left >= sc.Bounds.Left), name: new string(sc.DeviceName.Where(char.IsLetterOrDigit).ToArray()))).ToList();
+                            spots.Add((spots[0].b, spots[0].left, spots[0].name + "_back"));
+                            foreach (var (b, left, name) in spots)
+                            {
+                                for (int k = 0; k < 2; k++)   // 다시 만들어져 크기가 바뀌면 한 번 더 맞춤
+                                {
+                                    f = app.CurrentForm; if (f == null) break;
+                                    f.Location = left ? new Point(b.Left - f.Width + 1, b.Top + 100) : new Point(b.Right - 1, b.Bottom - 1);
+                                    await Task.Delay(1500);
+                                }
+                                f = app.CurrentForm; if (f == null) continue;
+                                Log.Write($"배율 시험: {name} 위치 {f.Location} → DPI {ThemedForm.WindowDpi(f.Handle)} · MonScale {T.MonScale:0.00} · 창 {f.Size}");
+                                foreach (var pg in new[] { "home", "general" }) { f.ShowPage(pg); await Task.Delay(700); Capture(f, Path.Combine(dir, $"{i}_dpi_{name}_{pg}.png")); }
+                            }
+                            f = app.CurrentForm; if (f == null) break;
+                            continue;
+                        }
                         if (p == "themesync")
                         {
                             Log.Write("테마 맞추기 시험: 시작 테마=" + original);

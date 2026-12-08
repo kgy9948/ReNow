@@ -36,7 +36,7 @@ namespace ReplayLite.UI
 
         Font _font, _bold, _small, _title, _big, _huge, _card;
         /// <summary>배율이 바뀌었으면 캐시된 글꼴을 버린다 (쓰던 창은 다시 만들어지므로 Dispose 는 GC 에 맡김)</summary>
-        void CheckScale() { if (_fontScale != T.UiScale || _myFontRev != _fontRev) { _font = _bold = _small = _title = _big = _huge = _card = null; _fontScale = T.UiScale; _myFontRev = _fontRev; } }
+        void CheckScale() { if (_fontScale != T.UiScale * T.MonScale || _myFontRev != _fontRev) { _font = _bold = _small = _title = _big = _huge = _card = null; _fontScale = T.UiScale * T.MonScale; _myFontRev = _fontRev; } }
         public Font Font { get { CheckScale(); return _font ?? (_font = MakeFont(FontSize, FontStyle.Regular)); } }
         public Font Bold { get { CheckScale(); return _bold ?? (_bold = MakeFont(FontSize, FontStyle.Bold)); } }
         public Font Small { get { CheckScale(); return _small ?? (_small = MakeFont(FontSize - 0.75f, FontStyle.Regular)); } }
@@ -51,8 +51,8 @@ namespace ReplayLite.UI
         float _fontScale = 1f;
         Font MakeFont(float size, FontStyle st, string family = null)
         {
-            _fontScale = T.UiScale;
-            size *= T.UiScale * FontScale;
+            _fontScale = T.UiScale * T.MonScale;
+            size *= T.UiScale * T.MonScale * FontScale;
             // 사용자가 고른 시스템 글꼴이 있으면 그것 먼저 (테마 글꼴 · XP 제목 글꼴보다 앞)
             string name = FontOverride.Length > 0 ? FontOverride : family ?? FontName;
             foreach (var cand in (name + ",Malgun Gothic,Segoe UI").Split(','))
