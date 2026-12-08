@@ -1,0 +1,424 @@
+﻿using System;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Text;
+
+namespace ReplayLite
+{
+    public enum TargetKind { Monitor = 0, Window = 1, AutoGame = 2 }
+    public enum MatchMode { Exe = 0, Title = 1 }
+    public enum RateMode { Cbr = 0, Vbr = 1, Quality = 2 }
+    public enum SpeedPreset { Performance = 0, Balanced = 1, Quality = 2 }
+    public enum UiLevel { Simple = 0, Detailed = 1, Expert = 2 }
+    /// <summary>비트레이트 프리셋: 필수(최소 화질) / 권장 / 상향(고화질) / 사용자 지정</summary>
+    public enum BitratePreset { Essential = 0, Recommended = 1, High = 2, Custom = 3 }
+    /// <summary>시스템 소리 캡처 방식</summary>
+    public enum DesktopAudioMode { DefaultDevice = 0, Device = 1, TargetApp = 2, SelectedApps = 3, ExcludeApp = 4 }
+
+    [DataContract]
+    public sealed class AppSettings
+    {
+        // ── 캡처 대상 ─────────────────────────────
+        [DataMember] public TargetKind Target;
+        [DataMember] public int MonitorIndex;
+        [DataMember] public MatchMode Match;
+        [DataMember] public string WindowExe;
+        [DataMember] public string WindowTitle;
+        [DataMember] public bool CaptureCursor;
+        [DataMember] public bool DesktopAudio;
+        [DataMember] public bool Microphone;
+
+        // ── 인코딩 ──────────────────────────────
+        [DataMember] public string Encoder;          // "auto" 또는 h264_nvenc 등
+        [DataMember] public SpeedPreset Preset;
+        [DataMember] public RateMode Rate;
+        [DataMember] public int BitrateKbps;
+        [DataMember] public int Quality;             // CQ/CRF/QP 값 (낮을수록 고화질)
+        [DataMember] public int Fps;
+        /// <summary>NTSC 주사율 (Fps × 1000/1001 → 23.976 · 29.97 · 59.94 · 119.88)</summary>
+        [DataMember] public bool FpsNtsc;
+        [DataMember] public int OutputHeight;        // 0 = 원본
+        [DataMember] public bool ZeroCopy;
+        [DataMember] public int AudioBitrateKbps;
+
+        // ── 리플레이 / 저장 ─────────────────────
+        [DataMember] public int ReplaySeconds;
+        /// <summary>녹화 방식: "keep" = 버퍼 유지 (OBS 리플레이 버퍼 · 저장해도 그대로, 다음 저장에 겹칠 수 있음)
+        ///                     "cut"  = 저장 후 새로 시작 (NVIDIA 인스턴트 리플레이 · AMD ReLive · 저장한 구간 뒤부터 다시 모음)</summary>
+        [DataMember] public string ReplayMode;
+        /// <summary>홈의 저장 버튼 길이 (단축키 설정과 따로, 버튼 옆에서 직접 입력)</summary>
+        [DataMember] public int BtnSaveSeconds;
+        [DataMember] public int BtnShortSeconds;
+        public bool CutAfterSave => ReplayMode == "cut";
+        [DataMember] public int MaxMemoryMB;
+        [DataMember] public int HotkeyKeys;          // System.Windows.Forms.Keys (수정자 포함)
+        [DataMember] public string SaveDirectory;
+        [DataMember] public string FilePrefix;
+        [DataMember] public string FileSuffix;
+        [DataMember] public string FileNamePattern;
+        [DataMember] public string Extension;
+        [DataMember] public bool SubfolderPerTarget;
+        [DataMember] public int SaveCounter;
+
+        // ── 일반 ────────────────────────────────
+        [DataMember] public bool StartWithWindows;
+        /// <summary>Windows 시작 시: off · normal · admin(UAC 창) · task(관리자, UAC 없음). null = 예전 설정에서 옮겨 옴</summary>
+        [DataMember] public string StartupMode;
+        /// <summary>Windows 시작 시 실행됐을 때: window(창 열기) · notify(최소화 · 백그라운드 알림) · quiet(최소화 · 알림 없음)</summary>
+        [DataMember] public string StartupView;
+        [DataMember] public bool AutoStartBuffer;
+        [DataMember] public bool NotifyOnSave;
+        [DataMember] public bool SoundOnSave;
+        [DataMember] public string FfmpegPath;
+        [DataMember] public int FfmpegPriority;      // 0 낮음, 1 보통, 2 높음
+
+        // ── 2.0: 오디오 소스 ─────────────────────
+        [DataMember] public DesktopAudioMode DesktopMode;
+        [DataMember] public string DesktopDeviceId;   // "" = 기본 출력 장치
+        [DataMember] public string MicDeviceId;       // "" = 기본 마이크
+        [DataMember] public string AudioApps;         // 선택한 앱(exe, 쉼표 구분) / 제외할 앱
+        [DataMember] public int DesktopVolume;        // %
+        [DataMember] public int MicVolume;            // %
+        /// <summary>녹음 믹서: 음소거 · 앱별 음량("discord=80,0;...")</summary>
+        [DataMember] public bool DesktopMuted;
+        [DataMember] public bool MicMuted;
+        [DataMember] public string AppVolumes;
+        [DataMember] public bool MultiTrack;          // 트랙1=믹스, 2=시스템/앱, 3=마이크
+
+        // ── 2.0: 녹화 프리셋 / 고급 인코딩 ─────────
+        [DataMember] public UiLevel Level;            // 간단 / 세부 / 전문가
+        [DataMember] public BitratePreset BitPreset;
+        [DataMember] public string Codec;             // h264 / hevc / av1
+        [DataMember] public bool TenBit;
+        [DataMember] public bool Hdr;
+        [DataMember] public int KeyframeSec;
+        [DataMember] public int BFrames;              // -1 = 인코더 기본값
+        [DataMember] public string Profile;           // auto / baseline / main / high / main10
+        [DataMember] public string ExtraEncoderArgs;  // 전문가: 추가 FFmpeg 인자
+        [DataMember] public bool FullRange;
+
+        // ── 2.0: 클립 ───────────────────────────
+        [DataMember] public int ShortSeconds;         // '짧게 저장' 길이
+        [DataMember] public int HotkeyShortKeys;
+        [DataMember] public int HotkeyToggleKeys;
+        [DataMember] public bool AutoGameFallbackMonitor;
+        [DataMember] public string ExtraGameExes;     // 게임으로 간주할 exe (쉼표)
+
+        // ── 2.0: 자동 클립 (게임 이벤트) ───────────
+        [DataMember] public bool AutoClip;
+        [DataMember] public bool AutoClipLol;
+        [DataMember] public string LolEvents;         // ChampionKill,Multikill,Ace,FirstBlood,DragonKill,BaronKill,HeraldKill,TurretKilled,InhibKilled,Death
+        [DataMember] public bool AutoClipCs2;
+        [DataMember] public bool AutoClipDota;
+        [DataMember] public int GsiPort;
+        // 2.0 이후: 로켓 리그 (Stats API) · F1 (UDP 텔레메트리)
+        [DataMember] public bool AutoClipRl;
+        [DataMember] public string RlEvents;          // Goal,Assist,Save,EpicSave,Demolish,HatTrick,AerialGoal,Win,Shot
+        [DataMember] public int RlPort;               // Stats API WebSocket 포트 (WebPort)
+        [DataMember] public bool AutoClipF1;
+        [DataMember] public string F1Events;          // Overtake,FastestLap,RaceWin,Collision
+        [DataMember] public int F1Port;
+        [DataMember] public int ClipBeforeSec;
+        [DataMember] public int ClipAfterSec;
+        [DataMember] public int ClipCooldownSec;
+
+        // ── 2.0: 오버레이 ───────────────────────
+        [DataMember] public bool Overlay;
+        [DataMember] public int OverlayCorner;        // 0 좌상 1 우상 2 좌하 3 우하
+        [DataMember] public int OverlaySeconds;
+        [DataMember] public bool RecIndicator;
+
+        // ── 2.0: 연동 / 공유 ────────────────────
+        [DataMember] public bool ApiEnabled;
+        [DataMember] public int ApiPort;
+        [DataMember] public string ApiKey;
+        [DataMember] public string DiscordWebhook;
+        [DataMember] public int ShareTargetMB;
+
+        // ── 2.0: 테마 ───────────────────────────
+        [DataMember] public string Theme;
+        /// <summary>창 글꼴: 시스템에 설치된 글꼴 이름 (null/"" = 테마 기본)</summary>
+        [DataMember] public string FontFamily;
+        /// <summary>창 글꼴 크기 (퍼센트, 80~150 · 0/100 = 테마 기본)</summary>
+        [DataMember] public int FontSizePercent;
+        /// <summary>언어: auto(Windows 표시 언어) · ko · en</summary>
+        [DataMember] public string Language;
+        /// <summary>Windows 밝은/어두운 모드를 따라 짝 테마로 바꿈 (기본·라이트·심플·리퀴드·오픈소스 의 밝은↔다크)</summary>
+        [DataMember] public bool ThemeFollowSystem;
+        /// <summary>창 배율(%). Windows 배율 위에 더 곱한다 (모니터에 비해 글자·버튼이 작을 때). 0 = 100%</summary>
+        [DataMember] public int UiScalePercent;
+        /// <summary>처음 실행: 초기 설정을 마치기 전까지 true (버퍼를 켜지 않고 초기 설정 창을 띄움). 예전 설정 파일엔 없음 = false</summary>
+        [DataMember] public bool SetupPending;
+        /// <summary>GitHub 저장소 주소 (https://github.com/이름/저장소). 비어 있으면 홈의 GitHub 버튼을 숨김</summary>
+        [DataMember] public string GitHubRepo;
+
+        // ── 리소스 제한 (DeckNow 와 같은 4가지) ──
+        [DataMember] public string ResMode;          // auto / extreme / custom / off
+        [DataMember] public int ResMaxFps;
+        [DataMember] public int ResMaxHeight;        // 0 = 제한 없음
+        [DataMember] public int ResMaxKbps;
+        [DataMember] public int ResMaxMemoryMB;
+        [DataMember] public bool ResLowPriority;
+        [DataMember] public bool ResEco;
+        [DataMember] public bool ResTrim;
+        [DataMember] public int ResSpeed;           // -1 그대로 · 0 가장 빠르게 · 1 균형 · 2 품질
+        [DataMember] public int ResFfPriority;      // 0 가장 낮음 ~ 4 매우 높음
+        [DataMember] public int ResGpuPriority;
+        [DataMember] public int ResSelfPriority;
+        [DataMember] public bool ResCbr;
+        [DataMember] public bool ResMemLow;
+        [DataMember] public bool ResTimer;
+        [DataMember] public bool ResMmcss;
+        [DataMember] public string ResPower;        // keep · efficiency · balanced · high · ultimate
+        [DataMember] public string ResCores;        // auto · efficient · performance
+        /// <summary>실행 중에만 쓰는 녹화 프로세스 설정 (성능 프리셋이 정함 · 저장 안 함)</summary>
+        [IgnoreDataMember] public int FfPriLevel = -1, FfGpuLevel = -1;
+        [IgnoreDataMember] public string FfCores;
+        [IgnoreDataMember] public bool FfMemLow;
+        /// <summary>실행 중에만 쓰는 비트레이트 상한 (저장 안 함)</summary>
+        [IgnoreDataMember] public int ResCapKbps;
+
+        // ── 인코더 감지 캐시 ─────────────────────
+        [DataMember] public string ProbeKey;
+        [DataMember] public string ProbeResult;      // "h264_nvenc,hevc_nvenc,libx264|dup"
+
+        public AppSettings() { SetDefaults(); }
+
+        [OnDeserializing]
+        void OnDeserializing(StreamingContext c) { SetDefaults(); }
+
+        [OnDeserialized]
+        void OnDeserialized(StreamingContext c) { ResMode = ResourceLimits.Migrate(ResMode); FfPriLevel = -1; FfGpuLevel = -1; if (StartupView != "window" && StartupView != "quiet") StartupView = "notify"; }
+
+        void SetDefaults()
+        {
+            Target = TargetKind.Monitor;
+            MonitorIndex = 0;
+            Match = MatchMode.Exe;
+            WindowExe = "";
+            WindowTitle = "";
+            CaptureCursor = true;
+            DesktopAudio = true;
+            Microphone = false;
+
+            Encoder = "auto";
+            Preset = SpeedPreset.Balanced;
+            Rate = RateMode.Cbr;
+            BitrateKbps = 15000;
+            Quality = 23;
+            Fps = 60;
+            OutputHeight = 0;
+            ZeroCopy = true;
+            AudioBitrateKbps = 160;
+
+            ReplaySeconds = 30;
+            ReplayMode = "keep";
+            BtnSaveSeconds = 30;
+            BtnShortSeconds = 15;
+            MaxMemoryMB = 1024;
+            HotkeyKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F10);
+            SaveDirectory = Brand.VideosDir();
+            FilePrefix = "Replay";
+            FileSuffix = "";
+            FileNamePattern = "{prefix}_{target}_{date}_{time}{suffix}";
+            Extension = "mp4";
+            SubfolderPerTarget = false;
+            SaveCounter = 0;
+
+            StartWithWindows = false;
+            AutoStartBuffer = true;
+            StartupView = "notify";
+            NotifyOnSave = true;
+            SoundOnSave = true;
+            FfmpegPath = "";
+            FfmpegPriority = 1;
+            ProbeKey = "";
+            ProbeResult = "";
+
+            DesktopMode = DesktopAudioMode.DefaultDevice;
+            DesktopDeviceId = "";
+            MicDeviceId = "";
+            AudioApps = "";
+            DesktopVolume = 100;
+            MicVolume = 100;
+            MultiTrack = false;
+
+            Level = UiLevel.Simple;
+            BitPreset = BitratePreset.Recommended;
+            Codec = "h264";
+            TenBit = false;
+            Hdr = false;
+            KeyframeSec = 2;
+            BFrames = -1;
+            Profile = "auto";
+            ExtraEncoderArgs = "";
+            FullRange = false;
+
+            ShortSeconds = 15;
+            HotkeyShortKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F9);
+            HotkeyToggleKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F8);
+            AutoGameFallbackMonitor = true;
+            ExtraGameExes = "";
+
+            AutoClip = false;
+            AutoClipLol = true;
+            LolEvents = "ChampionKill,Multikill,Ace,FirstBlood,BaronKill,DragonKill";
+            AutoClipCs2 = true;
+            AutoClipDota = true;
+            GsiPort = 48210;
+            AutoClipRl = true;
+            RlEvents = "Goal,Assist,EpicSave,Demolish,HatTrick,AerialGoal,Win";
+            RlPort = 49124;
+            AutoClipF1 = true;
+            F1Events = "Overtake,FastestLap,RaceWin";
+            F1Port = 20777;
+            ClipBeforeSec = 15;
+            ClipAfterSec = 3;
+            ClipCooldownSec = 8;
+
+            Overlay = true;
+            OverlayCorner = 1;
+            OverlaySeconds = 3;
+            RecIndicator = false;
+
+            ApiEnabled = true;
+            ApiPort = 48200;
+            ApiKey = "";
+            DiscordWebhook = "";
+            ShareTargetMB = 10;
+
+            Theme = "심플 다크";
+            ThemeFollowSystem = true;   // 처음엔 Windows 밝은/어두운 모드에 맞춰 심플 라이트 · 심플 다크
+
+            ResMode = "balanced";
+            ResMaxFps = 60;
+            ResMaxHeight = 1080;
+            ResMaxKbps = 20000;
+            ResMaxMemoryMB = 1024;
+            ResLowPriority = true;
+            ResEco = true;
+            ResTrim = true;
+            ResSpeed = -1;
+            ResFfPriority = 2;
+            ResGpuPriority = 2;
+            ResSelfPriority = 2;
+            ResCbr = false;
+            ResMemLow = false;
+            ResTimer = false;
+            ResMmcss = true;
+            ResPower = "keep";
+            ResCores = "auto";
+            FfPriLevel = -1; FfGpuLevel = -1;
+        }
+
+        public AppSettings Clone()
+        {
+            var ser = new DataContractJsonSerializer(typeof(AppSettings));
+            using (var ms = new MemoryStream())
+            {
+                ser.WriteObject(ms, this);
+                ms.Position = 0;
+                return (AppSettings)ser.ReadObject(ms);
+            }
+        }
+
+        // ── 저장/불러오기 ────────────────────────
+        public static string AppDataDir
+        {
+            get
+            {
+                // 실행 파일 옆에 settings.json 이 있으면 포터블 모드
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                if (File.Exists(Path.Combine(exeDir, "settings.json"))) return exeDir;
+                return Brand.Dir(Environment.SpecialFolder.ApplicationData);
+            }
+        }
+
+        public static string SettingsPath => Path.Combine(AppDataDir, "settings.json");
+
+        public static AppSettings Load()
+        {
+            try
+            {
+                if (File.Exists(SettingsPath))
+                {
+                    // 메모장/PowerShell 로 고친 파일은 BOM 이 붙어 있을 수 있음 → 텍스트로 읽어 BOM 제거
+                    string json = File.ReadAllText(SettingsPath, Encoding.UTF8).TrimStart('﻿');
+                    var ser = new DataContractJsonSerializer(typeof(AppSettings));
+                    using (var ms = new MemoryStream(new UTF8Encoding(false).GetBytes(json)))
+                    {
+                        var s = (AppSettings)ser.ReadObject(ms) ?? new AppSettings();
+                        s.Theme = UI.Theme.Canon(s.Theme);   // 예전 이름 (모던 → 심플)
+                        return s;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("설정 읽기 실패: " + ex.Message);
+                // 기본값으로 덮어쓰기 전에 원본을 남겨 둔다
+                try { File.Copy(SettingsPath, Path.Combine(AppDataDir, "settings.bad.json"), true); } catch { }
+            }
+            return new AppSettings();
+        }
+
+        /// <summary>정확한 프레임 수 (NTSC 면 1000/1001)</summary>
+        public double ExactFps => FpsNtsc ? Fps * 1000.0 / 1001.0 : Fps;
+        /// <summary>FFmpeg 용 분수 표기 (60000/1001 등)</summary>
+        public string FpsRational => FpsNtsc ? (Fps * 1000) + "/1001" : Fps.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        /// <summary>화면 표시용 (59.94 · 25 · 60)</summary>
+        public string FpsLabel => FpsNtsc ? ExactFps.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) : Fps.ToString();
+        /// <summary>방송 규격(PAL·NTSC) 프레임이면 고정 프레임(CFR)으로 저장</summary>
+        public bool BroadcastFps => FpsNtsc || Fps == 25 || Fps == 50 || Fps == 100;
+
+        public void Save()
+        {
+            try
+            {
+                var ser = new DataContractJsonSerializer(typeof(AppSettings), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
+                string tmp = SettingsPath + ".tmp";
+                using (var fs = File.Create(tmp))
+                using (var w = JsonReaderWriterFactory.CreateJsonWriter(fs, Encoding.UTF8, false, true, "  "))
+                    ser.WriteObject(w, this);
+                if (File.Exists(SettingsPath)) File.Delete(SettingsPath);
+                File.Move(tmp, SettingsPath);
+            }
+            catch (Exception ex) { Log.Write("설정 저장 실패: " + ex.Message); }
+        }
+    }
+
+    public static class Log
+    {
+        static readonly object Gate = new object();
+
+        public static string LogDir
+        {
+            get
+            {
+                return Brand.Dir(Environment.SpecialFolder.LocalApplicationData);
+            }
+        }
+
+        public static string LogPath => Path.Combine(LogDir, "renow.log");
+
+        public static void Write(string msg)
+        {
+            try
+            {
+                lock (Gate)
+                {
+                    var fi = new FileInfo(LogPath);
+                    if (fi.Exists && fi.Length > 512 * 1024)
+                    {
+                        string old = LogPath + ".old";
+                        if (File.Exists(old)) File.Delete(old);
+                        File.Move(LogPath, old);
+                    }
+                    File.AppendAllText(LogPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + msg + Environment.NewLine, Encoding.UTF8);
+                }
+            }
+            catch { }
+        }
+    }
+}

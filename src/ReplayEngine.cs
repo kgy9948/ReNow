@@ -1,0 +1,602 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace ReplayLite
+{
+    public enum EngineState { Stopped, Waiting, Starting, Buffering, Error }
+
+    public sealed class SaveResult
+    {
+        public bool Ok;
+        public string Path;
+        public string Message;
+        public double Seconds;
+        public string Tag;
+        public string Target;
+    }
+
+    /// <summary>
+    /// 캡처/인코딩 파이프라인:
+    ///   gfxcapture(Windows.Graphics.Capture, GPU) → 하드웨어/소프트웨어 인코더 → MPEG-TS(stdout)
+    ///   → ReplayBuffer(메모리 링 버퍼)
+    /// 저장 시: 버퍼 스냅샷 → ffmpeg -c copy 로 mp4/mkv/mov 리먹스(재인코딩 없음, 수백 ms).
+    /// </summary>
+    public sealed class ReplayEngine : IDisposable
+    {
+        public event Action StateChanged;
+        public event Action<SaveResult> ClipSaved;
+
+        public EngineState State { get; private set; } = EngineState.Stopped;
+        public string StatusText { get; private set; } = "중지됨";
+        public string LastError { get; private set; } = "";
+        public string ActiveEncoder { get; private set; } = "";
+        public int ActiveBitrateKbps { get; private set; }
+        public string ActiveResolution { get; private set; } = "";
+        public string ActiveAudio { get; private set; } = "";
+        public string TargetName { get; private set; } = "";
+        public int TargetPid { get; private set; }
+        public bool TargetIsGame { get; private set; }
+        public bool TargetNeedsAdmin { get; private set; }
+        public readonly ReplayBuffer Buffer = new ReplayBuffer();
+
+        AppSettings _s;
+        Encoders.ProbeResult _probe = new Encoders.ProbeResult();
+        Thread _thread;
+        volatile bool _stop;
+        Process _proc;
+        readonly object _procLock = new object();
+        readonly AutoResetEvent _wake = new AutoResetEvent(false);
+        readonly Dictionary<string, int> _workingVariant = new Dictionary<string, int>();
+        EncoderDef _encoder;
+
+        public bool Running => _thread != null;
+        public AppSettings CurrentSettings => _s;
+
+        public void UpdateProbe(Encoders.ProbeResult p) { _probe = p ?? new Encoders.ProbeResult(); }
+
+        public static string FindFfmpeg(AppSettings s)
+        {
+            var cands = new List<string>();
+            if (!string.IsNullOrWhiteSpace(s.FfmpegPath)) cands.Add(s.FfmpegPath.Trim('"', ' '));
+            string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+            cands.Add(Path.Combine(exeDir, "ffmpeg.exe"));
+            cands.Add(Path.Combine(exeDir, "ffmpeg", "bin", "ffmpeg.exe"));
+            cands.Add(Path.Combine(exeDir, "ffmpeg", "ffmpeg.exe"));
+            cands.Add(Path.Combine(FfmpegDownloader.InstallDir, "ffmpeg.exe"));
+            foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'))
+            {
+                try { if (dir.Length > 0) cands.Add(Path.Combine(dir.Trim('"'), "ffmpeg.exe")); } catch { }
+            }
+            return cands.FirstOrDefault(File.Exists);
+        }
+
+        public void Start(AppSettings settings)
+        {
+            Stop();
+            _s = settings.Clone();
+            bool hw = true;
+            try { hw = Encoders.Resolve(_s.Encoder, _probe.Available, _s.Codec).Hardware; } catch { }
+            ResourceLimits.Apply(_s, hw);
+            Buffer.WindowSeconds = Math.Max(5, _s.ReplaySeconds);
+            Buffer.CutMode = _s.CutAfterSave;
+            Buffer.MaxBytes = Math.Max(64, _s.MaxMemoryMB) * 1024L * 1024L;
+            _stop = false;
+            _thread = new Thread(Loop) { IsBackground = true, Name = "ReplayEngine" };
+            _thread.Start();
+        }
+
+        public void Stop()
+        {
+            if (_thread == null) return;
+            _stop = true;
+            _wake.Set();
+            KillProcess();
+            _thread.Join(5000);
+            _thread = null;
+            Buffer.EndSession();
+            SetState(EngineState.Stopped, "일시정지됨");
+        }
+
+        public void Dispose() => Stop();
+
+        void SetState(EngineState st, string text)
+        {
+            State = st;
+            StatusText = text;
+            try { StateChanged?.Invoke(); } catch { }
+        }
+
+        void KillProcess()
+        {
+            lock (_procLock)
+            {
+                try { if (_proc != null && !_proc.HasExited) _proc.Kill(); } catch { }
+            }
+        }
+
+        bool Sleep(int ms) { _wake.WaitOne(ms); return !_stop; }
+
+        // ─────────────────────────────────────────────────────────────
+        void Loop()
+        {
+            try { Native.SetThreadDpiAwarenessContext(Native.DPI_PER_MONITOR_V2); } catch { }
+            int failures = 0;
+            int variant = -1;
+
+            while (!_stop)
+            {
+                string ffmpeg = FindFfmpeg(_s);
+                if (ffmpeg == null)
+                {
+                    SetState(EngineState.Error, "FFmpeg를 찾을 수 없습니다 (설정 › 일반에서 지정/다운로드)");
+                    if (!Sleep(3000)) break;
+                    continue;
+                }
+                if (!_probe.HasGfxCapture && _probe.Version.Length > 0)
+                {
+                    SetState(EngineState.Error, "FFmpeg 8.1 이상이 필요합니다 (gfxcapture 미지원 버전)");
+                    if (!Sleep(5000)) break;
+                    continue;
+                }
+
+                // ── 캡처 대상 결정 ──
+                string src; int srcW, srcH;
+                IntPtr watchHwnd = IntPtr.Zero;      // 자동 감지 모드: 이 창이 바뀌면 재시작
+                bool autoMonitor = false;
+                if (_s.Target == TargetKind.AutoGame)
+                {
+                    var g = GameDetector.FindGame(_s);
+                    if (g == null && !_s.AutoGameFallbackMonitor)
+                    {
+                        TargetName = ""; TargetPid = 0; TargetIsGame = false;
+                        SetState(EngineState.Waiting, "게임 실행을 기다리는 중… (자동 감지)");
+                        if (!Sleep(2000)) break;
+                        continue;
+                    }
+                    if (g != null)
+                    {
+                        src = "hwnd=" + g.Hwnd.ToInt64().ToString(CultureInfo.InvariantCulture);
+                        WindowEnumerator.GetClientSize(g.Hwnd, out srcW, out srcH);
+                        TargetName = g.DisplayName; TargetPid = g.Pid; TargetIsGame = true;
+                        TargetNeedsAdmin = g.NeedsAdmin;
+                        watchHwnd = g.Hwnd;
+                    }
+                    else
+                    {
+                        if (!MonitorSource(out src, out srcW, out srcH)) { if (!Sleep(3000)) break; continue; }
+                        autoMonitor = true;
+                    }
+                }
+                else if (_s.Target == TargetKind.Monitor)
+                {
+                    if (!MonitorSource(out src, out srcW, out srcH)) { if (!Sleep(3000)) break; continue; }
+                }
+                else
+                {
+                    var w = WindowEnumerator.FindTarget(_s);
+                    string want = _s.Match == MatchMode.Exe ? _s.WindowExe : _s.WindowTitle;
+                    if (w == null)
+                    {
+                        TargetName = string.IsNullOrEmpty(want) ? "" : (_s.Match == MatchMode.Exe ? Path.GetFileNameWithoutExtension(want) : want);
+                        TargetPid = 0;
+                        SetState(EngineState.Waiting, string.IsNullOrEmpty(want) ? "캡처할 창을 선택하세요" : $"'{want}' 실행을 기다리는 중…");
+                        if (!Sleep(2000)) break;
+                        continue;
+                    }
+                    src = "hwnd=" + w.Hwnd.ToInt64().ToString(CultureInfo.InvariantCulture);
+                    WindowEnumerator.GetClientSize(w.Hwnd, out srcW, out srcH);
+                    TargetName = _s.Match == MatchMode.Exe ? w.DisplayName : w.Title;
+                    TargetPid = w.Pid;
+                    TargetIsGame = GameDetector.IsGame(w, _s);
+                    TargetNeedsAdmin = w.NeedsAdmin;
+                }
+
+                // ── 인코더/파이프라인 ──
+                _encoder = Encoders.Resolve(_s.Encoder, _probe.Available, _s.Codec);
+                int variants = Encoders.VariantCount(_encoder, _s.ZeroCopy);
+                if (variant < 0) variant = _workingVariant.TryGetValue(_encoder.Id, out int v) ? v : 0;
+                if (variant >= variants) variant = variants - 1;
+
+                string runName = "ReNow_" + Process.GetCurrentProcess().Id + "_" + Environment.TickCount;
+                var audio = BuildAudio(runName);
+                foreach (var a in audio) a.Spec.Gain = RecMixer.GainFor(a.Spec, _s);
+
+                Encoders.OutputSize(_s, srcW, srcH, out int outW, out int outH);
+                ActiveBitrateKbps = Encoders.EffectiveBitrate(_s, outW, outH, _encoder.Codec);
+                if (_s.ResCapKbps > 0) ActiveBitrateKbps = Math.Min(ActiveBitrateKbps, _s.ResCapKbps);
+                ActiveResolution = outW > 0 ? $"{outW}×{outH}@{_s.FpsLabel}" : "";
+                string args = BuildArgs(src, srcW, srcH, variant, audio);
+                bool zero = _s.ZeroCopy && variant == 0 && _encoder.Family != EncoderFamily.Amf;
+                ActiveEncoder = _encoder.Display + (zero ? " · GPU 직결" : (_encoder.Hardware ? " · 호환 모드" : ""))
+                                + (Encoders.Wants10Bit(_s, _encoder) ? (_s.Hdr ? " · HDR" : " · 10bit") : "");
+                ActiveAudio = string.Join(" + ", audio.Select(a => a.Spec.Label));
+                Log.Write("FFmpeg 시작: " + args);
+
+                SetState(EngineState.Starting, "시작 중… (" + TargetName + ")");
+                var stderr = new Queue<string>();
+                long received = 0;
+                var sw = Stopwatch.StartNew();
+                Timer watcher = null;
+                try
+                {
+                    foreach (var a in audio) a.Start();
+                    RecMixer.Attach(audio);
+                    var psi = new ProcessStartInfo(ffmpeg, args)
+                    {
+                        UseShellExecute = false, CreateNoWindow = true,
+                        RedirectStandardOutput = true, RedirectStandardError = true,
+                        StandardErrorEncoding = Encoding.UTF8
+                    };
+                    Process p;
+                    lock (_procLock)
+                    {
+                        if (_stop) break;
+                        p = _proc = Process.Start(psi);
+                    }
+                    Native.AttachToKillJob(p.Handle);
+                    ResourceLimits.ApplyEncoder(p, _s);   // 성능 프리셋: CPU · GPU 우선순위, 코어, 메모리 우선순위
+                    p.ErrorDataReceived += (o, e) =>
+                    {
+                        if (e.Data == null) return;
+                        lock (stderr) { stderr.Enqueue(e.Data); while (stderr.Count > 30) stderr.Dequeue(); }
+                    };
+                    p.BeginErrorReadLine();
+
+                    // 자동 감지: 다른 게임이 앞으로 오거나 게임이 새로 켜지면 파이프라인 재시작
+                    if (_s.Target == TargetKind.AutoGame)
+                    {
+                        watcher = new Timer(_ =>
+                        {
+                            try
+                            {
+                                var g = GameDetector.FindGame(_s);
+                                bool changed = autoMonitor ? g != null : (g == null ? !Native.IsWindow(watchHwnd) : g.Hwnd != watchHwnd);
+                                if (changed) { Log.Write("자동 감지: 대상 변경 → 재시작"); KillProcess(); }
+                            }
+                            catch { }
+                        }, null, 3000, 3000);
+                    }
+
+                    Buffer.BeginSession();
+                    var stdout = p.StandardOutput.BaseStream;
+                    var buf = new byte[188 * 512];
+                    int n;
+                    while ((n = stdout.Read(buf, 0, buf.Length)) > 0)
+                    {
+                        Buffer.Write(buf, 0, n);
+                        if (received == 0)
+                        {
+                            failures = 0;
+                            _workingVariant[_encoder.Id] = variant;
+                            SetState(EngineState.Buffering, "리플레이 버퍼 동작 중 · " + TargetName);
+                        }
+                        received += n;
+                    }
+                    p.WaitForExit(3000);
+                }
+                catch (Exception ex)
+                {
+                    lock (stderr) stderr.Enqueue(ex.Message);
+                }
+                finally
+                {
+                    watcher?.Dispose();
+                    Buffer.EndSession();
+                    RecMixer.Detach(audio);
+                    foreach (var a in audio) a.Dispose();
+                    lock (_procLock) { try { _proc?.Dispose(); } catch { } _proc = null; }
+                }
+
+                if (_stop) break;
+
+                string errText;
+                lock (stderr) errText = string.Join("\n", stderr);
+                if (errText.Length > 0) Log.Write("FFmpeg 종료 메시지:\n" + errText);
+
+                if (received > 0 && sw.Elapsed.TotalSeconds > 5)
+                {
+                    // 정상 동작하다 끊김 (게임 종료/창 닫힘/대상 변경 등) → 바로 재시도
+                    SetState(EngineState.Waiting, "대상이 바뀌었거나 닫혔습니다. 다시 연결 중…");
+                    if (!Sleep(1500)) break;
+                    continue;
+                }
+
+                // 시작 실패
+                if (variant + 1 < variants)
+                {
+                    Log.Write($"파이프라인 {variant} 실패 → 호환 모드로 재시도");
+                    variant++;
+                    continue;
+                }
+
+                failures++;
+                LastError = LastLines(errText, 3);
+                string hint = "";
+                if (errText.IndexOf("0x80070005", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    errText.IndexOf("Access", StringComparison.OrdinalIgnoreCase) >= 0 || TargetNeedsAdmin)
+                    hint = " — 관리자 권한으로 다시 실행해 보세요";
+                SetState(EngineState.Error, "캡처 시작 실패" + hint + (LastError.Length > 0 ? "\n" + LastError : ""));
+                variant = 0;
+                if (!Sleep(Math.Min(30000, 3000 * failures))) break;
+            }
+        }
+
+        bool MonitorSource(out string src, out int w, out int h)
+        {
+            var mons = WindowEnumerator.GetMonitors();
+            var m = mons.FirstOrDefault(x => x.Index == _s.MonitorIndex) ?? mons.FirstOrDefault();
+            src = null; w = h = 0;
+            if (m == null) { SetState(EngineState.Error, "모니터를 찾을 수 없습니다"); return false; }
+            src = "monitor_idx=" + m.Index;
+            w = m.Width; h = m.Height;
+            TargetName = "Display" + (m.Index + 1);
+            TargetPid = 0; TargetIsGame = false;
+            TargetNeedsAdmin = false;
+            return true;
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        //  오디오 구성: 시스템 소리(장치/앱) + 마이크
+        // ─────────────────────────────────────────────────────────────
+        List<AudioPipeSource> BuildAudio(string runName)
+        {
+            var list = new List<AudioPipeSource>();
+            float dg = Math.Max(0, Math.Min(400, _s.DesktopVolume)) / 100f;
+            float mg = Math.Max(0, Math.Min(400, _s.MicVolume)) / 100f;
+            if (_s.DesktopAudio)
+            {
+                var apps = (_s.AudioApps ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+                switch (_s.DesktopMode)
+                {
+                    case DesktopAudioMode.Device:
+                        list.Add(new AudioPipeSource(runName + "_desk", new AudioSpec { Kind = AudioKind.Loopback, DeviceId = _s.DesktopDeviceId ?? "", Label = "출력 장치", Gain = dg }));
+                        break;
+                    case DesktopAudioMode.TargetApp:
+                        if (TargetPid > 0 && AudioDevices.ProcessLoopbackSupported)
+                        {
+                            int pid = TargetPid;
+                            list.Add(new AudioPipeSource(runName + "_game", new AudioSpec { Kind = AudioKind.ProcessInclude, PidProvider = () => pid, AppExe = TargetName, Label = "게임 소리(" + TargetName + ")", Gain = dg }));
+                        }
+                        else list.Add(new AudioPipeSource(runName + "_desk", new AudioSpec { Kind = AudioKind.Loopback, Label = "시스템 소리", Gain = dg }));
+                        break;
+                    case DesktopAudioMode.SelectedApps:
+                        int i = 0;
+                        foreach (var exe in apps.Take(6))
+                            list.Add(new AudioPipeSource(runName + "_app" + (i++), new AudioSpec { Kind = AudioKind.ProcessInclude, AppExe = exe, Label = Path.GetFileNameWithoutExtension(exe), Gain = dg }));
+                        if (list.Count == 0) list.Add(new AudioPipeSource(runName + "_desk", new AudioSpec { Kind = AudioKind.Loopback, Label = "시스템 소리", Gain = dg }));
+                        break;
+                    case DesktopAudioMode.ExcludeApp:
+                        if (apps.Count > 0)
+                            list.Add(new AudioPipeSource(runName + "_excl", new AudioSpec { Kind = AudioKind.ProcessExclude, AppExe = apps[0], Label = "시스템 소리(" + Path.GetFileNameWithoutExtension(apps[0]) + " 제외)", Gain = dg }));
+                        else list.Add(new AudioPipeSource(runName + "_desk", new AudioSpec { Kind = AudioKind.Loopback, Label = "시스템 소리", Gain = dg }));
+                        break;
+                    default:
+                        list.Add(new AudioPipeSource(runName + "_desk", new AudioSpec { Kind = AudioKind.Loopback, Label = "시스템 소리", Gain = dg }));
+                        break;
+                }
+            }
+            if (_s.Microphone)
+                list.Add(new AudioPipeSource(runName + "_mic", new AudioSpec { Kind = AudioKind.Microphone, DeviceId = _s.MicDeviceId ?? "", Label = "마이크", Gain = mg }));
+            return list;
+        }
+
+        static string LastLines(string s, int n)
+        {
+            var lines = s.Split('\n').Where(l => l.Trim().Length > 0).ToArray();
+            return string.Join("\n", lines.Skip(Math.Max(0, lines.Length - n)));
+        }
+
+        string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            bool ten = Encoders.Wants10Bit(_s, _encoder);
+            var g = new List<string> { src };
+            g.Add("capture_cursor=" + (_s.CaptureCursor ? "1" : "0"));
+            g.Add("max_framerate=" + (_s.Fps >= 10 ? _s.FpsRational : "10"));
+            if (ten) g.Add("output_fmt=10bit");
+
+            Encoders.OutputSize(_s, srcW, srcH, out int ow, out int oh);
+            if (oh != srcH && ow > 0)
+            {
+                g.Add("width=" + ow.ToString(inv));
+                g.Add("height=" + oh.ToString(inv));
+                g.Add("resize_mode=scale_aspect");
+            }
+            else
+            {
+                g.Add("width=-2");   // 인코더 요구사항(짝수 해상도)에 맞춰 내림
+                g.Add("height=-2");
+            }
+            if (_probe.HasDupFrames) g.Add("dup_frames=1");
+            string gfx = "gfxcapture=" + string.Join(":", g);
+
+            var sb = new StringBuilder();
+            sb.Append("-hide_banner -nostdin -nostats -loglevel warning ");
+            // 주의: -use_wallclock_as_timestamps 는 FFmpeg 8.x 에서 절대 시각(1.7e9초)이 그대로 들어가 오디오 패킷이 하나도 기록되지 않음.
+            //       파이프 쪽에서 무음을 채워 실시간 연속성을 보장하므로 샘플 수 기반 타임스탬프로 충분하다.
+            foreach (var a in audio)
+                sb.Append("-thread_queue_size 1024 -f f32le -ar 48000 -ch_layout stereo -i \"")
+                  .Append(a.FfmpegInput).Append("\" ");
+
+            var fc = new StringBuilder();
+            fc.Append(Encoders.VideoChain(_encoder, variant, _s.ZeroCopy, gfx, ten)).Append("[v]");
+
+            // ── 오디오 그래프 ──
+            var desk = new List<int>(); int mic = -1;
+            for (int i = 0; i < audio.Count; i++) { if (audio[i].Spec.IsMic) mic = i; else desk.Add(i); }
+            for (int i = 0; i < audio.Count; i++) fc.Append($";[{i}:a]aresample=async=1000[r{i}]");
+            string deskLabel = null;
+            if (desk.Count == 1) deskLabel = "r" + desk[0];
+            else if (desk.Count > 1)
+            {
+                fc.Append(";");
+                foreach (var i in desk) fc.Append($"[r{i}]");
+                fc.Append($"amix=inputs={desk.Count}:duration=longest:dropout_transition=0:normalize=0[dmix]");
+                deskLabel = "dmix";
+            }
+            string micLabel = mic >= 0 ? "r" + mic : null;
+            var tracks = new List<KeyValuePair<string, string>>();   // (label, title)
+            bool multi = _s.MultiTrack && deskLabel != null && micLabel != null;
+            if (deskLabel != null && micLabel != null)
+            {
+                if (multi)
+                {
+                    fc.Append($";[{deskLabel}]asplit=2[d1][d2];[{micLabel}]asplit=2[m1][m2]");
+                    fc.Append(";[d1][m1]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[amix]");
+                    tracks.Add(new KeyValuePair<string, string>("amix", "전체 믹스"));
+                    tracks.Add(new KeyValuePair<string, string>("d2", "시스템/게임"));
+                    tracks.Add(new KeyValuePair<string, string>("m2", "마이크"));
+                }
+                else
+                {
+                    fc.Append($";[{deskLabel}][{micLabel}]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[amix]");
+                    tracks.Add(new KeyValuePair<string, string>("amix", "전체 믹스"));
+                }
+            }
+            else if (deskLabel != null) tracks.Add(new KeyValuePair<string, string>(deskLabel, "시스템/게임"));
+            else if (micLabel != null) tracks.Add(new KeyValuePair<string, string>(micLabel, "마이크"));
+
+            sb.Append("-filter_complex_threads 1 -filter_complex \"").Append(fc).Append("\" ");
+            sb.Append("-map \"[v]\" ");
+            // PAL·NTSC 규격 프레임(25 · 29.97 · 59.94 …)을 고르면 편집 프로그램과 맞도록 고정 프레임으로 저장
+            if (_s.BroadcastFps) sb.Append("-fps_mode cfr -r ").Append(_s.FpsRational).Append(' ');
+            foreach (var t in tracks) sb.Append("-map \"[").Append(t.Key).Append("]\" ");
+            sb.Append(Encoders.EncoderArgs(_encoder, _s, ActiveBitrateKbps));
+            if (tracks.Count > 0)
+            {
+                sb.Append("-c:a aac -b:a ").Append(Math.Max(64, _s.AudioBitrateKbps).ToString(inv)).Append("k -ar 48000 -ac 2 ");
+                for (int i = 0; i < tracks.Count; i++)
+                    sb.Append($"-metadata:s:a:{i} title=\"{tracks[i].Value}\" ");
+            }
+            sb.Append("-max_interleave_delta 500000 -flush_packets 1 -muxdelay 0 -muxpreload 0 -f mpegts pipe:1");
+            return sb.ToString();
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        //  저장
+        // ─────────────────────────────────────────────────────────────
+        /// <param name="seconds">0 = 설정한 리플레이 길이 전체, 그 외 = 최근 N초만</param>
+        /// <param name="tag">파일명 뒤에 붙일 이벤트 이름 (자동 클립: PentaKill 등)</param>
+        public Task<SaveResult> SaveAsync(AppSettings live, int seconds = 0, string tag = null)
+        {
+            var snap = Buffer.TakeSnapshot(seconds);
+            var s = live.Clone();
+            string target = TargetName;
+            string enc = _encoder?.Short ?? "";
+            int count = ++live.SaveCounter;
+            var now = DateTime.Now;
+
+            return Task.Run(() =>
+            {
+                SaveResult r;
+                if (snap == null || snap.Bytes == 0)
+                    r = new SaveResult { Ok = false, Message = s.CutAfterSave && Buffer.TotalBytes > 0
+                        ? "마지막 저장 뒤로 새로 모은 영상이 없습니다 (저장 후 새로 시작 방식)"
+                        : "아직 저장할 영상이 없습니다 (버퍼가 비어 있음)" };
+                else
+                {
+                    try { r = SaveSnapshot(s, snap, target, enc, count, now, tag); }
+                    catch (Exception ex)
+                    {
+                        Log.Write("저장 실패: " + ex);
+                        r = new SaveResult { Ok = false, Message = "저장 실패: " + ex.Message };
+                    }
+                }
+                r.Tag = tag; r.Target = target;
+                if (r.Ok) try { ClipSaved?.Invoke(r); } catch { }
+                return r;
+            });
+        }
+
+        public static string ClipRoot(AppSettings s) => string.IsNullOrWhiteSpace(s.SaveDirectory)
+            ? Brand.VideosDir()
+            : Environment.ExpandEnvironmentVariables(s.SaveDirectory);
+
+        static SaveResult SaveSnapshot(AppSettings s, ReplayBuffer.Snapshot snap, string target, string enc, int count, DateTime now, string tag)
+        {
+            string dir = ClipRoot(s);
+            string safeTarget = FileNamer.Sanitize(target);
+            if (s.SubfolderPerTarget && safeTarget.Length > 0) dir = Path.Combine(dir, safeTarget);
+            Directory.CreateDirectory(dir);
+
+            string ext = (s.Extension ?? "mp4").Trim('.', ' ').ToLowerInvariant();
+            if (ext != "mp4" && ext != "mkv" && ext != "mov" && ext != "ts") ext = "mp4";
+            string suffix = s.FileSuffix + (string.IsNullOrEmpty(tag) ? "" : "_" + FileNamer.Sanitize(tag));
+            string rel = FileNamer.BuildRelativePath(s.FileNamePattern, s.FilePrefix, suffix, safeTarget, now, count, snap.Seconds, enc);
+            string relDir = Path.GetDirectoryName(rel);
+            if (!string.IsNullOrEmpty(relDir)) { dir = Path.Combine(dir, relDir); Directory.CreateDirectory(dir); }
+            string name = Path.GetFileName(rel);
+            string path = FileNamer.MakeUnique(dir, name, ext);
+
+            if (ext == "ts")
+            {
+                using (var fs = File.Create(path)) snap.WriteTo(fs);
+                return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
+            }
+
+            string ffmpeg = FindFfmpeg(s);
+            if (ffmpeg != null && Remux(ffmpeg, snap, path, ext))
+                return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
+
+            // 리먹스 실패 시에도 영상은 잃지 않도록 .ts 로 저장
+            string fallback = FileNamer.MakeUnique(dir, name, "ts");
+            using (var fs = File.Create(fallback)) snap.WriteTo(fs);
+            return new SaveResult { Ok = true, Path = fallback, Seconds = snap.Seconds, Message = "변환 실패로 .ts 형식으로 저장했습니다" };
+        }
+
+        static bool Remux(string ffmpeg, ReplayBuffer.Snapshot snap, string path, string ext)
+        {
+            string fmt = ext == "mkv" ? "matroska" : ext;
+            string tmp = path + ".part";
+            var a = new StringBuilder("-hide_banner -loglevel error -y -f mpegts -i pipe:0 -map 0:v:0 -map 0:a? -c copy ");
+            if (ext == "mp4" || ext == "mov")
+            {
+                a.Append("-movflags +faststart ");
+                if (snap.IsHevc) a.Append("-tag:v hvc1 ");
+            }
+            a.Append("-avoid_negative_ts make_zero -f ").Append(fmt).Append(" \"").Append(tmp).Append('"');
+
+            try
+            {
+                var psi = new ProcessStartInfo(ffmpeg, a.ToString())
+                {
+                    UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardInput = true, RedirectStandardError = true
+                };
+                using (var p = Process.Start(psi))
+                {
+                    Native.AttachToKillJob(p.Handle);
+                    var err = p.StandardError.ReadToEndAsync();
+                    try
+                    {
+                        snap.WriteTo(p.StandardInput.BaseStream);
+                        p.StandardInput.Close();
+                    }
+                    catch (IOException) { }
+                    if (!p.WaitForExit(60000)) { try { p.Kill(); } catch { } return false; }
+                    if (p.ExitCode != 0 || !File.Exists(tmp))
+                    {
+                        Log.Write("리먹스 실패: " + err.Result);
+                        try { File.Delete(tmp); } catch { }
+                        return false;
+                    }
+                }
+                File.Move(tmp, path);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("리먹스 오류: " + ex.Message);
+                try { File.Delete(tmp); } catch { }
+                return false;
+            }
+        }
+    }
+}

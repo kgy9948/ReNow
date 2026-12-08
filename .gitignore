@@ -1,0 +1,21 @@
+# build output
+bin/
+obj/
+out/
+dist/
+build/
+.gradle/
+.kotlin/
+.cxx/
+.idea/
+.vs/
+*.user
+*.apk
+*.aab
+# local / secret files - never publish
+local.properties
+signing/
+keystore/
+*.jks
+*.keystore
+keystore.properties

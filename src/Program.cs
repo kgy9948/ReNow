@@ -1,0 +1,137 @@
+﻿using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace ReplayLite
+{
+    /// <summary>이름: ReplayLite → ReNow. 예전 이름의 설정 폴더는 처음 실행할 때 새 폴더로 복사한다</summary>
+    static class Brand
+    {
+        public const string Name = "ReNow";
+        public const string Old = "ReplayLite";
+
+        /// <summary>GitHub 저장소: 빌드에 넣은 주소 (비어 있으면 설정의 GitHubRepo) — 둘 다 없으면 홈의 GitHub 버튼을 숨김</summary>
+        public const string BuiltInGitHubRepo = "";
+        public static string GitHubRepo(AppSettings s)
+        {
+            string u = string.IsNullOrWhiteSpace(s?.GitHubRepo) ? BuiltInGitHubRepo : s.GitHubRepo.Trim();
+            return Uri.TryCreate(u, UriKind.Absolute, out var x) && x.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) ? u : null;
+        }
+
+        /// <summary>실행 파일에 넣은 app.ico 에서 큰 그림을 꺼낸 로고</summary>
+        public static System.Drawing.Bitmap Logo(int px)
+        {
+            try
+            {
+                using (var s = typeof(Brand).Assembly.GetManifestResourceStream("app.ico"))
+                    if (s != null) using (var ico = new System.Drawing.Icon(s, new System.Drawing.Size(Math.Max(64, px), Math.Max(64, px)))) return ico.ToBitmap();
+            }
+            catch { }
+            try { return System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath).ToBitmap(); } catch { return new System.Drawing.Bitmap(px, px); }
+        }
+
+        /// <summary>root\ReNow{profile} (없고 예전 폴더가 있으면 복사해 옮김)</summary>
+        public static string Dir(Environment.SpecialFolder root)
+        {
+            string baseDir = Environment.GetFolderPath(root);
+            string d = System.IO.Path.Combine(baseDir, Name + Program.Profile);
+            string old = System.IO.Path.Combine(baseDir, Old + Program.Profile);
+            if (!System.IO.Directory.Exists(d) && System.IO.Directory.Exists(old))
+            {
+                try { Copy(old, d); } catch { }
+            }
+            try { System.IO.Directory.CreateDirectory(d); } catch { }
+            return d;
+        }
+
+        static void Copy(string from, string to)
+        {
+            System.IO.Directory.CreateDirectory(to);
+            foreach (var f in System.IO.Directory.GetFiles(from))
+            {
+                string n = System.IO.Path.GetFileName(f);
+                if (n.EndsWith(".log", StringComparison.OrdinalIgnoreCase)) continue;
+                try { System.IO.File.Copy(f, System.IO.Path.Combine(to, n), false); } catch { }
+            }
+            foreach (var sub in System.IO.Directory.GetDirectories(from)) Copy(sub, System.IO.Path.Combine(to, System.IO.Path.GetFileName(sub)));
+        }
+
+        /// <summary>기본 저장 폴더: 동영상\ReNow (예전 동영상\ReplayLite 가 이미 있으면 그대로 씀)</summary>
+        public static string VideosDir()
+        {
+            string v = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            string n = System.IO.Path.Combine(v, Name), o = System.IO.Path.Combine(v, Old);
+            return !System.IO.Directory.Exists(n) && System.IO.Directory.Exists(o) ? o : n;
+        }
+    }
+
+    static class Program
+    {
+        /// <summary>--profile 이름: 설정 폴더·단일 실행 잠금을 분리 (여러 설정으로 동시 실행·테스트용)</summary>
+        public static string Profile = "";
+        public static string ShowEventName => "Local\\ReplayLite.Show" + Profile;
+        static void ShowExisting()
+        {
+            try { EventWaitHandle.OpenExisting(ShowEventName).Set(); }
+            catch
+            {
+                I18n.Box("ReNow 가 이미 (관리자 권한으로) 실행 중입니다.\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.",
+                         "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        [STAThread]
+        static void Main(string[] args)
+        {
+            // 시작 방식 '관리자 · UAC 없음' 등록/해제 (UAC 로 한 번 실행된 도우미)
+            if (args.Length >= 3 && args[0] == "--startup-task") { Environment.Exit(StartupManager.ElevatedMain(args)); return; }
+            // 관리자 권한 재시작 시: 이전 인스턴스가 완전히 종료될 때까지 대기
+            int wi = Array.IndexOf(args, "--wait-pid");
+            if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int pid))
+            {
+                try { Process.GetProcessById(pid).WaitForExit(10000); } catch { }
+            }
+
+            int pi = Array.IndexOf(args, "--profile");
+            if (pi >= 0 && pi + 1 < args.Length) Profile = "-" + string.Concat(args[pi + 1].Where(char.IsLetterOrDigit));
+            // 시작 방식 '관리자 (UAC 창)': 관리자가 아니면 UAC 로 다시 실행하고 끝 (취소하면 일반 권한으로 계속)
+            if (StartupManager.ElevateIfAsked(args, Application.ExecutablePath)) return;
+
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            // 하나만 실행: 이미 실행 중이면 '열기 · 강제 종료 후 새로 시작 · 닫기' (로그온 자동 시작이 겹치면 조용히 끝)
+            I18n.Init(InstanceGuard.LanguageFrom(AppSettings.SettingsPath));
+            if (Profile.Length > 0 && args.Contains("--dev")) InstanceGuard.ParseDev(args);
+            if (!InstanceGuard.Acquire("Local\\ReplayLite.SingleInstance" + Profile, new[] { "ReNow", "ReplayLite" }, Profile,
+                    new[] { "--startup-task" }, "ReNow", I18n.T("ReNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var single))
+                return;
+            using (var mutex = single)
+            {
+                Application.ThreadException += (s, e) => Log.Write("UI 예외: " + e.Exception);
+                AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("치명적 예외: " + e.ExceptionObject);
+
+                bool showSettings = !args.Contains("--tray");
+                int si = Array.IndexOf(args, "--shot");   // 개발용: 모든 테마·페이지 스크린샷
+                string shotDir = si >= 0 && si + 1 < args.Length ? args[si + 1] : null;
+                TrayApp.NoFirstRunUi = shotDir != null;
+                TrayApp.StartedHidden = !showSettings && shotDir == null;
+                var app = new TrayApp(showSettings && shotDir == null);
+                if (shotDir != null)
+                {
+                    var tm = new System.Windows.Forms.Timer { Interval = 2500 };
+                    UI.DevShots.Hidden = args.Contains("--shot-hidden");
+                    int sci = Array.IndexOf(args, "--shot-scale"); if (sci >= 0 && sci + 1 < args.Length) int.TryParse(args[sci + 1], out UI.DevShots.Scale);
+                    UI.DevShots.Dump = args.Contains("--shot-dump");
+                    int szi = Array.IndexOf(args, "--shot-size"); if (szi >= 0 && szi + 1 < args.Length) { var wh = args[szi + 1].Split('x'); UI.DevShots.WinSize = new System.Drawing.Size(int.Parse(wh[0]), int.Parse(wh[1])); }
+                    int thi = Array.IndexOf(args, "--shot-themes"); if (thi >= 0 && thi + 1 < args.Length) UI.DevShots.Themes = args[thi + 1].Split(',').Select(int.Parse).ToArray();
+                    tm.Tick += (s, e) => { tm.Stop(); if (args.Contains("--shot-wizard")) { UI.DevShots.RunWizard(app, shotDir); return; } int oi = Array.IndexOf(args, "--shot-pages"); UI.DevShots.Run(app, shotDir, args.Contains("--shot-max"), oi >= 0 && oi + 1 < args.Length ? args[oi + 1].Split(',') : null); };
+                    tm.Start();
+                }
+                Application.Run(app);
+                GC.KeepAlive(mutex);
+            }
+        }
+    }
+}

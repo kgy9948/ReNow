@@ -1,0 +1,192 @@
+<div align="center">
+
+# ⏺️ ReNow
+
+**OBS 리플레이 버퍼만 떼어 낸 초경량 "방금 그 장면" 녹화기**
+*A tiny instant-replay recorder for Windows: keep the last N seconds in RAM, save them with one hotkey*
+
+![Windows](https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET%20Framework-4.8-512BD4?logo=dotnet&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-8.1%2B%20gfxcapture-007808?logo=ffmpeg&logoColor=white)
+![Size](https://img.shields.io/badge/exe-~640KB-informational)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
+![Encoders](https://img.shields.io/badge/HW-NVENC%20%7C%20AMF%20%7C%20QSV-76B900)
+![Version](https://img.shields.io/badge/version-1.0.0-orange)
+
+<img src="docs/images/home.png" width="85%" alt="ReNow 홈">
+
+**[🌐 웹사이트](https://kgy9948.github.io/ReNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ReNow/releases/latest)**
+
+[기능](#-기능) · [스크린샷](#-스크린샷) · [설치](#-설치) · [사용법](#%EF%B8%8F-사용법) · [직접 빌드](#%EF%B8%8F-직접-빌드) · [변경 사항](CHANGELOG.md) · [English](#-english)
+
+</div>
+
+> [!NOTE]
+> **AI로 만든 프로젝트입니다.** 이 앱의 코드 · 문서 · 웹사이트는 Anthropic의 AI 모델 **Claude(Claude Code)**를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.
+> *Built with AI: the code, docs and website were created with Claude (Claude Code) by Anthropic, directed and tested by the author.*
+
+트레이에 상주하면서 화면을 메모리에 계속 담아 두고, 단축키를 누르면 **방금 지나간 N초**를 파일로 저장합니다.
+캡처 · 인코딩은 FFmpeg가 GPU에서 맡고, 본체는 버퍼 관리와 UI만 합니다. 디스크에는 저장할 때만 씁니다.
+
+---
+
+## ✨ 기능
+
+| | |
+|---|---|
+| ⏪ **리플레이 버퍼** | 15초–5분, 단축키 한 번(기본 `Ctrl + Alt + F10`)으로 저장. 재인코딩 없이 보통 1초 이내 |
+| ✂️ **짧게 저장** | 별도 단축키로 최근 15초만 (`Ctrl + Alt + F9`) |
+| 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) |
+| 🚀 **GPU 직결** | Windows.Graphics.Capture → NVENC / AMF / QSV, CPU 복사 0회. 실패하면 호환 모드로 자동 전환 |
+| 🔊 **오디오** | WASAPI 루프백(시스템 소리) + 마이크, 녹음 믹서 |
+| ⚡ **자동 클립** | League of Legends 라이브 클라이언트 API 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 …)에서 자동 저장 |
+| 🗂️ **클립 보관함** | 재생 · 다듬기 · 디스코드 웹훅으로 보내기(용량 초과 시 자동 압축) |
+| 📱 **DeckNow 연동** | 로컬 API로 태블릿 컴패니언 앱에서 저장 · 재생 · 믹서 조절 |
+| 🎨 **테마 12종** | Windows 11 Fluent · Windows 10 · Aero · Luna · macOS 풍 등 |
+| 🪶 **가벼움** | 실행 파일 약 640KB, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리 반환 |
+
+---
+
+## 📸 스크린샷
+
+| 홈 | 캡처 대상 |
+|:-:|:-:|
+| <img src="docs/images/home.png" width="440"> | <img src="docs/images/capture.png" width="440"> |
+| **녹화 화질** | **오디오** |
+| <img src="docs/images/record.png" width="440"> | <img src="docs/images/audio.png" width="440"> |
+| **저장 · 단축키** | **자동 클립** |
+| <img src="docs/images/save.png" width="440"> | <img src="docs/images/auto.png" width="440"> |
+| **클립 보관함** | **오버레이 · 알림** |
+| <img src="docs/images/clips.png" width="440"> | <img src="docs/images/overlay.png" width="440"> |
+| **테마 12종** | **클래식(XP) 테마** |
+| <img src="docs/images/theme.png" width="440"> | <img src="docs/images/home_classic.png" width="440"> |
+
+---
+
+## 📥 설치
+
+1. [Releases](https://github.com/kgy9948/ReNow/releases/latest)에서 둘 중 하나를 받습니다.
+   - **`ReNow-<버전>-Setup.exe`** (권장): '나만'(관리자 권한 없이) 또는 '모든 사용자'로 설치, 시작 메뉴 · Windows 설정 › 앱 목록에 등록. 지울 때는 Windows 설정 › 앱 › ReNow › 제거.
+   - **`ReNow-<버전>-Portable.zip`**: 원하는 폴더에 풀고 바로 실행.
+2. `ReNow.exe`를 실행합니다. 처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg → 단축키 → 캡처 대상을 차례로 안내합니다. FFmpeg가 없으면 설정 › 일반 › **자동 다운로드**를 누르세요 (`%LOCALAPPDATA%\ReNow\ffmpeg`에 설치).
+3. 게임을 하다가 `Ctrl + Alt + F10` → `동영상\ReNow`에 저장됩니다.
+
+> [!NOTE]
+> Windows SmartScreen이 "알 수 없는 게시자"로 막으면 **추가 정보 → 실행**을 누르세요 (코드 서명 인증서가 없는 개인 프로젝트입니다).
+
+## ⚙️ 구조 (자원을 적게 쓰는 이유)
+
+```
+[게임/창/모니터]
+   │  Windows.Graphics.Capture (FFmpeg gfxcapture) ─ GPU 텍스처 그대로
+   ▼
+[하드웨어 인코더 NVENC / AMF / QSV]  ← GPU 직결: CPU 복사 0회
+   │  (또는 x264 소프트웨어 인코딩)
+   ▼  MPEG-TS (stdout 파이프)
+[ReNow 메모리 링 버퍼] ─ 키프레임(2초) 단위로 보관, 오래된 것부터 버림. 디스크 쓰기 없음
+   │  단축키
+   ▼
+[ffmpeg -c copy] → mp4 / mkv / mov  (재인코딩 없음, 보통 1초 이내)
+```
+
+| 항목 | 방식 |
+|---|---|
+| 캡처 | Windows.Graphics.Capture (OBS의 "Windows 10 캡처"와 같은 API) |
+| 색 변환/크기 조절 | GPU (gfxcapture 내장 스케일러, `scale_d3d11`) |
+| 인코딩 | NVENC / AMF / QSV 우선, 없으면 x264 |
+| 버퍼 | 인코딩된 영상만 RAM에 보관 (30초 · 15Mbps ≈ 55MB) |
+| 오디오 | WASAPI 루프백(시스템 소리) + 마이크, 직접 구현 |
+| UI | 트레이 아이콘만 상주. 설정 창은 열 때만 만들고 닫으면 메모리를 반환 |
+
+## 📋 요구 사항
+
+- Windows 10 (1903 이상) / Windows 11
+- **FFmpeg 8.1 이상** (`gfxcapture` 필터 포함 빌드)
+  - 설정 › 일반 › **자동 다운로드**를 누르면 BtbN 빌드를 받아 `%LOCALAPPDATA%\ReNow\ffmpeg`에 설치합니다.
+  - 직접 넣으려면 `ffmpeg.exe`를 `ReNow.exe`와 같은 폴더에 두세요.
+
+## 🕹️ 사용법
+
+1. `ReNow.exe` 실행 → 설정 창이 열립니다.
+2. **캡처** 탭에서 *모니터 전체* 또는 *특정 창 / 게임*을 고릅니다.
+   - 실행 중인 창 목록과 **실시간 미리보기**가 표시됩니다. ★ 표시는 게임으로 추정되는 창입니다.
+   - *프로그램(exe) 기준*으로 연결하면 게임을 껐다 켜도 자동으로 다시 연결됩니다.
+3. **저장 및 적용** → 창을 닫아도 트레이에서 계속 동작합니다.
+4. 기본 단축키 **Ctrl + Alt + F10** → 최근 30초가 `동영상\ReNow`에 저장됩니다.
+
+트레이 아이콘 색: 🔴 버퍼링 중 · 🟠 대상 대기/시작 중 · ⚪ 일시정지 · 진한 빨강+! 오류
+
+### 관리자 권한 안내
+관리자 권한으로 실행된 게임/프로그램은 일반 권한 프로그램에서 캡처할 수 없습니다 (Windows 보안 정책).
+목록에 **"관리자 필요"**로 표시되거나 녹화 화면이 검게 나오면, 캡처 탭의 **[관리자 권한으로 재시작]**을 누르세요.
+관리자 권한으로 실행 중일 때 "Windows 시작 시 자동 실행"을 켜면 UAC 창 없이 관리자 권한으로 자동 시작되도록 작업 스케줄러에 등록됩니다.
+
+## 🎛️ 설정 항목
+
+| 탭 | 항목 |
+|---|---|
+| 캡처 | 대상(모니터/창), 연결 방식(exe/창 제목), 마우스 커서, 시스템 소리, 마이크 |
+| 인코딩 | 인코더(자동/NVENC/AMF/QSV H.264·HEVC/x264), GPU 직결, 속도·품질 프리셋, CBR/VBR/고정 품질, 비트레이트, 품질 값, FPS, 출력 해상도, 오디오 비트레이트 |
+| 저장 | 리플레이 길이, 최대 메모리, 단축키, 저장 경로, 앞/뒤 수식어, 파일명 형식, 확장자(mp4/mkv/mov/ts), 대상별 하위 폴더 |
+| 일반 | Windows 시작 시 자동 실행, 시작 시 버퍼 자동 시작, 알림/효과음, FFmpeg 경로·자동 다운로드, 녹화 우선순위 |
+
+### 파일명 형식 토큰
+`{prefix}` `{suffix}` 앞/뒤 수식어 · `{target}` 게임/창 이름 · `{date}` 2026-12-06 · `{time}` 21-30-15 ·
+`{datetime}` 20261206_213015 · `{yyyy}` `{MM}` `{dd}` `{HH}` `{mm}` `{ss}` `{ms}` · `{count}` 저장 번호 · `{length}` 길이 · `{encoder}` 인코더
+
+- 예: `{prefix}_{target}_{date}_{time}{suffix}` → `Replay_VALORANT_2026-12-06_21-30-15.mp4`
+- `/`를 넣으면 하위 폴더: `{date}/{prefix}_{time}` → `2026-12-06\Replay_21-30-15.mp4`
+- 형식에 `{prefix}`/`{suffix}`가 없어도 수식어를 입력하면 앞/뒤에 자동으로 붙습니다.
+
+## 🛠️ 직접 빌드
+
+**필요한 것**: .NET SDK 6 이상 (대상은 .NET Framework 4.8, 참조 어셈블리는 NuGet으로 자동으로 받음)
+
+```powershell
+git clone https://github.com/kgy9948/ReNow.git
+```
+```powershell
+cd ReNow
+```
+```powershell
+dotnet build -c Release
+```
+
+- 결과물: `bin\Release\net48\ReNow.exe` (+ `.exe.config`). Windows에서는 `build.bat`도 됩니다.
+- 실행하려면 같은 폴더에 `ffmpeg.exe`(8.1 이상, `gfxcapture` 포함)를 두거나 설정 › 일반 › **자동 다운로드**를 누르세요.
+- 설정 파일: `%APPDATA%\ReNow\settings.json` (exe 옆에 `settings.json`을 두면 포터블 모드) · 로그: `%LOCALAPPDATA%\ReNow\renow.log`
+- 프로젝트 파일 이름(`ReplayLite.csproj`)은 옛 이름 그대로지만 결과물 이름은 `ReNow.exe`입니다.
+
+## ❓ 문제 해결
+
+- **검은 화면 / 캡처 시작 실패** → 관리자 권한으로 재시작. 일부 안티치트 게임은 캡처 자체를 막습니다.
+- **GPU 직결 실패** → 자동으로 호환 모드(GPU→RAM 내려받기)로 다시 시도합니다. 노트북에서 게임이 외장 GPU, 화면이 내장 GPU에 연결된 경우 흔히 일어납니다.
+- **녹화가 끊김** → 일반 탭의 녹화 우선순위를 '높음'으로, 또는 인코딩 프리셋을 '성능 우선'으로.
+- **단축키가 안 먹힘** → 다른 프로그램(예: GeForce Experience의 Alt+F10)이 이미 쓰는 조합일 수 있습니다. 다른 조합을 지정하세요.
+- 자세한 원인은 로그 파일의 FFmpeg 메시지를 확인하세요.
+
+## 📝 참고
+
+- 창이 최소화되어 있으면 Windows가 새 화면을 주지 않으므로 그동안은 영상이 멈춘 채로 기록됩니다.
+- 리플레이 시작 지점은 키프레임(2초 간격)에 맞춰지므로 설정보다 최대 2초 길게 저장될 수 있습니다.
+- FFmpeg 최신 master 빌드(자동 다운로드 버전 포함)는 화면 변화가 없을 때도 프레임을 반복해 일정한 프레임레이트를 유지합니다(`dup_frames`). 지원 여부는 자동으로 감지합니다.
+
+---
+
+## 🌐 English
+
+**ReNow** is an instant-replay recorder for Windows 10/11, the OBS *replay buffer* on its own.
+It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
+using `ffmpeg -c copy` (no re-encode). Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
+to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
+a clip library with trimming and Discord webhook upload, a local API for the DeckNow tablet companion, 12 window themes.
+The UI is Korean with an English translation table (`src/i18n_en.tsv`).
+
+Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\ReNow.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.
+
+---
+
+## 📄 라이선스 · License
+
+[MIT](LICENSE) · OBS, League of Legends, Discord는 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.

@@ -1,0 +1,180 @@
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace ReplayLite.UI
+{
+    /// <summary>
+    /// 개발용: 모든 테마 × 모든 페이지를 실제 화면에서 캡처한다.
+    ///   ReNow.exe --profile test --shot C:\shots [--shot-max]
+    /// --shot-max 를 주면 테마마다 최대화 상태의 제목 표시줄도 캡처한다.
+    /// --shot-hidden: 화면 밖에 창을 두고 DrawToBitmap 으로 그린다 (게임 중에도 창이 보이지 않음)
+    /// --shot-scale 150: 창 배율(%) · --shot-themes 0,1: 이 테마 번호만
+    /// </summary>
+    static class DevShots
+    {
+        public static bool Hidden;
+        public static int Scale;
+        public static int[] Themes;
+        /// <summary>--shot-size 1600x1000: 창 크기 (화면 밖 캡처)</summary>
+        public static Size WinSize;
+        /// <summary>--shot-dump: 페이지마다 컨트롤 트리(종류 · 위치 · 크기)를 txt 로 (빈 공간 찾기)</summary>
+        public static bool Dump;
+
+        static ScrollableControl FindScroll(Control c)
+        {
+            foreach (Control k in c.Controls)
+            {
+                if (k is ScrollableControl sc && sc.AutoScroll && k.Visible) return sc;
+                var r = FindScroll(k); if (r != null) return r;
+            }
+            return null;
+        }
+
+        static string Tree(Control c, int depth)
+        {
+            if (depth > 9) return "";
+            var sb = new System.Text.StringBuilder();
+            sb.Append(new string(' ', depth * 2)).Append(c.GetType().Name).Append(' ').Append(c.Bounds)
+              .Append(c is ScrollableControl sc && sc.AutoScroll ? " scroll=" + sc.DisplayRectangle.Size : "")
+              .Append(string.IsNullOrEmpty(c.Text) || c.Text.Length > 30 ? "" : " '" + c.Text + "'").AppendLine();
+            foreach (Control k in c.Controls) sb.Append(Tree(k, depth + 1));
+            return sb.ToString();
+        }
+
+        static readonly string[] Pages = { "home", "clips", "capture", "audio", "record", "save", "auto", "overlay", "link", "general", "theme" };
+
+        [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+
+        public static async void Run(TrayApp app, string dir, bool max, string[] only = null)
+        {
+            Directory.CreateDirectory(dir);
+            string original = app.Settings.Theme;
+            try
+            {
+                if (Scale > 0) T.UiScale = T.ScaleOf(Scale);   // 저장하지 않음
+                for (int i = 0; i < Theme.All.Length; i++)
+                {
+                    if (Themes != null && Array.IndexOf(Themes, i) < 0) continue;
+                    var th = Theme.All[i];
+                    app.CurrentForm?.Close();
+                    await Task.Delay(300);
+                    app.SetTheme(th.Name);
+                    if (Hidden) app.OpenFormAt("home", Rectangle.Empty, true);
+                    else app.OpenFormAt("home", new Rectangle(60, 60, 1120, 780));
+                    var f = app.CurrentForm;
+                    f.TopMost = !Hidden;
+                    if (!WinSize.IsEmpty) { f.Size = WinSize; await Task.Delay(300); }
+                    foreach (var p in only ?? Pages)
+                    {
+                        f.ShowPage(p);
+                        await Task.Delay(p == "clips" || p == "capture" ? 1500 : 700);
+                        Capture(f, Path.Combine(dir, $"{i}_{p}.png"));
+                        if (Dump) File.WriteAllText(Path.Combine(dir, $"{i}_{p}.txt"), Tree(f, 0));
+                        if (Dump)
+                        {
+                            var sc = FindScroll(f);
+                            if (sc != null && sc.VerticalScroll.Visible)
+                            {
+                                sc.AutoScrollPosition = new Point(0, sc.DisplayRectangle.Height);
+                                await Task.Delay(300);
+                                Capture(f, Path.Combine(dir, $"{i}_{p}_end.png"));
+                            }
+                        }
+                    }
+                    if (only != null || Hidden) continue;
+                    // 좁은 창: 줄바꿈·넘침 확인
+                    f.Bounds = new Rectangle(60, 60, 760, 760);
+                    foreach (var p in new[] { "record", "audio", "capture" })
+                    {
+                        f.ShowPage(p);
+                        await Task.Delay(800);
+                        Capture(f, Path.Combine(dir, $"{i}_narrow_{p}.png"));
+                    }
+                    if (max)
+                    {
+                        f.ShowPage("home");
+                        f.WindowState = FormWindowState.Maximized;
+                        await Task.Delay(900);
+                        var scr = Screen.FromControl(f).WorkingArea;
+                        Grab(new Rectangle(scr.X, scr.Y, scr.Width, 80), Path.Combine(dir, $"{i}_max_title.png"));
+                        f.WindowState = FormWindowState.Normal;
+                        await Task.Delay(400);
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Write("스크린샷 투어 오류: " + ex); }
+            finally
+            {
+                app.CurrentForm?.Close();
+                app.SetTheme(original);
+                File.WriteAllText(Path.Combine(dir, "done.txt"), DateTime.Now.ToString("s"));
+                app.ExitThread();
+            }
+        }
+
+        /// <summary>--shot-wizard: 초기 설정 단계마다 화면 밖에서 캡처 (설정은 바꾸지 않음)</summary>
+        public static async void RunWizard(TrayApp app, string dir)
+        {
+            Directory.CreateDirectory(dir);
+            string original = app.Settings.Theme;
+            Hidden = true;
+            try
+            {
+                if (Scale > 0) T.UiScale = T.ScaleOf(Scale);
+                foreach (int i in Themes ?? new[] { 0 })
+                {
+                    app.SetTheme(Theme.All[i].Name);
+                    for (int st = 0; st < SetupWizard.Steps.Length; st++)
+                    {
+                        var w = new SetupWizard(app, null, st) { NoActivate = true, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = new Point(-31900, -31900) };
+                        w.Show();
+                        await Task.Delay(st == 2 ? 1200 : 700);
+                        Capture(w, Path.Combine(dir, $"wiz_{i}_{st}.png"));
+                        w.Close(); w.Dispose();
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Write("초기 설정 스크린샷 오류: " + ex); }
+            finally
+            {
+                app.SetTheme(original);
+                File.WriteAllText(Path.Combine(dir, "done.txt"), DateTime.Now.ToString("s"));
+                app.ExitThread();
+            }
+        }
+
+        static void Capture(Form f, string path)
+        {
+            if (Hidden)
+            {
+                using (var bmp = new Bitmap(f.Width, f.Height, PixelFormat.Format24bppRgb))
+                {
+                    f.DrawToBitmap(bmp, new Rectangle(Point.Empty, f.Size));
+                    bmp.Save(path, ImageFormat.Png);
+                }
+                return;
+            }
+            // 보이지 않는 크기 조절 테두리를 뺀 실제 창 영역
+            Rectangle r = f.Bounds;
+            if (DwmGetWindowAttribute(f.Handle, 9, out RECT rc, Marshal.SizeOf(typeof(RECT))) == 0)
+                r = Rectangle.FromLTRB(rc.L, rc.T, rc.R, rc.B);
+            r.Inflate(6, 6);
+            Grab(r, path);
+        }
+
+        static void Grab(Rectangle r, string path)
+        {
+            using (var bmp = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb))
+            {
+                using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
+                bmp.Save(path, ImageFormat.Png);
+            }
+        }
+    }
+}
