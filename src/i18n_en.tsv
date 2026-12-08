@@ -668,6 +668,25 @@ DeckNow 업데이트	DeckNow update
 APK 받기	Download APK
 변경 내역 보기	View changelog
 PC 의 DeckNow 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').	Update DeckNow on the PC to the same version too (PC app's 'Check for updates').
+나중에	Later
+닫기	Close
+새 버전이 있으면 화면 위에 알려 줍니다 · '받아서 설치' 로 바로 업데이트	Shows a card at the top when a new version is out · 'Download and install' updates right away
+이 릴리스에는 태블릿 앱(APK)이 없습니다	This release has no tablet app (APK)
+설치하려면 '이 소스에서 가져온 앱 설치 허용' 을 켜고 돌아와 다시 누르세요	To install, turn on 'Allow from this source', then come back and tap again
+설치 화면을 열었습니다 · '업데이트' 를 누르면 앱이 새 버전으로 다시 켜집니다	Opened the installer · tap 'Update' and the app restarts on the new version
+설치 화면을 열지 못했습니다: 	Couldn't open the installer: 
+빈 응답	Empty response
+파일을 저장하지 못했습니다	Couldn't save the file
+받은 크기가 맞지 않습니다	The downloaded size doesn't match
+PC 와 이 앱의 버전이 맞지 않습니다	The PC and this app are on different versions
+PC 의 DeckNow: v	DeckNow on the PC: v
+이 앱: v	This app: v
+버전이 다르면 일부 기능이 동작하지 않거나 다르게 보일 수 있습니다.	With different versions some features may not work or may look different.
+PC 의 DeckNow 를 v	Update DeckNow on the PC to v
+ 로 올려 주세요 (PC 앱 창 위쪽 '업데이트 확인' · GitHub 릴리스).	 (PC app: 'Check for updates' at the top of the window · GitHub releases).
+이 앱을 v	Update this app to v
+ 로 올려 주세요.	.
+PC 와 같은 버전의 APK 는 GitHub 릴리스 페이지에서 받을 수 있습니다	You can get the APK matching the PC from the GitHub releases page
    (기기마다 태블릿의 덱 화면 → 프리셋에서 고릅니다)	   (each device picks it in the tablet's Deck screen → Presets)
    ·   연결된 덱 기기: 	   ·   Connected deck devices: 
    ● 적용하지 않은 변경 있음	   ● Unapplied changes
@@ -1298,7 +1317,6 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 단축키 	Hotkey 
 단축키 '	Hotkey '
 단축키 {0}	Hotkey {0}
-닫기	Close
 닫히지 않은 문자열	Unterminated string
 달력 일정	Calendar event
 대기	Waiting
@@ -1629,7 +1647,6 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 비트레이트 · 	Bitrate · 
 비트레이트 방식	Bitrate mode
 비트레이트 상한	Bitrate limit
-빈 응답	Empty response
 빈 칸	Empty slot
 빈 칸 추가	Add empty slot
 빈 칸은 설정할 것이 없습니다.	There's nothing to set for an empty slot.
