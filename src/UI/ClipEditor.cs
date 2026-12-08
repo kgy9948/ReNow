@@ -1,0 +1,792 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace ReplayLite.UI
+{
+    /// <summary>
+    /// 빠른 공유: 컷 편집 (여러 구간 남기기 / 빼기 · 화면 일부만 자르기 · 소리 있는 미리 보기) →
+    /// 디스코드 · 카톡 · 유튜브(쇼츠) · 인스타 릴스 · 틱톡 · X · GIF · 파일로 바로 보내기.
+    /// 미리 보기는 Windows Media Player 컨트롤 (없거나 코덱이 없으면 멈춘 프레임으로).
+    /// </summary>
+    public sealed class ClipEditor : ThemedForm
+    {
+        sealed class Seg { public double A, B; public bool Keep = true; public Seg Copy() => new Seg { A = A, B = B, Keep = Keep }; }
+
+        readonly AppSettings _s;
+        readonly string _path;
+        readonly double _dur;
+        readonly Size _src;
+        readonly double _srcFps;
+        List<Seg> _segs;
+        readonly Stack<List<Seg>> _undo = new Stack<List<Seg>>();
+        readonly Stack<Rectangle> _undoCrop = new Stack<Rectangle>();
+        int _sel = -1;
+        Rectangle _crop = Rectangle.Empty;
+        double _pos;
+
+        // 미리 보기
+        readonly Panel _view;
+        WmpHost _wmp;
+        object _ocx;
+        readonly PictureBox _still;
+        readonly CropView _cropView;
+        bool _cropMode, _wmpFailed;
+        readonly System.Windows.Forms.Timer _tick = new System.Windows.Forms.Timer { Interval = 40 };
+
+        // 아래
+        readonly TimelineBar _tl;
+        readonly TButton _play, _cropBtn;
+        readonly Label _time, _info, _status;
+        readonly FlowLayoutPanel _targets, _after;
+        readonly TProgress _prog;
+        readonly TButton _make;
+        ShareTarget _target;
+        CancellationTokenSource _cts;
+        string _result;
+        TCombo _ratio;
+        public string ResultPath => _result;
+
+        public ClipEditor(AppSettings s, string path)
+        {
+            _s = s; _path = path;
+            var t = T.Cur;
+            T.DpiScale = T.FormScale(this);
+            Text = "빠른 공유 · 편집";
+            Subtitle = Path.GetFileName(path);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            ClientSize = new Size(T.Dpi(1180), T.Dpi(820));
+            MinimumSize = new Size(T.Dpi(900), T.Dpi(680));
+            StartPosition = FormStartPosition.CenterParent;
+            KeyPreview = true;
+            _dur = Math.Max(0.2, ClipLibrary.ProbeDuration(s, path));
+            _src = QuickShare.ProbeSize(s, path, out _srcFps);
+            _segs = new List<Seg> { new Seg { A = 0, B = _dur } };
+
+            // ── 아래: 재생 막대 · 타임라인 · 보내기 ──
+            var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(T.Dpi(16), T.Dpi(8), T.Dpi(16), T.Dpi(12)), BackColor = t.Window };
+            var tr = L.Row();
+            _play = Btn("재생", "", BtnKind.Primary, TogglePlay);
+            tr.Controls.Add(_play);
+            tr.Controls.Add(Btn("", "", BtnKind.Normal, () => Seek(_pos - 1)));
+            tr.Controls.Add(Btn("", "", BtnKind.Normal, () => Seek(_pos + 1)));
+            _time = L.Color_("", t.Accent, true); _time.Margin = new Padding(T.Dpi(6), T.Dpi(8), T.Dpi(14), 0);
+            tr.Controls.Add(_time);
+            tr.Controls.Add(Btn("여기서 자르기 (S)", "", BtnKind.Normal, Split));
+            tr.Controls.Add(Btn("구간 빼기 · 넣기 (Del)", "", BtnKind.Normal, ToggleSel));
+            tr.Controls.Add(Btn("여기부터 (I)", "", BtnKind.Normal, () => InOut(true)));
+            tr.Controls.Add(Btn("여기까지 (O)", "", BtnKind.Normal, () => InOut(false)));
+            tr.Controls.Add(Btn("되돌리기", "", BtnKind.Ghost, Undo));
+            bottom.Controls.Add(tr);
+
+            _tl = new TimelineBar(this) { Height = T.Dpi(86), Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(4)) };
+            bottom.Controls.Add(_tl);
+            bottom.Controls.Add(L.Text("타임라인을 눌러 이동 · 구간을 눌러 고르기 · 두 번 누르면 빼기/넣기. 빠진 구간(어두운 칸)은 미리 보기에서도 건너뜁니다.", true, 1100));
+            bottom.Controls.Add(L.Text("단축키: Space 재생 · S 자르기 · Del 빼기 · ←→ 1초 (Shift 5초) · I/O 시작/끝 · Ctrl+Z 되돌리기", true, 1100));
+
+            var cr = L.Row();
+            _cropBtn = Btn("화면 자르기", "", BtnKind.Normal, ToggleCrop);
+            cr.Controls.Add(_cropBtn);
+            _ratio = new TCombo(200);
+            foreach (var r in new object[] { "자유 비율", "16:9 (가로)", "9:16 (세로 · 쇼츠)", "1:1 (정사각)", "4:5 (인스타 피드)" }) _ratio.Items.Add(r);
+            _ratio.SelectedIndex = 0;
+            _ratio.SelectedIndexChanged += (o, e) => { _cropView.Ratio = RatioOf(_ratio.SelectedIndex); if (_cropMode) _cropView.FitRatio(); };
+            cr.Controls.Add(_ratio);
+            cr.Controls.Add(Btn("자르기 없애기", "", BtnKind.Ghost, () => { PushUndo(); _crop = Rectangle.Empty; _cropView.Crop = Rectangle.Empty; _cropView.Invalidate(); UpdateInfo(); }));
+            bottom.Controls.Add(cr);
+
+            var head = L.Text("보낼 곳", false); head.Font = t.Bold; head.Margin = new Padding(0, T.Dpi(10), 0, T.Dpi(4));
+            bottom.Controls.Add(head);
+            _targets = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty, MaximumSize = new Size(T.Dpi(1140), 0) };
+            foreach (var tg in QuickShare.Targets(s))
+            {
+                var b = new TButton(tg.Name, BtnKind.Normal, tg.Icon) { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(6)), Tag = tg };
+                b.Click += (o, e) => SelectTarget(tg);
+                _targets.Controls.Add(b);
+            }
+            bottom.Controls.Add(_targets);
+            _info = L.Text("", true, 1100);
+            bottom.Controls.Add(_info);
+            var mk = L.Row();
+            _make = Btn("만들기", "", BtnKind.Primary, () => { var _ = Make(); });
+            mk.Controls.Add(_make);
+            _prog = new TProgress(420) { Visible = false, Margin = new Padding(T.Dpi(8), T.Dpi(12), 0, 0) };
+            mk.Controls.Add(_prog);
+            bottom.Controls.Add(mk);
+            _status = L.Text("", true, 1100);
+            bottom.Controls.Add(_status);
+            _after = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(4), 0, 0), MaximumSize = new Size(T.Dpi(1140), 0) };
+            bottom.Controls.Add(_after);
+
+            // ── 위: 미리 보기 ──
+            _view = new Panel { Dock = DockStyle.Fill, BackColor = Color.Black };
+            _still = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Black, Visible = false };
+            _cropView = new CropView { Dock = DockStyle.Fill, Visible = false, Source = _src };
+            _cropView.Changed += () => { _crop = _cropView.Crop; UpdateInfo(); };
+            _cropView.BeforeChange += PushUndoCropOnly;
+            _view.Controls.Add(_cropView);
+            _view.Controls.Add(_still);
+            Controls.Add(_view);
+            Controls.Add(bottom);
+            _view.BringToFront();
+
+            _tick.Tick += (o, e) => OnTick();
+            Shown += (o, e) => { CreatePlayer(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); };
+            FormClosing += (o, e) => { _cts?.Cancel(); };
+            FormClosed += (o, e) => { _tick.Dispose(); ClosePlayer(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
+            Resize += (o, e) => { _tl.Width = Math.Max(T.Dpi(400), ClientSize.Width - T.Dpi(36)); };
+        }
+
+        TButton Btn(string text, string icon, BtnKind kind, Action a)
+        {
+            var b = new TButton(text, kind, icon) { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(4)) };
+            b.Click += (o, e) => a();
+            return b;
+        }
+
+        static double RatioOf(int i) => i == 1 ? 16 / 9.0 : i == 2 ? 9 / 16.0 : i == 3 ? 1 : i == 4 ? 4 / 5.0 : 0;
+
+        // ═════════════ 미리 보기 (Windows Media Player) ═════════════
+        sealed class WmpHost : AxHost
+        {
+            public WmpHost() : base("6bf52a52-394a-11d3-b153-00c04f79faa6") { }
+            public object Ocx => GetOcx();
+        }
+
+        static object Get(object o, string n) => o.GetType().InvokeMember(n, BindingFlags.GetProperty, null, o, null);
+        static void Set(object o, string n, object v) => o.GetType().InvokeMember(n, BindingFlags.SetProperty, null, o, new[] { v });
+        static object Call(object o, string n) => o.GetType().InvokeMember(n, BindingFlags.InvokeMethod, null, o, null);
+
+        void CreatePlayer()
+        {
+            try
+            {
+                _wmp = new WmpHost { Dock = DockStyle.Fill };
+                ((System.ComponentModel.ISupportInitialize)_wmp).BeginInit();
+                _view.Controls.Add(_wmp);
+                ((System.ComponentModel.ISupportInitialize)_wmp).EndInit();
+                _ocx = _wmp.Ocx;
+                Set(_ocx, "uiMode", "none");
+                Set(_ocx, "stretchToFit", true);
+                Set(_ocx, "enableContextMenu", false);
+                var st = Get(_ocx, "settings");
+                Set(st, "autoStart", false);
+                Set(st, "volume", 100);
+                Set(_ocx, "URL", _path);
+                _wmp.BringToFront();
+                Log.Write("빠른 공유: 미리 보기 열기 (Windows Media Player)");
+            }
+            catch (Exception ex)
+            {
+                Log.Write("빠른 공유: 미리 보기 플레이어 없음 → 멈춘 프레임 (" + ex.Message + ")");
+                UseStill();
+            }
+            _tick.Start();
+        }
+
+        void UseStill()
+        {
+            _wmpFailed = true;
+            try { if (_wmp != null) { _view.Controls.Remove(_wmp); _wmp.Dispose(); } } catch { }
+            _wmp = null; _ocx = null;
+            _still.Visible = true; _still.BringToFront();
+            _play.Enabled = false;
+            ShowStill();
+        }
+
+        void ClosePlayer()
+        {
+            try { if (_ocx != null) { Call(Get(_ocx, "controls"), "stop"); Set(_ocx, "URL", ""); } } catch { }
+            try { _wmp?.Dispose(); } catch { }
+            _ocx = null; _wmp = null;
+        }
+
+        int PlayState() { try { return _ocx == null ? 0 : (int)Get(_ocx, "playState"); } catch { return 0; } }
+        bool Playing => PlayState() == 3;
+
+        double PlayerPos() { try { return (double)Get(Get(_ocx, "controls"), "currentPosition"); } catch { return _pos; } }
+
+        int _loadChecks;
+        void OnTick()
+        {
+            if (_ocx == null || _cropMode) return;
+            // 열리지 않으면 (Media Player 없음 · 코덱 없음) 멈춘 프레임으로
+            if (!_wmpFailed && _loadChecks < 100)
+            {
+                _loadChecks++;
+                double d = 0; try { var m = Get(_ocx, "currentMedia"); if (m != null) d = (double)Get(m, "duration"); } catch { }
+                int ps = PlayState();
+                if (d > 0 || ps == 2 || ps == 3 || ps == 10) _loadChecks = 100;
+                else if (_loadChecks == 75) { Log.Write("빠른 공유: 미리 보기에서 이 영상을 열 수 없음 → 멈춘 프레임"); UseStill(); return; }
+            }
+            if (!Playing) return;
+            double p = PlayerPos();
+            // 빠진 구간은 건너뜀, 끝나면 멈춤
+            var cur = _segs.FirstOrDefault(x => p >= x.A && p < x.B);
+            if (cur != null && !cur.Keep)
+            {
+                var next = _segs.FirstOrDefault(x => x.Keep && x.A >= cur.B);
+                if (next == null) { Pause(); SeekPlayer(_segs.Where(x => x.Keep).Select(x => x.A).DefaultIfEmpty(0).First()); return; }
+                SeekPlayer(next.A); p = next.A;
+            }
+            _pos = p;
+            UpdateTime(); _tl.Invalidate();
+        }
+
+        void SeekPlayer(double p)
+        {
+            try { Set(Get(_ocx, "controls"), "currentPosition", p); } catch { }
+        }
+
+        void TogglePlay()
+        {
+            if (_ocx == null || _cropMode) return;
+            try
+            {
+                var c = Get(_ocx, "controls");
+                if (Playing) Pause();
+                else
+                {
+                    // 빠진 구간이나 끝에서 누르면 다음 남긴 구간 처음부터
+                    var cur = _segs.FirstOrDefault(x => _pos >= x.A && _pos < x.B);
+                    if (cur == null || !cur.Keep || _pos >= _dur - 0.05)
+                    {
+                        var next = _segs.FirstOrDefault(x => x.Keep && x.B > _pos && cur != null && x.A >= cur.A) ?? _segs.FirstOrDefault(x => x.Keep);
+                        if (next != null) { _pos = next.A; SeekPlayer(_pos); }
+                    }
+                    Call(c, "play");
+                    _play.Text = "일시정지"; _play.Icon = ""; _play.Invalidate();
+                }
+            }
+            catch (Exception ex) { _status.Text = I18n.T("재생 실패: ") + ex.Message; }
+        }
+
+        void Pause()
+        {
+            try { if (_ocx != null) Call(Get(_ocx, "controls"), "pause"); } catch { }
+            _play.Text = "재생"; _play.Icon = ""; _play.Invalidate();
+        }
+
+        public void Seek(double p)
+        {
+            _pos = Math.Max(0, Math.Min(_dur - 0.01, p));
+            if (_ocx != null) SeekPlayer(_pos);
+            if (_wmpFailed) ShowStill();
+            if (_cropMode) LoadCropFrame();
+            UpdateTime(); _tl.Invalidate();
+        }
+
+        int _stillReq;
+        async void ShowStill()
+        {
+            int req = ++_stillReq;
+            double at = Math.Round(_pos, 1);
+            var f = await Task.Run(() => ClipLibrary.FrameAt(_s, _path, at, 960));
+            if (IsDisposed || req != _stillReq || f == null) return;
+            SetImage(_still, f);
+        }
+
+        static void SetImage(PictureBox pb, string file)
+        {
+            try { Image img; using (var fs = File.OpenRead(file)) img = Image.FromStream(fs); var old = pb.Image; pb.Image = img; old?.Dispose(); } catch { }
+        }
+
+        // ═════════════ 화면 자르기 ═════════════
+        void ToggleCrop()
+        {
+            _cropMode = !_cropMode;
+            if (_cropMode)
+            {
+                Pause();
+                _cropView.Ratio = RatioOf(_ratio.SelectedIndex);
+                _cropView.Crop = _crop;
+                _cropView.Visible = true; _cropView.BringToFront();
+                if (_crop.IsEmpty && _ratio.SelectedIndex > 0) _cropView.FitRatio();
+                LoadCropFrame();
+                _cropBtn.Text = "자르기 끝 (미리 보기로)"; _cropBtn.Kind = BtnKind.Primary;
+                _status.Text = I18n.T("사각형 안을 끌어 옮기고, 모서리 · 변을 끌어 크기를 바꾸세요. 밖을 끌면 새로 그립니다.");
+            }
+            else
+            {
+                _cropView.Visible = false;
+                (_wmpFailed ? (Control)_still : _wmp)?.BringToFront();
+                _cropBtn.Text = "화면 자르기"; _cropBtn.Kind = BtnKind.Normal;
+                _status.Text = "";
+            }
+            _cropBtn.Fit(); _cropBtn.Invalidate();
+            UpdateInfo();
+        }
+
+        int _cropReq;
+        async void LoadCropFrame()
+        {
+            int req = ++_cropReq;
+            double at = Math.Round(_pos, 1);
+            var f = await Task.Run(() => ClipLibrary.FrameAt(_s, _path, at, 1280));
+            if (IsDisposed || req != _cropReq || f == null) return;
+            try { Image img; using (var fs = File.OpenRead(f)) img = Image.FromStream(fs); var old = _cropView.Image; _cropView.Image = img; old?.Dispose(); _cropView.Invalidate(); } catch { }
+        }
+
+        // ═════════════ 구간 편집 ═════════════
+        void PushUndo() { _undo.Push(_segs.Select(x => x.Copy()).ToList()); _undoCrop.Push(_crop); }
+        void PushUndoCropOnly() => PushUndo();
+
+        void Undo()
+        {
+            if (_undo.Count == 0) return;
+            _segs = _undo.Pop(); _crop = _undoCrop.Pop();
+            _cropView.Crop = _crop; _cropView.Invalidate();
+            _sel = Math.Min(_sel, _segs.Count - 1);
+            UpdateAll();
+        }
+
+        void Split()
+        {
+            int i = _segs.FindIndex(x => _pos > x.A + 0.05 && _pos < x.B - 0.05);
+            if (i < 0) return;
+            PushUndo();
+            var s = _segs[i];
+            _segs.Insert(i + 1, new Seg { A = _pos, B = s.B, Keep = s.Keep });
+            s.B = _pos;
+            _sel = i + 1;
+            UpdateAll();
+        }
+
+        void ToggleSel()
+        {
+            int i = _sel >= 0 && _sel < _segs.Count ? _sel : _segs.FindIndex(x => _pos >= x.A && _pos < x.B);
+            if (i < 0) return;
+            if (_segs[i].Keep && _segs.Count(x => x.Keep) == 1) { _status.Text = I18n.T("남길 구간이 하나는 있어야 합니다."); return; }
+            PushUndo();
+            _segs[i].Keep = !_segs[i].Keep;
+            Merge();
+            UpdateAll();
+        }
+
+        /// <summary>시작(I) / 끝(O): 여기서 자르고 앞(뒤)을 모두 뺀다</summary>
+        void InOut(bool start)
+        {
+            PushUndo();
+            int i = _segs.FindIndex(x => _pos > x.A + 0.05 && _pos < x.B - 0.05);
+            if (i >= 0) { var s = _segs[i]; _segs.Insert(i + 1, new Seg { A = _pos, B = s.B, Keep = s.Keep }); s.B = _pos; }
+            foreach (var s in _segs) if (start ? s.B <= _pos + 0.001 : s.A >= _pos - 0.001) s.Keep = false;
+            if (!_segs.Any(x => x.Keep)) { Undo(); _status.Text = I18n.T("남길 구간이 하나는 있어야 합니다."); return; }
+            Merge();
+            UpdateAll();
+        }
+
+        /// <summary>붙어 있는 같은 상태 구간 합치기</summary>
+        void Merge()
+        {
+            for (int i = _segs.Count - 2; i >= 0; i--)
+                if (_segs[i].Keep == _segs[i + 1].Keep && !_segs[i].Keep) { _segs[i].B = _segs[i + 1].B; _segs.RemoveAt(i + 1); if (_sel > i) _sel--; }
+            if (_sel >= _segs.Count) _sel = _segs.Count - 1;
+        }
+
+        public void SelectAt(double t, bool toggle)
+        {
+            _sel = _segs.FindIndex(x => t >= x.A && t < x.B);
+            if (toggle) ToggleSel();
+            _tl.Invalidate();
+        }
+
+        List<KeyValuePair<double, double>> Kept() => _segs.Where(x => x.Keep).Select(x => new KeyValuePair<double, double>(x.A, x.B)).ToList();
+
+        // ═════════════ 보내기 ═════════════
+        void SelectTarget(ShareTarget tg)
+        {
+            _target = tg;
+            foreach (TButton b in _targets.Controls) { b.Kind = b.Tag == tg ? BtnKind.Primary : BtnKind.Normal; b.Invalidate(); }
+            if (tg.Vertical && _crop.IsEmpty) _ratio.SelectedIndex = 2;
+            UpdateInfo();
+        }
+
+        void UpdateAll() { UpdateTime(); UpdateInfo(); _tl.Invalidate(); }
+
+        static string Fmt(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"m\:ss\.f");
+
+        void UpdateTime() => _time.Text = $"{Fmt(_pos)} / {Fmt(_dur)}";
+
+        void UpdateInfo()
+        {
+            if (_target == null) return;
+            var spec = QuickShare.SpecFor(_target, Kept(), _crop, _src);
+            var o = QuickShare.OutSize(spec, _src);
+            int n = spec.Segments.Count;
+            string res = o.Width > 0 ? $"{o.Width}×{o.Height}" : "";
+            string txt = I18n.T(_target.Hint) + "\n"
+                + I18n.T($"결과: {Fmt(spec.Duration)} ({n}구간) · {res} · 예상 약 {QuickShare.EstimateMB(spec, _src, _srcFps):0.#}MB")
+                + (_crop.IsEmpty ? (_target.Vertical && !spec.Crop.IsEmpty ? " · " + I18n.T("가운데를 세로로 자름") : "") : " · " + I18n.T($"화면 자르기 {_crop.Width}×{_crop.Height}"));
+            if (_target.MaxSeconds > 0 && spec.Duration > _target.MaxSeconds) txt += "\n" + I18n.T($"⚠ {_target.Name} 길이 한도 {_target.MaxSeconds}초를 넘습니다. 구간을 줄이세요.");
+            _info.Text = txt;
+            _info.ForeColor = _target.MaxSeconds > 0 && spec.Duration > _target.MaxSeconds ? T.Cur.Danger : T.Cur.SubText;
+        }
+
+        async Task Make()
+        {
+            if (_cts != null) { _cts.Cancel(); return; }   // 만드는 중에 다시 누르면 취소
+            var tg = _target;
+            var spec = QuickShare.SpecFor(tg, Kept(), _crop, _src);
+            if (tg.MaxSeconds > 0 && spec.Duration > tg.MaxSeconds)
+            {
+                if (I18n.Box(this, I18n.T($"{tg.Name} 길이 한도({tg.MaxSeconds}초)를 넘습니다. 그래도 만들까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            }
+            Pause();
+            _cts = new CancellationTokenSource();
+            _make.Text = "취소"; _make.Kind = BtnKind.Danger; _make.Fit(); _make.Invalidate();
+            _prog.Visible = true; _prog.Value = 0;
+            _after.Controls.Clear();
+            _status.ForeColor = T.Cur.SubText;
+            _status.Text = I18n.T("만드는 중…");
+            try
+            {
+                var prog = new Progress<double>(v => { _prog.Value = v; _status.Text = I18n.T($"만드는 중… {v * 100:0}%"); });
+                _result = await QuickShare.Export(_s, _path, spec, prog, _cts.Token);
+                double mb = new FileInfo(_result).Length / 1048576.0;
+                _status.ForeColor = T.Cur.Good;
+                string msg = I18n.T($"✓ 만들었습니다: {Path.GetFileName(_result)} ({mb:0.0}MB)");
+                if (tg.Paste)
+                {
+                    Share.CopyFileToClipboard(_result);
+                    msg += "\n" + I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요.");
+                }
+                else if (tg.Url != null) msg += "\n" + I18n.T("업로드 페이지를 열고, 탐색기에 골라 둔 파일을 끌어다 놓으세요.");
+                _status.Text = msg;
+                ShowAfter(tg);
+            }
+            catch (OperationCanceledException) { _status.ForeColor = T.Cur.SubText; _status.Text = I18n.T("취소했습니다."); }
+            catch (Exception ex) { _status.ForeColor = T.Cur.Danger; _status.Text = I18n.T("실패: ") + ex.Message; }
+            finally
+            {
+                _cts = null;
+                _prog.Visible = false;
+                _make.Text = "만들기"; _make.Kind = BtnKind.Primary; _make.Fit(); _make.Invalidate();
+            }
+        }
+
+        void ShowAfter(ShareTarget tg)
+        {
+            _after.Controls.Clear();
+            string r = _result;
+            if (tg.Url != null)
+            {
+                string label = tg.Discord ? "디스코드 열기" : I18n.T($"{tg.Name} 업로드 페이지 열기");
+                _after.Controls.Add(Btn(label, "", BtnKind.Primary, () => { QuickShare.OpenUrl(tg.Url); QuickShare.RevealInExplorer(r); }));
+            }
+            if (tg.Discord && !string.IsNullOrWhiteSpace(_s.DiscordWebhook))
+                _after.Controls.Add(Btn("웹훅으로 바로 보내기", "", BtnKind.Normal, async () =>
+                {
+                    try { _prog.Visible = true; _status.Text = await Share.ToDiscord(_s, r, new Progress<double>(v => _prog.Value = v)); }
+                    catch (Exception ex) { _status.ForeColor = T.Cur.Danger; _status.Text = I18n.T("실패: ") + ex.Message; }
+                    finally { _prog.Visible = false; }
+                }));
+            _after.Controls.Add(Btn("클립보드에 복사", "", BtnKind.Normal, () => { Share.CopyFileToClipboard(r); _status.Text = I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요."); }));
+            _after.Controls.Add(Btn("폴더에서 보기", "", BtnKind.Normal, () => QuickShare.RevealInExplorer(r)));
+            _after.Controls.Add(Btn("만든 영상 재생", "", BtnKind.Ghost, () => QuickShare.OpenUrl(r)));
+        }
+
+        // ═════════════ 개발용 시험 (DevShots "editor") ═════════════
+        internal async Task DevScript(Func<string, Task> shot, string targetId)
+        {
+            Log.Write($"편집 시험: 미리 보기 {(_wmpFailed ? "멈춘 프레임" : "Media Player")} · 길이 {_dur:0.0}초 · 원본 {_src.Width}×{_src.Height}");
+            // 재생 → 0.8초 뒤 위치가 움직였나
+            double p0 = _pos;
+            TogglePlay(); await Task.Delay(1500);
+            Log.Write($"편집 시험: 재생 상태 {PlayState()} · 위치 {p0:0.00} → {PlayerPos():0.00}");
+            Pause();
+            // 1/3 지점에서 자르고, 2/3 지점에서 자르고, 가운데 구간 빼기
+            Seek(_dur / 3); Split(); Seek(_dur * 2 / 3); Split();
+            _sel = 1; ToggleSel();
+            Log.Write("편집 시험: 구간 " + string.Join(" ", _segs.Select(x => $"[{x.A:0.0}-{x.B:0.0}{(x.Keep ? "" : " 뺌")}]")));
+            await shot("2cut");
+            // 화면 자르기 9:16
+            _ratio.SelectedIndex = 2;
+            ToggleCrop(); await Task.Delay(2500);
+            await shot("3crop");
+            ToggleCrop();
+            var tg = QuickShare.Targets(_s).FirstOrDefault(x => x.Id == targetId) ?? QuickShare.Targets(_s)[1];
+            SelectTarget(tg);
+            await shot("4target");
+            await Make();
+            Log.Write($"편집 시험: 결과 {_result ?? "(없음)"} · {_status.Text.Replace("\n", " / ")}");
+            await shot("5done");
+        }
+
+        // ═════════════ 단축키 ═════════════
+        protected override bool ProcessCmdKey(ref Message msg, Keys k)
+        {
+            if (ActiveControl is TextBoxBase) return base.ProcessCmdKey(ref msg, k);
+            double step = (k & Keys.Shift) != 0 ? 5 : 1;
+            switch (k & ~Keys.Shift)
+            {
+                case Keys.Space: TogglePlay(); return true;
+                case Keys.S: Split(); return true;
+                case Keys.Delete: ToggleSel(); return true;
+                case Keys.Left: Seek(_pos - step); return true;
+                case Keys.Right: Seek(_pos + step); return true;
+                case Keys.I: InOut(true); return true;
+                case Keys.O: InOut(false); return true;
+                case Keys.Control | Keys.Z: Undo(); return true;
+            }
+            return base.ProcessCmdKey(ref msg, k);
+        }
+
+        // ═════════════ 타임라인 ═════════════
+        sealed class TimelineBar : Control
+        {
+            readonly ClipEditor _e;
+            Image[] _thumbs = new Image[0];
+            bool _drag;
+
+            public TimelineBar(ClipEditor e)
+            {
+                _e = e;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                Width = T.Dpi(1140);
+                Cursor = Cursors.Hand;
+            }
+
+            float Pad => T.Dpi(8);
+            float X(double s) => Pad + (float)(s / _e._dur) * (Width - 2 * Pad);
+            double S(int x) => Math.Max(0, Math.Min(_e._dur, (x - Pad) / (Width - 2 * Pad) * _e._dur));
+
+            public async void LoadThumbs()
+            {
+                int n = Math.Max(6, Math.Min(16, Width / T.Dpi(110)));
+                var list = new Image[n];
+                for (int i = 0; i < n; i++)
+                {
+                    double at = Math.Round(_e._dur * (i + 0.5) / n, 1);
+                    var f = await Task.Run(() => ClipLibrary.FrameAt(_e._s, _e._path, at, 200));
+                    if (IsDisposed) return;
+                    if (f != null) try { using (var fs = File.OpenRead(f)) list[i] = Image.FromStream(fs); } catch { }
+                    _thumbs = list.ToArray();
+                    Invalidate();
+                }
+            }
+
+            public void DisposeThumbs() { foreach (var t in _thumbs) t?.Dispose(); }
+
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left) return;
+                _drag = true;
+                double s = S(e.X);
+                _e.SelectAt(s, e.Clicks >= 2);
+                _e.Seek(s);
+            }
+            protected override void OnMouseMove(MouseEventArgs e) { if (_drag && e.Button == MouseButtons.Left) _e.Seek(S(e.X)); }
+            protected override void OnMouseUp(MouseEventArgs e) { _drag = false; }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var t = T.Cur; var g = e.Graphics; Theme.HQ(g);
+                using (var b = new SolidBrush(T.BackOf(Parent))) g.FillRectangle(b, ClientRectangle);
+                var track = new RectangleF(Pad, T.Dpi(6), Width - 2 * Pad, Height - T.Dpi(26));
+                // 썸네일 띠
+                using (var bg = new SolidBrush(Color.FromArgb(24, 24, 28))) g.FillRectangle(bg, track);
+                if (_thumbs.Length > 0)
+                {
+                    float w = track.Width / _thumbs.Length;
+                    for (int i = 0; i < _thumbs.Length; i++)
+                    {
+                        var img = _thumbs[i]; if (img == null) continue;
+                        var dst = new RectangleF(track.X + i * w, track.Y, w, track.Height);
+                        float sw = img.Width, sh = img.Width * dst.Height / dst.Width;
+                        if (sh > img.Height) { sh = img.Height; sw = img.Height * dst.Width / dst.Height; }
+                        g.DrawImage(img, dst, new RectangleF((img.Width - sw) / 2, (img.Height - sh) / 2, sw, sh), GraphicsUnit.Pixel);
+                    }
+                }
+                // 구간: 빠진 곳은 어둡게 + 빗금, 고른 곳은 테두리
+                for (int i = 0; i < _e._segs.Count; i++)
+                {
+                    var s = _e._segs[i];
+                    var r = new RectangleF(X(s.A), track.Y, X(s.B) - X(s.A), track.Height);
+                    if (!s.Keep)
+                    {
+                        using (var b = new SolidBrush(Color.FromArgb(190, 10, 10, 12))) g.FillRectangle(b, r);
+                        using (var h = new HatchBrush(HatchStyle.WideDownwardDiagonal, Color.FromArgb(90, t.Danger), Color.Transparent)) g.FillRectangle(h, r);
+                    }
+                    if (i == _e._sel) using (var p = new Pen(t.Accent, T.Dpi(3))) g.DrawRectangle(p, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
+                    if (i > 0) using (var p = new Pen(Color.White, T.Dpi(2))) g.DrawLine(p, r.X, track.Y - T.Dpi(3), r.X, track.Bottom + T.Dpi(3));
+                }
+                // 시간 눈금
+                int ticks = Math.Max(4, Math.Min(12, (int)(track.Width / T.Dpi(100))));
+                using (var f = new Font(t.Font.FontFamily, T.Pt(7.5f)))
+                using (var br = new SolidBrush(t.SubText))
+                    for (int i = 0; i <= ticks; i++)
+                    {
+                        double s = _e._dur * i / ticks;
+                        float x = X(s);
+                        string lab = TimeSpan.FromSeconds(s).ToString(@"m\:ss");
+                        var sz = g.MeasureString(lab, f);
+                        g.DrawString(lab, f, br, Math.Max(0, Math.Min(Width - sz.Width, x - sz.Width / 2)), track.Bottom + T.Dpi(3));
+                    }
+                // 재생 위치
+                float px = X(_e._pos);
+                using (var p = new Pen(t.Rec, T.Dpi(2))) g.DrawLine(p, px, 0, px, track.Bottom + T.Dpi(2));
+                using (var b = new SolidBrush(t.Rec)) g.FillPolygon(b, new[] { new PointF(px - T.Dpi(6), 0), new PointF(px + T.Dpi(6), 0), new PointF(px, T.Dpi(8)) });
+            }
+        }
+
+        // ═════════════ 자르기 사각형 ═════════════
+        sealed class CropView : Control
+        {
+            public Image Image;
+            public Size Source;
+            public Rectangle Crop;          // 원본 픽셀
+            public double Ratio;            // 0 = 자유
+            public event Action Changed, BeforeChange;
+            int _mode;                      // 0 없음 · 1 옮기기 · 2 새로 그리기 · 3+ 모서리/변
+            Point _down; Rectangle _start; int _edge;
+
+            public CropView()
+            {
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                BackColor = Color.Black;
+                Cursor = Cursors.Cross;
+            }
+
+            RectangleF ImgRect()
+            {
+                if (Source.Width <= 0) return ClientRectangle;
+                float sc = Math.Min(Width / (float)Source.Width, Height / (float)Source.Height);
+                float w = Source.Width * sc, h = Source.Height * sc;
+                return new RectangleF((Width - w) / 2, (Height - h) / 2, w, h);
+            }
+            float Sc => ImgRect().Width / Math.Max(1, Source.Width);
+            RectangleF ToView(Rectangle r) { var ir = ImgRect(); return new RectangleF(ir.X + r.X * Sc, ir.Y + r.Y * Sc, r.Width * Sc, r.Height * Sc); }
+            Point ToSrc(Point p) { var ir = ImgRect(); return new Point((int)Math.Round((p.X - ir.X) / Sc), (int)Math.Round((p.Y - ir.Y) / Sc)); }
+
+            /// <summary>지금 비율로: 사각형이 없으면 가운데 가장 크게, 있으면 가운데를 기준으로 비율만 맞춤</summary>
+            public void FitRatio()
+            {
+                if (Ratio <= 0 || Source.Width <= 0) return;
+                BeforeChange?.Invoke();
+                var c = Crop.IsEmpty ? new Rectangle(Point.Empty, Source) : Crop;
+                int w = c.Width, h = (int)(w / Ratio);
+                if (h > c.Height) { h = c.Height; w = (int)(h * Ratio); }
+                if (Crop.IsEmpty) { w = Source.Width; h = (int)(w / Ratio); if (h > Source.Height) { h = Source.Height; w = (int)(h * Ratio); } }
+                int cx = c.X + c.Width / 2, cy = c.Y + c.Height / 2;
+                Crop = Clamp(new Rectangle(cx - w / 2, cy - h / 2, w, h));
+                Invalidate(); Changed?.Invoke();
+            }
+
+            Rectangle Clamp(Rectangle r)
+            {
+                r.Width = Math.Max(64, Math.Min(Source.Width, r.Width)) & ~1;
+                r.Height = Math.Max(64, Math.Min(Source.Height, r.Height)) & ~1;
+                r.X = Math.Max(0, Math.Min(Source.Width - r.Width, r.X)) & ~1;
+                r.Y = Math.Max(0, Math.Min(Source.Height - r.Height, r.Y)) & ~1;
+                return r;
+            }
+
+            int EdgeAt(Point p)
+            {
+                if (Crop.IsEmpty) return 0;
+                var v = ToView(Crop); float k = T.Dpi(10);
+                bool l = Math.Abs(p.X - v.Left) < k, r = Math.Abs(p.X - v.Right) < k, t = Math.Abs(p.Y - v.Top) < k, b = Math.Abs(p.Y - v.Bottom) < k;
+                bool inX = p.X > v.Left - k && p.X < v.Right + k, inY = p.Y > v.Top - k && p.Y < v.Bottom + k;
+                if (!(inX && inY)) return 0;
+                int e = (l ? 1 : 0) | (r ? 2 : 0) | (t ? 4 : 0) | (b ? 8 : 0);
+                if (e != 0) return e;
+                return v.Contains(p) ? 16 : 0;
+            }
+
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                if (e.Button != MouseButtons.Left || Source.Width <= 0) return;
+                BeforeChange?.Invoke();
+                _down = e.Location; _start = Crop; _edge = EdgeAt(e.Location);
+                _mode = _edge == 16 ? 1 : _edge != 0 ? 3 : 2;
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                if (_mode == 0)
+                {
+                    int ed = EdgeAt(e.Location);
+                    Cursor = ed == 16 ? Cursors.SizeAll : (ed & 3) != 0 && (ed & 12) != 0 ? (((ed & 1) != 0) == ((ed & 4) != 0) ? Cursors.SizeNWSE : Cursors.SizeNESW)
+                           : (ed & 3) != 0 ? Cursors.SizeWE : (ed & 12) != 0 ? Cursors.SizeNS : Cursors.Cross;
+                    return;
+                }
+                var a = ToSrc(_down); var b = ToSrc(e.Location);
+                int dx = b.X - a.X, dy = b.Y - a.Y;
+                Rectangle r;
+                if (_mode == 1) r = new Rectangle(_start.X + dx, _start.Y + dy, _start.Width, _start.Height);
+                else if (_mode == 2)
+                {
+                    int x0 = Math.Min(a.X, b.X), y0 = Math.Min(a.Y, b.Y), w = Math.Abs(dx), h = Math.Abs(dy);
+                    if (Ratio > 0) { if (w / Ratio > h) h = (int)(w / Ratio); else w = (int)(h * Ratio); if (b.X < a.X) x0 = a.X - w; if (b.Y < a.Y) y0 = a.Y - h; }
+                    r = new Rectangle(x0, y0, w, h);
+                }
+                else
+                {
+                    int l = _start.Left, t = _start.Top, rr = _start.Right, bb = _start.Bottom;
+                    if ((_edge & 1) != 0) l += dx; if ((_edge & 2) != 0) rr += dx;
+                    if ((_edge & 4) != 0) t += dy; if ((_edge & 8) != 0) bb += dy;
+                    r = Rectangle.FromLTRB(Math.Min(l, rr - 64), Math.Min(t, bb - 64), Math.Max(rr, l + 64), Math.Max(bb, t + 64));
+                    if (Ratio > 0)
+                    {
+                        // 비율 고정: 가로 변을 끌면 높이를, 세로 변만 끌면 너비를 따라 맞춤
+                        if ((_edge & 3) != 0) r.Height = (int)(r.Width / Ratio); else r.Width = (int)(r.Height * Ratio);
+                        if ((_edge & 4) != 0) r.Y = _start.Bottom - r.Height;
+                        if ((_edge & 1) != 0) r.X = _start.Right - r.Width;
+                    }
+                }
+                if (r.Width < 64 || r.Height < 64) { if (_mode == 2) return; }
+                if (Ratio > 0 && (r.Width > Source.Width || r.Height > Source.Height))
+                {
+                    double k = Math.Min(Source.Width / (double)r.Width, Source.Height / (double)r.Height);
+                    r.Width = (int)(r.Width * k); r.Height = (int)(r.Height * k);
+                }
+                Crop = Clamp(r);
+                Invalidate(); Changed?.Invoke();
+            }
+
+            protected override void OnMouseUp(MouseEventArgs e) { _mode = 0; }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics; Theme.HQ(g);
+                g.Clear(Color.Black);
+                var ir = ImgRect();
+                if (Image != null) g.DrawImage(Image, ir);
+                else using (var br = new SolidBrush(Color.Gray)) g.DrawString(I18n.T("프레임 불러오는 중…"), T.Cur.Font, br, ir.X + 12, ir.Y + 12);
+                if (Crop.IsEmpty) return;
+                var v = ToView(Crop);
+                using (var dim = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
+                using (var rg = new Region(ir))
+                {
+                    rg.Exclude(v);
+                    g.FillRegion(dim, rg);
+                }
+                using (var p = new Pen(Color.White, T.Dpi(2))) g.DrawRectangle(p, v.X, v.Y, v.Width, v.Height);
+                using (var p = new Pen(Color.FromArgb(90, 255, 255, 255), 1))
+                    for (int i = 1; i < 3; i++)
+                    {
+                        g.DrawLine(p, v.X + v.Width * i / 3, v.Y, v.X + v.Width * i / 3, v.Bottom);
+                        g.DrawLine(p, v.X, v.Y + v.Height * i / 3, v.Right, v.Y + v.Height * i / 3);
+                    }
+                float k = T.Dpi(8);
+                using (var b = new SolidBrush(Color.White))
+                    foreach (var c in new[] { new PointF(v.Left, v.Top), new PointF(v.Right, v.Top), new PointF(v.Left, v.Bottom), new PointF(v.Right, v.Bottom) })
+                        g.FillRectangle(b, c.X - k / 2, c.Y - k / 2, k, k);
+                string lab = $"{Crop.Width}×{Crop.Height}";
+                using (var f = new Font(T.Cur.Font.FontFamily, T.Pt(9f), FontStyle.Bold))
+                {
+                    var sz = g.MeasureString(lab, f);
+                    using (var bg = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(bg, v.X + 4, v.Y + 4, sz.Width + 8, sz.Height + 2);
+                    g.DrawString(lab, f, Brushes.White, v.X + 8, v.Y + 5);
+                }
+            }
+        }
+    }
+}

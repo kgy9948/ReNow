@@ -96,6 +96,21 @@ namespace ReplayLite.UI
                             f = app.CurrentForm; if (f == null) break;
                             continue;
                         }
+                        if (p == "editor")
+                        {
+                            // 빠른 공유 · 편집: RENOW_EDITOR_CLIP 클립으로 창을 숨긴 채 열고, 자르기 · 빼기 · 세로 자르기 · 만들기를 차례로 해 보며 캡처
+                            string clip = Environment.GetEnvironmentVariable("RENOW_EDITOR_CLIP");
+                            if (string.IsNullOrEmpty(clip) || !File.Exists(clip)) { Log.Write("편집 시험: RENOW_EDITOR_CLIP 없음"); continue; }
+                            var ed = new ClipEditor(app.Settings, clip) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false };
+                            if (Hidden) { ed.Location = new Point(-32000 + 100, -32000 + 100); }
+                            ed.Show();
+                            await Task.Delay(3000);
+                            Capture(ed, Path.Combine(dir, $"{i}_editor_1open.png"));
+                            await ed.DevScript(async name => { await Task.Delay(1200); Capture(ed, Path.Combine(dir, $"{i}_editor_{name}.png")); },
+                                               Environment.GetEnvironmentVariable("RENOW_EDITOR_TARGET") ?? "discord");
+                            ed.Close();
+                            continue;
+                        }
                         if (p == "themesync")
                         {
                             Log.Write("테마 맞추기 시험: 시작 테마=" + original);

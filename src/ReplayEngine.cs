@@ -207,6 +207,10 @@ namespace ReplayLite
                 string runName = "ReNow_" + Process.GetCurrentProcess().Id + "_" + Environment.TickCount;
                 var audio = BuildAudio(runName);
                 foreach (var a in audio) a.Spec.Gain = RecMixer.GainFor(a.Spec, _s);
+                // 영상 시계: 오디오를 영상 0초에 맞춘다 (소리 밀림 방지)
+                var vclock = audio.Count > 0 && !VideoClock.Disabled ? new VideoClock(runName + "_vclk") : null;
+                foreach (var a in audio) a.Clock = vclock;
+                _clockFilter = vclock?.Filter ?? "";
 
                 Encoders.OutputSize(_s, srcW, srcH, out int outW, out int outH);
                 ActiveBitrateKbps = Encoders.EffectiveBitrate(_s, outW, outH, _encoder.Codec);
@@ -226,6 +230,7 @@ namespace ReplayLite
                 Timer watcher = null;
                 try
                 {
+                    vclock?.Start();
                     foreach (var a in audio) a.Start();
                     RecMixer.Attach(audio);
                     var psi = new ProcessStartInfo(ffmpeg, args)
@@ -291,6 +296,7 @@ namespace ReplayLite
                     Buffer.EndSession();
                     RecMixer.Detach(audio);
                     foreach (var a in audio) a.Dispose();
+                    vclock?.Dispose();
                     lock (_procLock) { try { _proc?.Dispose(); } catch { } _proc = null; }
                 }
 
@@ -299,6 +305,12 @@ namespace ReplayLite
                 string errText;
                 lock (stderr) errText = string.Join("\n", stderr);
                 if (errText.Length > 0) Log.Write("FFmpeg 종료 메시지:\n" + errText);
+                if (received == 0 && vclock != null && errText.IndexOf("Parsed_metadata", StringComparison.Ordinal) >= 0)
+                {
+                    Log.Write("영상 시계를 쓸 수 없어 끕니다 (이 FFmpeg 에서 metadata 필터 실패)");
+                    VideoClock.Disabled = true;
+                    continue;
+                }
 
                 if (received > 0 && sw.Elapsed.TotalSeconds > 5)
                 {
@@ -393,6 +405,7 @@ namespace ReplayLite
             return string.Join("\n", lines.Skip(Math.Max(0, lines.Length - n)));
         }
 
+        string _clockFilter = "";
         string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio)
         {
             var inv = CultureInfo.InvariantCulture;
@@ -415,7 +428,7 @@ namespace ReplayLite
                 g.Add("height=-2");
             }
             if (_probe.HasDupFrames) g.Add("dup_frames=1");
-            string gfx = "gfxcapture=" + string.Join(":", g);
+            string gfx = "gfxcapture=" + string.Join(":", g) + _clockFilter;
 
             var sb = new StringBuilder();
             sb.Append("-hide_banner -nostdin -nostats -loglevel warning ");

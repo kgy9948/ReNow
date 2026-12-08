@@ -199,7 +199,7 @@ namespace ReplayLite
         }
 
         /// <summary>H.264 재인코딩 인자 (하드웨어 우선). kbps 0 이면 품질 기준.</summary>
-        static string H264Args(AppSettings s, int kbps)
+        internal static string H264Args(AppSettings s, int kbps)
         {
             var avail = Encoders.Parse(s.ProbeResult).Available;
             var e = Encoders.Resolve("auto", avail, "h264");

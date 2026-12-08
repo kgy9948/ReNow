@@ -58,6 +58,7 @@ namespace ReplayLite.UI
                 _clipActions.Controls.Add(b);
             }
             A("재생", "", c => { OpenClip(c.Path); return Task.CompletedTask; }, BtnKind.Primary);
+            A("빠른 공유 · 편집", "\uE72D", c => { OpenEditor(c.Path); return Task.CompletedTask; }, BtnKind.Primary);
             A("다듬기 · GIF", "", c => { using (var d = new TrimDialog(_app.Settings, c.Path)) if (d.ShowDialog(this) == DialogResult.OK && d.ResultPath != null) Done("저장됨: " + Path.GetFileName(d.ResultPath)); return Task.CompletedTask; });
             A($"{_app.Settings.ShareTargetMB}MB로 압축", "", async c => Done("압축 완료: " + Path.GetFileName(await ClipLibrary.Compress(_app.Settings, c.Path, _app.Settings.ShareTargetMB, Prog("압축 중")))));
             A("세로 영상 (쇼츠)", "", async c => Done("변환 완료: " + Path.GetFileName(await ClipLibrary.Vertical(_app.Settings, c.Path, Prog("세로 영상으로 변환 중")))));

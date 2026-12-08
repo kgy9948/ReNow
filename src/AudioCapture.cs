@@ -11,6 +11,8 @@ namespace ReplayLite
     /// WASAPI 로 시스템 소리(루프백) 또는 마이크를 캡처해서
     /// 48kHz / 스테레오 / float32 로 맞춘 뒤 이름 있는 파이프(\\.\pipe\...)로 FFmpeg 에 넘긴다.
     /// - 아무 소리도 안 날 때(루프백은 데이터가 안 옴) 무음을 채워 넣어 영상과 싱크를 유지
+    /// - 패킷마다 캡처 시각(QPC)을 보고 영상 시간축(VideoClock)의 제자리에 놓는다: 늦게 시작한 영상 · 장치 시계 오차 · 끊김을
+    ///   무음 채우기 / 앞당겨 버리기로 맞춤 (이게 없으면 소리가 0.2~0.5초 이상 밀리거나, 오래 켜 두면 점점 어긋났다)
     /// - 기본 장치가 바뀌면(헤드셋 연결 등) 자동으로 새 장치로 전환
     /// 외부 라이브러리 없이 COM 인터롭만 사용.
     /// </summary>
@@ -34,6 +36,11 @@ namespace ReplayLite
         }
 
         public AudioSpec Spec => _spec;
+        /// <summary>영상 시간축 (null 이면 FFmpeg 가 연결한 순간이 0초)</summary>
+        public VideoClock Clock;
+        /// <summary>지금 캡처 중인 장치 이름 (화면 표시용)</summary>
+        public string DeviceName => _deviceName;
+        volatile string _deviceName = "";
 
         public string FfmpegInput => @"\\.\pipe\" + _name;
 
@@ -73,9 +80,8 @@ namespace ReplayLite
 
             WasapiClient client = null;
             var clock = Stopwatch.StartNew();
-            long written = 0;
+            _start = VideoClock.Now;
             long retryAt = 0, nextDeviceCheck = 2000;
-            byte[] silence = new byte[OutRate / 10 * OutChannels * 4]; // 100ms
 
             try
             {
@@ -84,7 +90,7 @@ namespace ReplayLite
                     long nowMs = clock.ElapsedMilliseconds;
                     if (client == null && nowMs >= retryAt)
                     {
-                        try { client = new WasapiClient(_spec); }
+                        try { client = new WasapiClient(_spec); _deviceName = client.Name; }
                         catch (Exception ex)
                         {
                             Log.Write(_spec.Label + " 장치 열기 실패: " + ex.Message);
@@ -95,7 +101,7 @@ namespace ReplayLite
                     int got = 0;
                     if (client != null)
                     {
-                        try { got = client.Read(WriteFloat); }
+                        try { got = client.Read(WritePacket); }
                         catch (IOException) { throw; }
                         catch (Exception ex)
                         {
@@ -108,21 +114,11 @@ namespace ReplayLite
                             if (client.SourceChanged()) { client.Dispose(); client = null; }
                         }
                     }
-                    written += got;
 
-                    // 소리가 없는 구간 → 무음으로 채워 시간축 유지
-                    long expected = (long)(clock.Elapsed.TotalSeconds * OutRate);
-                    long deficit = expected - written;
+                    // 소리가 없는 구간(루프백은 데이터가 안 옴 · 장치 없음) → 무음으로 채워 시간축 유지
+                    long deficit = Expected(VideoClock.Now) - _written;
                     if (got == 0 && deficit > OutRate * 30 / 1000)
-                    {
-                        long frames = deficit - OutRate / 100; // 10ms 여유
-                        while (frames > 0)
-                        {
-                            int n = (int)Math.Min(frames, silence.Length / (OutChannels * 4));
-                            _pipe.Write(silence, 0, n * OutChannels * 4);
-                            frames -= n; written += n;
-                        }
-                    }
+                        WriteSilence(deficit - OutRate / 100); // 10ms 여유
 
                     Thread.Sleep(10);
                 }
@@ -137,21 +133,65 @@ namespace ReplayLite
         public float Peak => Environment.TickCount - _peakAt < 400 ? _peak : 0f;
         float _peak; int _peakAt;
 
-        byte[] _outBytes = new byte[0];
-        void WriteFloat(float[] stereo, int frames)
+        // ── 시간축 맞추기 ──
+        double _start;          // FFmpeg 가 연결한 시각 (영상 시계가 아직 없을 때의 0초)
+        long _written;          // 지금까지 보낸 샘플(프레임) 수 = FFmpeg 쪽 오디오 시각 × 48000
+        long _padded, _dropped; double _lastSyncLog;
+        const int Tolerance = OutRate * 20 / 1000;   // 20ms 안쪽 어긋남은 그냥 둠 (떨림)
+
+        double Origin()
         {
-            int bytes = frames * OutChannels * 4;
+            double o = Clock?.Origin ?? double.NaN;
+            return double.IsNaN(o) ? _start : o;
+        }
+
+        long Expected(double t) => (long)((t - Origin()) * OutRate);
+
+        byte[] _silence = new byte[OutRate / 10 * OutChannels * 4]; // 100ms
+        void WriteSilence(long frames)
+        {
+            while (frames > 0)
+            {
+                int n = (int)Math.Min(frames, _silence.Length / (OutChannels * 4));
+                _pipe.Write(_silence, 0, n * OutChannels * 4);
+                frames -= n; _written += n;
+            }
+        }
+
+        /// <summary>패킷 하나: time = 첫 샘플의 캡처 시각(QPC 초)</summary>
+        void WritePacket(float[] stereo, int frames, double time)
+        {
             float g = _spec.Gain;
             if (Math.Abs(g - 1f) > 0.001f)
                 for (int i = 0; i < frames * OutChannels; i++) stereo[i] *= g;
             float p = 0f;
             for (int i = 0; i < frames * OutChannels; i++) { float a = Math.Abs(stereo[i]); if (a > p) p = a; }
-            int now = Environment.TickCount;
-            if (p >= _peak || now - _peakAt > 120) { _peak = p; _peakAt = now; }
-            if (_outBytes.Length < bytes) _outBytes = new byte[bytes];
-            Buffer.BlockCopy(stereo, 0, _outBytes, 0, bytes);
-            _pipe.Write(_outBytes, 0, bytes);
+            int tick = Environment.TickCount;
+            if (p >= _peak || tick - _peakAt > 120) { _peak = p; _peakAt = tick; }
+
+            // 이 패킷이 놓일 자리 vs 지금까지 보낸 양
+            long diff = Expected(time) - _written;
+            int skip = 0;
+            if (diff > Tolerance) { WriteSilence(diff); _padded += diff; }                         // 늦음(끊김 · 장치 느림) → 무음
+            else if (diff < -Tolerance) { skip = (int)Math.Min(frames, -diff); _dropped += skip; } // 앞섬(영상이 늦게 시작 · 장치 빠름) → 버림
+            int send = frames - skip;
+            if (send > 0)
+            {
+                int bytes = send * OutChannels * 4;
+                if (_outBytes.Length < bytes) _outBytes = new byte[bytes];
+                Buffer.BlockCopy(stereo, skip * OutChannels * 4, _outBytes, 0, bytes);
+                _pipe.Write(_outBytes, 0, bytes);
+                _written += send;
+            }
+            if ((_padded | _dropped) != 0 && time - _lastSyncLog > 60)
+            {
+                _lastSyncLog = time;
+                Log.Write($"{_spec.Label} 싱크 맞춤: 무음 {_padded * 1000 / OutRate}ms · 버림 {_dropped * 1000 / OutRate}ms");
+                _padded = _dropped = 0;
+            }
         }
+
+        byte[] _outBytes = new byte[0];
     }
 
     /// <summary>공유 모드 WASAPI 캡처 클라이언트 (폴링 방식)</summary>
@@ -174,10 +214,14 @@ namespace ReplayLite
         readonly AudioSpec _spec;
         readonly int _pid;
         readonly bool _fallback;
+        bool _wantedMissing;     // 고른 장치가 없거나 꺼져 있어 기본 장치를 쓰는 중 → 다시 생기면 바꿈
+        public string Name = "";
 
-        public WasapiClient(AudioSpec spec)
+        readonly bool _quiet;
+        public WasapiClient(AudioSpec spec, bool quiet = false)
         {
             _spec = spec;
+            _quiet = quiet;
             bool loopback = spec.Kind != AudioKind.Microphone;
             _flow = loopback ? 0 : 1; // eRender / eCapture
             _en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
@@ -195,6 +239,7 @@ namespace ReplayLite
                 if (_pid <= 0) throw new InvalidOperationException("대상 앱이 실행 중이 아닙니다: " + spec.AppExe);
                 _ac = ProcessLoopback.Activate(_pid, spec.Kind == AudioKind.ProcessInclude);
                 _id = "pid:" + _pid;
+                Name = spec.AppExe ?? "";
                 _channels = 2; _rate = 48000; _bits = 32; _float = true;
                 IntPtr wf = ProcessLoopback.MakeFloatFormat(48000, 2);
                 try
@@ -208,14 +253,18 @@ namespace ReplayLite
             {
                 if (!string.IsNullOrEmpty(spec.DeviceId) && !_fallback)
                 {
-                    if (_en.GetDevice(spec.DeviceId, out _dev) < 0 || _dev == null)
+                    // 고른 장치가 빠져 있거나(헤드셋 끔 · USB 뺌) 사용 안 함이면 GetDevice 는 성공해도 열리지 않는다 → 기본 장치로
+                    if (_en.GetDevice(spec.DeviceId, out _dev) < 0 || _dev == null || !IsActive(_dev))
                     {
-                        Log.Write(spec.Label + ": 지정한 장치를 찾을 수 없어 기본 장치를 사용합니다");
+                        if (_dev != null) { try { Marshal.ReleaseComObject(_dev); } catch { } _dev = null; }
+                        if (!quiet) Log.Write(spec.Label + ": 고른 장치가 연결돼 있지 않아 기본 장치를 사용합니다 (다시 연결되면 바꿈)");
+                        _wantedMissing = true;
                         Check(_en.GetDefaultAudioEndpoint(_flow, 0, out _dev));
                     }
                 }
                 else Check(_en.GetDefaultAudioEndpoint(_flow, 0, out _dev));
                 Check(_dev.GetId(out _id));
+                Name = AudioDevices.FriendlyName(_dev) ?? "";
                 Guid iid = typeof(IAudioClient).GUID;
                 Check(_dev.Activate(ref iid, 23, IntPtr.Zero, out object o));
                 _ac = (IAudioClient)o;
@@ -239,10 +288,15 @@ namespace ReplayLite
             Check(_ac.GetService(ref cid, out object c));
             _cc = (IAudioCaptureClient)c;
             Check(_ac.Start());
-            Log.Write($"오디오 연결 ({spec.Label}): {_rate}Hz {_channels}ch {_bits}bit {(_float ? "float" : "pcm")} [{_id}]");
+            if (!quiet) Log.Write($"오디오 연결 ({spec.Label}): {Name} · {_rate}Hz {_channels}ch {_bits}bit {(_float ? "float" : "pcm")} [{_id}]");
         }
 
         static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
+
+        static bool IsActive(IMMDevice d)
+        {
+            try { return d.GetState(out int st) >= 0 && st == 1; } catch { return false; }   // DEVICE_STATE_ACTIVE
+        }
 
         /// <summary>기본 장치가 바뀌었거나(헤드셋 연결 등) 대상 앱이 종료/재시작되면 true → 다시 연결</summary>
         public bool SourceChanged()
@@ -253,9 +307,19 @@ namespace ReplayLite
                 try { using (var p = Process.GetProcessById(_pid)) return p.HasExited || _spec.ResolvePid() != _pid; }
                 catch { return true; }
             }
-            if (!string.IsNullOrEmpty(_spec.DeviceId)) return false;
+            if (!string.IsNullOrEmpty(_spec.DeviceId) && !_wantedMissing) return false;
             try
             {
+                if (_wantedMissing)
+                {
+                    // 고른 장치가 다시 연결됐나?
+                    if (_en.GetDevice(_spec.DeviceId, out IMMDevice w) >= 0 && w != null)
+                    {
+                        bool back = IsActive(w);
+                        Marshal.ReleaseComObject(w);
+                        if (back) { if (!_quiet) Log.Write(_spec.Label + ": 고른 장치가 다시 연결됨 → 바꿈"); return true; }
+                    }
+                }
                 if (_en.GetDefaultAudioEndpoint(_flow, 0, out IMMDevice d) < 0 || d == null) return true;
                 d.GetId(out string id);
                 Marshal.ReleaseComObject(d);
@@ -264,14 +328,18 @@ namespace ReplayLite
             catch { return true; }
         }
 
-        /// <summary>쌓인 패킷을 모두 읽어 48k 스테레오로 변환 후 sink 로 넘김. 반환: 출력 프레임 수</summary>
-        public int Read(Action<float[], int> sink)
+        /// <summary>쌓인 패킷을 모두 읽어 48k 스테레오로 변환 후 sink(샘플, 프레임 수, 첫 샘플의 캡처 시각 QPC 초) 로 넘김. 반환: 출력 프레임 수</summary>
+        public int Read(Action<float[], int, double> sink)
         {
             int total = 0;
             Check(_cc.GetNextPacketSize(out uint packet));
             while (packet > 0)
             {
-                Check(_cc.GetBuffer(out IntPtr data, out uint frames, out uint flags, out _, out _));
+                Check(_cc.GetBuffer(out IntPtr data, out uint frames, out uint flags, out _, out ulong qpc));
+                double now = VideoClock.Now;
+                double time = qpc / 1e7;   // 100ns 단위 QPC 시각
+                if (qpc == 0 || Math.Abs(time - now) > 2) time = now - frames / (double)_rate;   // 시각을 안 주는 장치
+                _pktTime = time;
                 int n = (int)frames;
                 EnsureStereo(n);
                 if ((flags & 0x2) != 0 || data == IntPtr.Zero) Array.Clear(_stereo, 0, n * 2);  // AUDCLNT_BUFFERFLAGS_SILENT
@@ -323,12 +391,13 @@ namespace ReplayLite
             }
         }
 
-        int Resample(int frames, Action<float[], int> sink)
+        double _pktTime;
+        int Resample(int frames, Action<float[], int, double> sink)
         {
             if (frames == 0) return 0;
             if (_rate == AudioPipeSource.OutRate)
             {
-                sink(_stereo, frames);
+                sink(_stereo, frames, _pktTime);
                 return frames;
             }
             double step = (double)_rate / AudioPipeSource.OutRate;
@@ -352,7 +421,7 @@ namespace ReplayLite
             _pos = p - frames;
             _prevL = _stereo[(frames - 1) * 2];
             _prevR = _stereo[(frames - 1) * 2 + 1];
-            if (o > 0) sink(_resampled, o);
+            if (o > 0) sink(_resampled, o, _pktTime);
             return o;
         }
 

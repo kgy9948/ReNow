@@ -96,6 +96,8 @@ namespace ReplayLite
         [DataMember] public int BFrames;              // -1 = 인코더 기본값
         [DataMember] public string Profile;           // auto / baseline / main / high / main10
         [DataMember] public string ExtraEncoderArgs;  // 전문가: 추가 FFmpeg 인자
+        /// <summary>사용자 녹화 프리셋 (QualityPresets 형식, 줄마다 하나)</summary>
+        [DataMember] public string UserPresets;
         [DataMember] public bool FullRange;
 
         // ── 2.0: 클립 ───────────────────────────
@@ -256,6 +258,7 @@ namespace ReplayLite
             BFrames = -1;
             Profile = "auto";
             ExtraEncoderArgs = "";
+            UserPresets = "";
             FullRange = false;
 
             ShortSeconds = 15;

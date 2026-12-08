@@ -1469,7 +1469,7 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 메뉴 설정	Menu settings
 메뉴 위치	Menu position
 메뉴 표시 방식	Menu style
-메뉴가 항상 {0}에 붙어 있습니다. (휴대폰처럼 좁은 세로 화면에서 왼쪽/오른쪽은 아래 막대로 바뀝니다.)	The menu is always attached at the {0}. (On narrow portrait screens like phones, left/right becomes a bottom bar.)
+메뉴가 항상 {0}에 붙어 있습니다.	The menu is always attached at the {0}.
 메뉴를 숨깁니다. {0} 가장자리의 작은 손잡이를 누르거나 안쪽으로 밀면 열립니다. 손잡이 자리는 안드로이드 '뒤로' 제스처에서 빠지므로 겹치지 않습니다. 손잡이도 꾹 눌러 끌면 옮길 수 있습니다.	Hides the menu. Tap or swipe in the small handle at the {0} edge to open it. The handle area is excluded from Android's 'Back' gesture, so they don't clash. Press and drag the handle to move it too.
 메모	Note
 메모리	Memory
@@ -2631,3 +2631,84 @@ PC 의 문서 › DeckNow › 사운드 폴더의 소리를 PC 에서 재생	Pla
 아래에서 고른 장치에서도 함께 들립니다.	The devices picked below play it too.
 지금 쓰는 출력 장치로도 듣기	Also play on the output device I'm using
 PC 의 Windows 기본 재생 장치 · 바꾸면 따라감	The PC's Windows default playback device · follows changes
+# ReNow 1.0.x: 녹화 프리셋 · 빠른 공유 편집 · 실시간 마이크
+듣는 장치: {0}	Listening device: {0}
+듣는 장치: {0} · 녹음 안 함 (미리 보기)	Listening device: {0} · not recording (preview)
+마이크를 열 수 없습니다: {0}	Can't open the microphone: {0}
+마이크를 찾는 중…	Looking for the microphone…
+DeckNow 마이크입니다 (사운드보드 · 음성 변조가 섞인 소리, DeckNow 가 꺼져 있으면 조용함). 실제 마이크만 녹음하려면 오디오 › 마이크 › 장치를 바꾸세요.	This is the DeckNow mic (sound board and voice changer mixed in; silent when DeckNow is off). To record only your real mic, change Audio › Microphone › Device.
+실시간	Live
+녹화 프리셋	Recording presets
+고르면 해상도 · 프레임 · 비트레이트를 한 번에 맞춥니다. 아래에서 값을 바꾸면 '직접 설정'이 됩니다.	Picks resolution, frame rate and bitrate in one go. Changing a value below makes it 'Custom'.
+지금 설정을 내 프리셋으로 저장	Save current settings as my preset
+내 프리셋 저장	Save my preset
+프리셋 이름 (같은 이름이면 덮어씁니다)	Preset name (the same name overwrites it)
+기본 프리셋과 같은 이름은 쓸 수 없습니다.	A built-in preset already uses that name.
+내 프리셋	My presets
+직접 설정 (프리셋과 다름)	Custom (doesn't match a preset)
+'{0}' 프리셋을 지울까요?	Delete the '{0}' preset?
+원본 해상도 · 60fps · 권장 화질. 대부분의 게임에 알맞은 기본값	Native resolution · 60fps · recommended quality. A good default for most games
+빠른 녹화	Light recording
+게임 성능에 영향을 가장 적게. 1080p · 60fps · 작은 용량	Least impact on game performance. 1080p · 60fps · small files
+빠른 공유	Quick share
+디스코드(10MB) · 카톡 · 메신저로 바로 보내기 좋은 크기. 720p · 30fps (30초 ≈ 8MB)	A good size to send right away on Discord (10MB), KakaoTalk or messengers. 720p · 30fps (30 s ≈ 8MB)
+고화질	High quality
+편집 · 유튜브 업로드용. 원본 해상도 · 60fps · 높은 비트레이트	For editing and YouTube uploads. Native resolution · 60fps · high bitrate
+부드럽게	Smooth
+빠른 FPS · 레이싱 게임, 슬로 모션 편집. 1080p · 120fps	Fast FPS and racing games, slow-motion edits. 1080p · 120fps
+4K 모니터의 최고 화질 (용량 · 메모리 많이 씀). 2160p · 60fps	Top quality on a 4K monitor (uses lots of disk and memory). 2160p · 60fps
+빠른 공유 · 편집	Quick share · Edit
+파일로 저장	Save as file
+원본 해상도 · 높은 화질 mp4 (H.264). 클립과 같은 폴더에 저장합니다.	Native resolution, high-quality mp4 (H.264). Saved in the same folder as the clip.
+디스코드	Discord
+{0}MB 이하로 맞춤 (무료 업로드 한도, 연동 · 공유에서 바꿀 수 있음). 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)	Fits under {0}MB (free upload limit, change it in Integrations · Share). When done it's on the clipboard, so paste it into the chat (Ctrl+V)
+카카오톡	KakaoTalk
+1080p · 가벼운 용량. 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)	1080p · light file. When done it's on the clipboard, so paste it into the chat (Ctrl+V)
+유튜브	YouTube
+원본 해상도 · 높은 화질. 업로드 페이지를 열고 파일을 탐색기에서 골라 둡니다 (끌어다 놓기)	Native resolution · high quality. Opens the upload page and selects the file in Explorer (drag and drop it)
+유튜브 쇼츠	YouTube Shorts
+세로 9:16 · 1080×1920 · 3분 이하. 화면 자르기를 안 했으면 가운데를 세로로 자릅니다	Vertical 9:16 · 1080×1920 · up to 3 min. Without a screen crop, the center is cut out vertically
+인스타그램 릴스	Instagram Reels
+세로 9:16 · 1080×1920. 인스타그램(웹)에서 '만들기'로 올리세요. 화면 자르기를 안 했으면 가운데를 세로로 자릅니다	Vertical 9:16 · 1080×1920. Post it with 'Create' on Instagram (web). Without a screen crop, the center is cut out vertically
+틱톡	TikTok
+세로 9:16 · 1080×1920. 화면 자르기를 안 했으면 가운데를 세로로 자릅니다	Vertical 9:16 · 1080×1920. Without a screen crop, the center is cut out vertically
+X (트위터)	X (Twitter)
+1080p · 2분 20초 이하 (무료 계정 한도)	1080p · up to 2 min 20 s (free account limit)
+소리 없는 움짤 (폭 480 · 15fps · 20초 이하). 다 되면 클립보드에 넣어 둡니다	Silent animated GIF (480 wide · 15fps · up to 20 s). When done it's on the clipboard
+남길 구간이 없습니다	There's no part left to keep
+만들기 실패 (로그 확인)	Export failed (check the log)
+여기서 자르기 (S)	Split here (S)
+구간 빼기 · 넣기 (Del)	Remove · restore part (Del)
+여기부터 (I)	Start here (I)
+여기까지 (O)	End here (O)
+타임라인을 눌러 이동 · 구간을 눌러 고르기 · 두 번 누르면 빼기/넣기. 빠진 구간(어두운 칸)은 미리 보기에서도 건너뜁니다.	Click the timeline to move · click a part to select it · double-click to remove/restore. Removed parts (dark) are skipped in the preview too.
+단축키: Space 재생 · S 자르기 · Del 빼기 · ←→ 1초 (Shift 5초) · I/O 시작/끝 · Ctrl+Z 되돌리기	Shortcuts: Space play · S split · Del remove · ←→ 1 s (Shift 5 s) · I/O start/end · Ctrl+Z undo
+화면 자르기	Crop screen
+자유 비율	Free ratio
+16:9 (가로)	16:9 (landscape)
+9:16 (세로 · 쇼츠)	9:16 (vertical · Shorts)
+1:1 (정사각)	1:1 (square)
+4:5 (인스타 피드)	4:5 (Instagram feed)
+자르기 없애기	Remove crop
+보낼 곳	Send to
+재생 실패:	Playback failed:
+자르기 끝 (미리 보기로)	Done cropping (back to preview)
+사각형 안을 끌어 옮기고, 모서리 · 변을 끌어 크기를 바꾸세요. 밖을 끌면 새로 그립니다.	Drag inside the box to move it, drag corners or edges to resize. Drag outside to draw a new one.
+남길 구간이 하나는 있어야 합니다.	At least one part has to stay.
+결과: {0} ({1}구간) · {2} · 예상 약 {3}MB	Result: {0} ({1} parts) · {2} · about {3}MB
+가운데를 세로로 자름	center cut out vertically
+화면 자르기 {0}×{1}	crop {0}×{1}
+⚠ {0} 길이 한도 {1}초를 넘습니다. 구간을 줄이세요.	⚠ Longer than the {0} limit of {1} s. Shorten the parts.
+{0} 길이 한도({1}초)를 넘습니다. 그래도 만들까요?	Longer than the {0} limit ({1} s). Make it anyway?
+만드는 중…	Making…
+만드는 중… {0}%	Making… {0}%
+✓ 만들었습니다: {0} ({1}MB)	✓ Made: {0} ({1}MB)
+클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요.	Copied to the clipboard. Paste it into the chat (Ctrl+V).
+업로드 페이지를 열고, 탐색기에 골라 둔 파일을 끌어다 놓으세요.	Open the upload page and drag in the file selected in Explorer.
+취소했습니다.	Cancelled.
+디스코드 열기	Open Discord
+{0} 업로드 페이지 열기	Open {0} upload page
+웹훅으로 바로 보내기	Send via webhook now
+만든 영상 재생	Play the result
+프레임 불러오는 중…	Loading frames…
+마이크 미리 듣기	Mic preview

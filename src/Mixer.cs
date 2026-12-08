@@ -20,6 +20,8 @@ namespace ReplayLite
         public static event Action Changed;
 
         public static void Attach(List<AudioPipeSource> list) { lock (_lock) _live = list.ToList(); Apply(); }
+        /// <summary>지금 녹화에 들어가는 소리들</summary>
+        public static List<AudioPipeSource> LiveSources() { lock (_lock) return _live.ToList(); }
         public static void Detach(List<AudioPipeSource> list) { lock (_lock) if (_live.Count > 0 && list.Contains(_live[0])) _live = new List<AudioPipeSource>(); }
 
         static string AppKey(string exe) => "app:" + Path.GetFileNameWithoutExtension(exe ?? "").ToLowerInvariant();

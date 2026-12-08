@@ -47,6 +47,8 @@ namespace ReplayLite.UI
         // 녹음 믹서 (홈): 소리 막대는 빠르게, 슬라이더는 DeckNow 에서 바꾼 값도 따라감
         readonly Timer _mixTick = new Timer { Interval = 120 };
         readonly Dictionary<string, (TSlider sl, TCheck mute, TProgress meter)> _mixRows = new Dictionary<string, (TSlider, TCheck, TProgress)>();
+        // 실시간 마이크 (홈 믹서 · 오디오 페이지): 막대 + 듣고 있는 장치
+        TProgress _micMeter; Label _micInfo;
         bool _mixSync;
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)] static extern int SetWindowTheme(IntPtr h, string app, string id);
@@ -334,8 +336,12 @@ namespace ReplayLite.UI
             }));
         }
 
+        /// <summary>소리 크기(0~1) → 막대 (-60dB ~ 0dB). 작은 목소리도 보이게</summary>
+        static double MeterOf(double peak) => peak <= 0.001 ? 0 : Math.Max(0, Math.Min(1, 1 + 20 * Math.Log10(peak) / 60));
+
         void UpdateMixer()
         {
+            if (_page == "audio") { UpdateMicMeter(); return; }
             if (_page != "home" || _mixRows.Count == 0) return;
             _mixSync = true;
             try
@@ -345,10 +351,27 @@ namespace ReplayLite.UI
                     if (!_mixRows.TryGetValue((string)ch["id"], out var r) || r.sl.IsDisposed) continue;
                     if (!r.sl.Capture && r.sl.Value != (int)ch["volume"]) r.sl.Value = (int)ch["volume"];
                     if (r.mute.Checked != (bool)ch["muted"]) r.mute.Checked = (bool)ch["muted"];
-                    r.meter.Value = Convert.ToDouble(ch["peak"]);
+                    if ((string)ch["id"] != "mic") r.meter.Value = MeterOf(Convert.ToDouble(ch["peak"]));
                 }
             }
             finally { _mixSync = false; }
+            UpdateMicMeter();
+        }
+
+        /// <summary>실시간 마이크: 녹음 중이 아니어도 미리 들어서 보여 준다 (화면이 보는 동안만)</summary>
+        void UpdateMicMeter()
+        {
+            if (_micMeter == null || _micMeter.IsDisposed) return;
+            MicMonitor.Touch(_s);
+            bool rec = MicMonitor.Recording;
+            float p = MicMonitor.Peak;
+            _micMeter.Value = MeterOf(p);
+            if (_micInfo == null || _micInfo.IsDisposed) return;
+            string dev = MicMonitor.Device, err = MicMonitor.Error;
+            string text = dev.Length > 0 ? I18n.T(rec ? "듣는 장치: " + dev : "듣는 장치: " + dev + " · 녹음 안 함 (미리 보기)")
+                        : err.Length > 0 ? I18n.T("마이크를 열 수 없습니다: " + err) : I18n.T("마이크를 찾는 중…");
+            if (MicMonitor.IsDeckNowCable(dev)) text += "\n" + I18n.T("DeckNow 마이크입니다 (사운드보드 · 음성 변조가 섞인 소리, DeckNow 가 꺼져 있으면 조용함). 실제 마이크만 녹음하려면 오디오 › 마이크 › 장치를 바꾸세요.");
+            if (_micInfo.Text != text) _micInfo.Text = text;
         }
 
         void OnTick()
@@ -503,6 +526,17 @@ namespace ReplayLite.UI
             segMode.SelectedIndex = _s.CutAfterSave ? 1 : 0;
             segMode.SelectedIndexChanged += (s, e) => { _s.ReplayMode = segMode.SelectedIndex == 1 ? "cut" : "keep"; MarkDirty(); };
             Row(q, "녹화 방식", segMode);
+            // 녹화 프리셋 (녹화 화질 페이지와 같은 값)
+            var presets = QualityPresets.All(_s).ToList();
+            var curP = QualityPresets.Current(_s);
+            var pItems = presets.Select(p => (object)(p.Name + "  ·  " + p.Summary)).ToList();
+            int pSel = curP == null ? presets.Count : presets.FindIndex(p => p.Name == curP.Name && p.User == curP.User);
+            pItems.Add("직접 설정");
+            var pCombo = new TCombo(420);
+            foreach (var it in pItems) pCombo.Items.Add(it);
+            pCombo.SelectedIndex = Math.Max(0, pSel);
+            pCombo.SelectedIndexChanged += (s, e) => { if (pCombo.SelectedIndex < presets.Count) { QualityPresets.Apply(_s, presets[pCombo.SelectedIndex]); MarkDirty(); } };
+            Row(q, "녹화 프리셋", pCombo);
             Row(q, "자동 클립", Switch("게임 이벤트(킬 · 골 · 승리 등)에서 자동 저장 — 지원 게임은 '자동 클립' 탭", _s.AutoClip, v => _s.AutoClip = v));
 
             // ── 녹음 믹서: 바로 적용 ([적용] 필요 없음) ──
@@ -516,7 +550,13 @@ namespace ReplayLite.UI
                 var meter = new TProgress(300) { BarColor = t.Good, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(4)) };
                 sl.ValueChanged += (s, e) => { if (!_mixSync) RecMixer.Set(id, sl.Value, null); };
                 mute.CheckedChanged += (s, e) => { if (!_mixSync) RecMixer.Set(id, null, mute.Checked); };
-                Row(mx, (string)ch["label"] + ((bool)ch["enabled"] ? "" : " (녹음 꺼짐)"), L.Stack(L.Row(sl, mute), meter));
+                if (id == "mic")
+                {
+                    _micInfo = L.Text("", true, 520);
+                    Row(mx, (string)ch["label"] + ((bool)ch["enabled"] ? "" : " (녹음 꺼짐)"), L.Stack(L.Row(sl, mute), meter, _micInfo));
+                    _micMeter = meter;
+                }
+                else Row(mx, (string)ch["label"] + ((bool)ch["enabled"] ? "" : " (녹음 꺼짐)"), L.Stack(L.Row(sl, mute), meter));
                 _mixRows[id] = (sl, mute, meter);
             }
             UpdateHome();
@@ -593,6 +633,17 @@ namespace ReplayLite.UI
             }, System.Threading.Tasks.TaskScheduler.FromCurrentSynchronizationContext());
             p.Disposed += (s, e) => img?.Dispose();
             return p;
+        }
+
+        /// <summary>빠른 공유 · 편집 창 (클립 보관함 · 홈 · 저장 알림에서)</summary>
+        public void OpenEditor(string path)
+        {
+            if (!File.Exists(path)) return;
+            using (var d = new ClipEditor(_app.Settings, path))
+            {
+                d.ShowDialog(this);
+                if (d.ResultPath != null && _page == "clips") RefreshClips();
+            }
         }
 
         static void OpenClip(string path)

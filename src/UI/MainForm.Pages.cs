@@ -288,6 +288,9 @@ namespace ReplayLite.UI
             int inSel = Math.Max(0, ins.FindIndex(d => d.Id == _s.MicDeviceId) + 1);
             Row(m, "장치", Combo(420, inSel, v => _s.MicDeviceId = v == 0 ? "" : ins[v - 1].Id, inItems.ToArray()));
             Row(m, "음량", Slider(_s.MicVolume, v => _s.MicVolume = v));
+            _micMeter = new TProgress(420) { BarColor = t.Good, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(4)) };
+            _micInfo = L.Text("", true, 620);
+            Row(m, "실시간", L.Stack(_micMeter, _micInfo));
 
             var tr = Card(f, "오디오 트랙 · 품질");
             Row(tr, "트랙 분리", L.Stack(Switch("트랙 분리 (1: 전체 믹스 · 2: 시스템/게임 · 3: 마이크)", _s.MultiTrack, v => _s.MultiTrack = v),
@@ -365,12 +368,15 @@ namespace ReplayLite.UI
             };
             Span(lv, L.Text(levelDesc[(int)_s.Level], true, 760));
 
+            // ── 녹화 프리셋: 해상도 · 프레임 · 비트레이트 한 번에 ──
+            BuildPresetCard(f);
+
             // ── 화질 (모든 모드) ──
-            var q = Card(f, "화질 프리셋", "해상도·프레임·코덱에 맞춰 비트레이트를 자동으로 계산합니다.");
-            bool custom = _s.Level != UiLevel.Simple;
+            var q = Card(f, "비트레이트", "해상도·프레임·코덱에 맞춰 비트레이트를 자동으로 계산합니다.");
+            // 간단 모드라도 '사용자 지정' 비트레이트 프리셋을 골랐으면 그대로 보여 준다 (되돌리지 않음)
+            bool custom = _s.Level != UiLevel.Simple || _s.BitPreset == BitratePreset.Custom;
             var bseg = custom ? new TSegment("필수", "권장", "상향", "사용자 지정") : new TSegment("필수", "권장", "상향");
-            bseg.SelectedIndex = !custom && _s.BitPreset == BitratePreset.Custom ? 1 : (int)_s.BitPreset;
-            if (!custom && _s.BitPreset == BitratePreset.Custom) _s.BitPreset = BitratePreset.Recommended;
+            bseg.SelectedIndex = (int)_s.BitPreset;
             var hint = L.Text(Encoders.PresetHints[(int)_s.BitPreset], true, 760);
             bseg.SelectedIndexChanged += (s, e) =>
             {
@@ -535,6 +541,61 @@ namespace ReplayLite.UI
             if (_numBitrate == null || _numBitrate.IsDisposed) return;
             _numBitrate.Enabled = _s.Rate != RateMode.Quality;
             _numQuality.Enabled = _s.Rate == RateMode.Quality;
+        }
+
+        /// <summary>녹화 프리셋 카드: 기본 프리셋 · 내 프리셋 버튼, 지금 설정 저장</summary>
+        void BuildPresetCard(FlowLayoutPanel f)
+        {
+            var t = T.Cur;
+            var pc = Card(f, "녹화 프리셋", "고르면 해상도 · 프레임 · 비트레이트를 한 번에 맞춥니다. 아래에서 값을 바꾸면 '직접 설정'이 됩니다.");
+            var cur = QualityPresets.Current(_s);
+            var builtIn = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, MaximumSize = new Size(T.Dpi(780), 0), Margin = Padding.Empty };
+            foreach (var p in QualityPresets.BuiltIn) builtIn.Controls.Add(PresetButton(p, cur));
+            Row(pc, "기본", builtIn);
+
+            var user = QualityPresets.UserList(_s);
+            var mine = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, MaximumSize = new Size(T.Dpi(780), 0), Margin = Padding.Empty };
+            foreach (var p in user)
+            {
+                mine.Controls.Add(PresetButton(p, cur));
+                var del = new TButton("", BtnKind.Ghost, "") { Margin = new Padding(0, 0, T.Dpi(12), T.Dpi(6)) };
+                var name = p.Name;
+                del.Click += (s, e) =>
+                {
+                    if (I18n.Box(this, I18n.T("'" + name + "' 프리셋을 지울까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    QualityPresets.Delete(_s, name); MarkDirty(); ShowPage("record");
+                };
+                mine.Controls.Add(del);
+            }
+            var save = new TButton("지금 설정을 내 프리셋으로 저장", BtnKind.Normal, "") { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(6)) };
+            save.Click += (s, e) =>
+            {
+                string n = Prompt.Show(this, I18n.T("내 프리셋 저장"), I18n.T("프리셋 이름 (같은 이름이면 덮어씁니다)"), cur != null && cur.User ? cur.Name : "");
+                if (string.IsNullOrWhiteSpace(n)) return;
+                if (QualityPresets.BuiltIn.Any(b => b.Name == n.Trim())) { Msg("기본 프리셋과 같은 이름은 쓸 수 없습니다.", true); return; }
+                QualityPresets.SaveCurrent(_s, n); MarkDirty(); ShowPage("record");
+            };
+            mine.Controls.Add(save);
+            Row(pc, "내 프리셋", mine);
+            string state = cur != null ? cur.Name + " — " + cur.Summary + (cur.Hint.Length > 0 ? "\n" + cur.Hint : "") : "직접 설정 (프리셋과 다름)";
+            var now = L.Color_(state, t.Accent, true); now.MaximumSize = new Size(T.Dpi(780), 0);
+            Row(pc, "지금", now);
+        }
+
+        ToolTip _tips;
+        void Tip(Control c, string text)
+        {
+            if (_tips == null) { _tips = new ToolTip { InitialDelay = 300, AutoPopDelay = 15000 }; Disposed += (s, e) => _tips.Dispose(); }
+            _tips.SetToolTip(c, I18n.T(text));
+        }
+
+        TButton PresetButton(QualityPreset p, QualityPreset cur)
+        {
+            bool on = cur != null && cur.Name == p.Name && cur.User == p.User;
+            var b = new TButton(p.Name, on ? BtnKind.Primary : BtnKind.Normal) { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(6)) };
+            Tip(b, p.Summary + (p.Hint.Length > 0 ? "\n" + p.Hint : ""));
+            b.Click += (s, e) => { QualityPresets.Apply(_s, p); MarkDirty(); ShowPage("record"); };
+            return b;
         }
 
         void UpdateBitrateInfo()

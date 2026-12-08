@@ -75,7 +75,7 @@ namespace ReplayLite
 
         [DllImport("ole32.dll")] static extern int PropVariantClear(ref PropVariant pv);
 
-        static string FriendlyName(IMMDevice d)
+        internal static string FriendlyName(IMMDevice d)
         {
             if (d.OpenPropertyStore(0, out IPropertyStore ps) < 0 || ps == null) return null;
             try
