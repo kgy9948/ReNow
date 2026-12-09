@@ -10,6 +10,7 @@ namespace ReplayLite.UI
 {
     public sealed partial class MainForm
     {
+        static List<string> _devCache;   // 영상 장치 목록 (다음에 설정을 열 때 바로 보이게)
         // ═════════════════════════════════════════════════════════════
         //  캡처 대상
         // ═════════════════════════════════════════════════════════════
@@ -37,17 +38,24 @@ namespace ReplayLite.UI
 
             // 캡처보드 · 웹캠
             _cardVideoDev = Card(f, "캡처보드 · 웹캠", "콘솔(캡처보드)이나 웹캠 영상을 화면 대신 리플레이로 모읍니다.");
-            var devNames = new List<string>();
-            var cbDev = Combo(420, 0, v => { if (v >= 0 && v < devNames.Count) _s.VideoDevice = devNames[v]; }, new object[] { I18n.T("불러오는 중…") });
+            var devNames = new List<string>(_devCache ?? new List<string>());
+            if (!string.IsNullOrEmpty(_s.VideoDevice) && !devNames.Contains(_s.VideoDevice)) devNames.Insert(0, _s.VideoDevice);
+            var cbDev = Combo(420, Math.Max(0, devNames.IndexOf(_s.VideoDevice ?? "")), v => { if (v >= 0 && v < devNames.Count) _s.VideoDevice = devNames[v]; },
+                devNames.Count > 0 ? devNames.Cast<object>().ToArray() : new object[] { I18n.T("불러오는 중…") });
             var devRefresh = new TButton("새로 고침", BtnKind.Normal, "");
             void LoadDevices()
             {
                 string ff = ReplayEngine.FindFfmpeg(_app.Settings);
+                devRefresh.Enabled = false;
                 System.Threading.Tasks.Task.Run(() => VideoDevices.List(ff)).ContinueWith(tk =>
                 {
                     if (cbDev.IsDisposed) return;
-                    BeginInvoke((Action)(() =>
+                    try { BeginInvoke((Action)(() =>
                     {
+                        if (cbDev.IsDisposed) return;
+                        devRefresh.Enabled = true;
+                        _devCache = new List<string>(tk.Result);
+                        if (devNames.SequenceEqual(tk.Result)) return;
                         devNames.Clear(); devNames.AddRange(tk.Result);
                         if (!string.IsNullOrEmpty(_s.VideoDevice) && !devNames.Contains(_s.VideoDevice)) devNames.Insert(0, _s.VideoDevice);
                         cbDev.Items.Clear();
@@ -56,7 +64,7 @@ namespace ReplayLite.UI
                         int sel = Math.Max(0, devNames.IndexOf(_s.VideoDevice ?? ""));
                         cbDev.SelectedIndex = cbDev.Items.Count > 0 ? Math.Min(sel, cbDev.Items.Count - 1) : -1;
                         if (devNames.Count > 0 && string.IsNullOrEmpty(_s.VideoDevice)) { _s.VideoDevice = devNames[0]; MarkDirty(); }
-                    }));
+                    })); } catch (InvalidOperationException) { }
                 });
             }
             devRefresh.Click += (s, e) => LoadDevices();
