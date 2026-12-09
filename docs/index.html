@@ -336,8 +336,8 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
     <h1><span lang="ko">방금 그 장면,<br><em>놓치지 마세요.</em></span><span lang="en">That moment you just saw?<br><em>Keep it.</em></span></h1>
     <p class="lead"><span lang="ko">ReNow는 트레이에 조용히 있다가, 단축키 한 번이면 <b>지나간 30초</b>를 파일로 남기는 Windows용 초경량 리플레이 녹화기입니다. OBS의 리플레이 버퍼만 떼어 내 더 가볍게 만들었습니다.</span><span lang="en">ReNow sits quietly in the tray and, with one hotkey, saves <b>the last 30 seconds</b> to a file. It is a tiny instant-replay recorder for Windows: the OBS replay buffer on its own, made lighter.</span></p>
     <div class="cta">
-      <a class="btn primary" data-asset="setup" data-kdl="ReNow-*-Setup.exe" href="https://github.com/kgy9948/ReNow/releases/download/v1.0.2/ReNow-1.0.2-Setup.exe">⬇ <span lang="ko">설치 프로그램 받기</span><span lang="en">Download installer</span> <small data-ver>latest</small></a>
-      <a class="btn" data-asset="portable" data-kdl="ReNow-*-Portable.zip" href="https://github.com/kgy9948/ReNow/releases/download/v1.0.2/ReNow-1.0.2-Portable.zip"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
+      <a class="btn primary" data-asset="setup" data-kdl="ReNow-*-Setup.exe" href="https://github.com/kgy9948/ReNow/releases/download/v1.1.0/ReNow-1.1.0-Setup.exe">⬇ <span lang="ko">설치 프로그램 받기</span><span lang="en">Download installer</span> <small data-ver>latest</small></a>
+      <a class="btn" data-asset="portable" data-kdl="ReNow-*-Portable.zip" href="https://github.com/kgy9948/ReNow/releases/download/v1.1.0/ReNow-1.1.0-Portable.zip"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
     </div>
     <div class="meta"><b>Windows 10 (1903+) · 11</b> · <span lang="ko">64비트 · 무료 · 오픈소스(MIT) · 설치 파일 약 <span data-size>0.4</span>MB</span><span lang="en">64-bit · free · open source (MIT) · installer about <span data-size>0.4</span> MB</span></div>
   </div>
@@ -625,7 +625,7 @@ window.KIT = {
     if(innerHeight+scrollY>=d.scrollHeight-4) on=secs[secs.length-1].id;
     if(on===last) return; last=on; all.forEach(a=>a.classList.toggle('kon',a.getAttribute('href')==='#'+on));};
   addEventListener('scroll',()=>{if(!tk) tk=setTimeout(spy,80);},{passive:true}); spy();
-})();</script><script>window.KDL={"ReNow":{"tag_name":"v1.0.2","html_url":"https://github.com/kgy9948/ReNow/releases/tag/v1.0.2","assets":[{"name":"ReNow-1.0.2-Portable.zip","size":418695,"browser_download_url":"https://github.com/kgy9948/ReNow/releases/download/v1.0.2/ReNow-1.0.2-Portable.zip"},{"name":"ReNow-1.0.2-Setup.exe","size":599817,"browser_download_url":"https://github.com/kgy9948/ReNow/releases/download/v1.0.2/ReNow-1.0.2-Setup.exe"}]}};</script><script>/* shared kit: download buttons. links a[data-kdl="App-*-Setup.exe App-*.apk"] whose href names the repo (github.com/kgy9948/Repo/...); * is the version.
+})();</script><script>window.KDL={"ReNow":{"tag_name":"v1.1.0","html_url":"https://github.com/kgy9948/ReNow/releases/tag/v1.1.0","assets":[{"name":"ReNow-1.1.0-Portable.zip","size":423151,"browser_download_url":"https://github.com/kgy9948/ReNow/releases/download/v1.1.0/ReNow-1.1.0-Portable.zip"},{"name":"ReNow-1.1.0-Setup.exe","size":604377,"browser_download_url":"https://github.com/kgy9948/ReNow/releases/download/v1.1.0/ReNow-1.1.0-Setup.exe"}]}};</script><script>/* shared kit: download buttons. links a[data-kdl="App-*-Setup.exe App-*.apk"] whose href names the repo (github.com/kgy9948/Repo/...); * is the version.
    One file: the link is the file itself (baked by site-kit.py, updated from the latest release). Several: a menu of the files. */(()=>{
   const K=window.KDL||{}, bi=(k,e)=>`<span lang="ko">${k}</span><span lang="en">${e}</span>`;
   const rx=p=>new RegExp('^'+p.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\-]/g,'\\$&')).join('[0-9][\\w.-]*?')+'$','i');
