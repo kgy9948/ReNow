@@ -44,6 +44,8 @@ namespace ReplayLite
             new QualityPreset { Name = "고화질", Height = 0, Fps = 60, Bit = BitratePreset.High, Hint = "편집 · 유튜브 업로드용. 원본 해상도 · 60fps · 높은 비트레이트" },
             new QualityPreset { Name = "부드럽게", Height = 1080, Fps = 120, Bit = BitratePreset.Recommended, Hint = "빠른 FPS · 레이싱 게임, 슬로 모션 편집. 1080p · 120fps" },
             new QualityPreset { Name = "4K", Height = 2160, Fps = 60, Bit = BitratePreset.High, Hint = "4K 모니터의 최고 화질 (용량 · 메모리 많이 씀). 2160p · 60fps" },
+            new QualityPreset { Name = "리듬 게임", Height = 0, Fps = 120, Bit = BitratePreset.High, Hint = "오락실 · 홈케이드 리듬 게임 (사운드 볼텍스 · 츄니즘 같은 120Hz 기체). 빠르게 흐르는 노트가 뭉개지지 않게 높은 비트레이트 · 120fps, 세로 화면도 원본 그대로" },
+            new QualityPreset { Name = "리듬 게임 (업로드)", Height = 0, Fps = 60, Bit = BitratePreset.High, Hint = "리듬 게임 플레이 영상을 유튜브 · 커뮤니티에 올리기 좋게. 원본 해상도(세로 화면 그대로) · 60fps · 높은 비트레이트" },
         };
 
         /// <summary>사용자 프리셋 (설정 문자열 → 목록). 형식: 이름|높이|fps|ntsc|비트|kbps|코덱 ; 줄은 \n</summary>

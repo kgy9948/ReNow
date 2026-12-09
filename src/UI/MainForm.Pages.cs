@@ -549,7 +549,7 @@ namespace ReplayLite.UI
             var t = T.Cur;
             var pc = Card(f, "녹화 프리셋", "고르면 해상도 · 프레임 · 비트레이트를 한 번에 맞춥니다. 아래에서 값을 바꾸면 '직접 설정'이 됩니다.");
             var cur = QualityPresets.Current(_s);
-            var builtIn = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.Transparent, MaximumSize = new Size(T.Dpi(780), 0), Margin = Padding.Empty };
+            var builtIn = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, MaximumSize = new Size(T.Dpi(640), 0), Margin = Padding.Empty };
             foreach (var p in QualityPresets.BuiltIn) builtIn.Controls.Add(PresetButton(p, cur));
             Row(pc, "기본", builtIn);
 

@@ -39,7 +39,10 @@ namespace ReplayLite
             "HuntGame.exe", "DeltaForceClient-Win64-Shipping.exe", "HaloInfinite.exe", "bf6.exe", "SoTGame.exe",
             "DeadByDaylight-Win64-Shipping.exe", "Lethal Company.exe", "Phasmophobia.exe", "REPO.exe", "PEAK.exe", "Among Us.exe",
             "FallGuys_client_game.exe", "Valheim.exe", "Terraria.exe", "RustClient.exe", "DayZ_x64.exe", "SonsOfTheForest.exe",
-            "enshrouded.exe", "FactoryGameSteam-Win64-Shipping.exe", "factorio.exe", "Cities2.exe", "Overcooked2.exe"
+            "enshrouded.exe", "FactoryGameSteam-Win64-Shipping.exe", "factorio.exe", "Cities2.exe", "Overcooked2.exe",
+            // 리듬 게임: 오락실 기판 데이터를 돌리는 홈케이드 로더 · PC 리듬 게임
+            "spice.exe", "spice64.exe", "chusanApp.exe", "chuniApp.exe", "Sinmai.exe", "mu3.exe", "sv6c.exe", "bm2dx.exe",
+            "DJMAX RESPECT V.exe", "Muse Dash.exe", "Beat Saber.exe", "Etterna.exe", "Quaver.exe", "Rhythm Doctor.exe"
         };
 
         static readonly HashSet<string> NotGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

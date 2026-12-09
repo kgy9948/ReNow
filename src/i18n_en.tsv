@@ -2926,3 +2926,7 @@ Notify for Xiaomi 에 연결하지 못함 → Notify 를 최신으로 업데이�
 {0} 에 연결됨 · 밴드: {1}	connected to {0} · band: {1}
 갤럭시 워치 4 이상 · 픽셀 워치 등 · DeckNow-Wear-<버전>.zip	Galaxy Watch 4 or later · Pixel Watch etc. · DeckNow-Wear-<version>.zip
 설치: 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 adb connect <시계 주소> → zip 을 풀고 adb install DeckNow-Wear-<버전>.apk	Install: on the watch turn on Settings › Developer options › 'ADB debugging' · 'Wireless debugging' → on the PC run adb connect <watch address> → unzip and run adb install DeckNow-Wear-<version>.apk
+리듬 게임	Rhythm games
+리듬 게임 (업로드)	Rhythm games (upload)
+오락실 · 홈케이드 리듬 게임 (사운드 볼텍스 · 츄니즘 같은 120Hz 기체). 빠르게 흐르는 노트가 뭉개지지 않게 높은 비트레이트 · 120fps, 세로 화면도 원본 그대로	Arcade and home-cab rhythm games (120 Hz cabinets like Sound Voltex or Chunithm). High bitrate so fast-scrolling notes stay sharp, 120fps, portrait screens kept as-is
+리듬 게임 플레이 영상을 유튜브 · 커뮤니티에 올리기 좋게. 원본 해상도(세로 화면 그대로) · 60fps · 높은 비트레이트	Rhythm game plays ready for YouTube or community uploads. Original resolution (portrait kept) · 60fps · high bitrate
