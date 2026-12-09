@@ -454,6 +454,31 @@ namespace ReplayLite.UI
             Span(c, _homeBar);
             _homeBufText = L.Text("", true);
             Span(c, _homeBufText);
+            // 녹화 화면 미리 보기 (설정 › 캡처 대상에서 켬, 기본 꺼짐)
+            if (_app.Settings.Preview)
+            {
+                var pv = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(T.Dpi(480), T.Dpi(270)), BackColor = Color.Black, Margin = new Padding(0, T.Dpi(10), 0, T.Dpi(2)) };
+                long seen = -1;
+                var tm = new Timer { Interval = 200 };
+                tm.Tick += (s, e) =>
+                {
+                    if (!pv.Visible || !Visible || WindowState == FormWindowState.Minimized) return;
+                    long q = System.Threading.Interlocked.Read(ref PreviewPipe.Seq);
+                    var jpg = PreviewPipe.Latest;
+                    if (q == seen) return;
+                    seen = q;
+                    if (jpg == null) return;
+                    try
+                    {
+                        var img = Image.FromStream(new System.IO.MemoryStream(jpg));
+                        var old = pv.Image; pv.Image = img; old?.Dispose();
+                    }
+                    catch { }
+                };
+                tm.Start();
+                pv.Disposed += (s, e) => { tm.Dispose(); pv.Image?.Dispose(); };
+                Span(c, pv);
+            }
 
             // 저장 버튼: 단축키를 흉내 내지 않고 저장 기능을 바로 부른다. 길이는 버튼 옆에서 직접 입력 (단축키 설정과 따로)
             TNumber SecBox(int v, Action<int> set)

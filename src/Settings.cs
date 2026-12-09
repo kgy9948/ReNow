@@ -6,7 +6,7 @@ using System.Text;
 
 namespace ReplayLite
 {
-    public enum TargetKind { Monitor = 0, Window = 1, AutoGame = 2 }
+    public enum TargetKind { Monitor = 0, Window = 1, AutoGame = 2, Device = 3 }
     public enum MatchMode { Exe = 0, Title = 1 }
     public enum RateMode { Cbr = 0, Vbr = 1, Quality = 2 }
     public enum SpeedPreset { Performance = 0, Balanced = 1, Quality = 2 }
@@ -106,6 +106,11 @@ namespace ReplayLite
         [DataMember] public int HotkeyShortKeys;
         [DataMember] public int HotkeyToggleKeys;
         [DataMember] public bool AutoGameFallbackMonitor;
+        [DataMember] public bool Preview;              // 녹화 화면 미리 보기 (기본 꺼짐)
+        [DataMember] public string VideoDevice;        // 캡처보드 · 웹캠 (DirectShow 이름)
+        [DataMember] public string VideoDeviceSize;    // "" = 장치 기본, "1920x1080" …
+        [DataMember] public int VideoDeviceFps;        // 0 = 장치 기본
+        [DataMember] public string DeviceAudioId;      // 캡처보드 소리 (녹음 장치 ID, "" = 없음)
         [DataMember] public string ExtraGameExes;     // 게임으로 간주할 exe (쉼표)
 
         // ── 2.0: 자동 클립 (게임 이벤트) ───────────

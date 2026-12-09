@@ -32,7 +32,7 @@ namespace ReplayLite
         {
             _name = name;
             _spec = spec;
-            _loopback = spec.Kind != AudioKind.Microphone;
+            _loopback = spec.Kind != AudioKind.Microphone && spec.Kind != AudioKind.Input;
         }
 
         public AudioSpec Spec => _spec;
@@ -224,7 +224,7 @@ namespace ReplayLite
         {
             _spec = spec;
             _quiet = quiet;
-            bool loopback = spec.Kind != AudioKind.Microphone;
+            bool loopback = spec.Kind != AudioKind.Microphone && spec.Kind != AudioKind.Input;
             _flow = loopback ? 0 : 1; // eRender / eCapture
             _en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
             const int AUDCLNT_STREAMFLAGS_LOOPBACK = 0x00020000;

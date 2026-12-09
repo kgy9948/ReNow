@@ -178,6 +178,20 @@ namespace ReplayLite
                 {
                     if (!MonitorSource(out src, out srcW, out srcH)) { if (!Sleep(3000)) break; continue; }
                 }
+                else if (_s.Target == TargetKind.Device)
+                {
+                    if (string.IsNullOrEmpty(_s.VideoDevice))
+                    {
+                        TargetName = ""; TargetPid = 0;
+                        SetState(EngineState.Waiting, "캡처보드 · 웹캠을 고르세요");
+                        if (!Sleep(2000)) break;
+                        continue;
+                    }
+                    src = "device";
+                    VideoDevices.Size(_s, out srcW, out srcH);
+                    _s.TenBit = false; _s.Hdr = false;    // 장치 영상은 8비트
+                    TargetName = _s.VideoDevice; TargetPid = 0; TargetIsGame = false; TargetNeedsAdmin = false;
+                }
                 else
                 {
                     var w = WindowEnumerator.FindTarget(_s);
@@ -213,6 +227,7 @@ namespace ReplayLite
                 var vclock = audio.Count > 0 && !VideoClock.Disabled ? new VideoClock(runName + "_vclk") : null;
                 foreach (var a in audio) a.Clock = vclock;
                 _clockFilter = vclock?.Filter ?? "";
+                _preview = _s.Preview ? new PreviewPipe(runName + "_prev") : null;
 
                 Encoders.OutputSize(_s, srcW, srcH, out int outW, out int outH);
                 ActiveBitrateKbps = Encoders.EffectiveBitrate(_s, outW, outH, _encoder.Codec);
@@ -233,6 +248,7 @@ namespace ReplayLite
                 try
                 {
                     vclock?.Start();
+                    _preview?.Start();
                     foreach (var a in audio) a.Start();
                     RecMixer.Attach(audio);
                     var psi = new ProcessStartInfo(ffmpeg, args)
@@ -309,6 +325,7 @@ namespace ReplayLite
                     RecMixer.Detach(audio);
                     foreach (var a in audio) a.Dispose();
                     vclock?.Dispose();
+                    _preview?.Dispose(); _preview = null;
                     lock (_procLock) { try { _proc?.Dispose(); } catch { } _proc = null; }
                 }
 
@@ -406,6 +423,8 @@ namespace ReplayLite
                         break;
                 }
             }
+            if (_s.Target == TargetKind.Device && !string.IsNullOrEmpty(_s.DeviceAudioId))
+                list.Add(new AudioPipeSource(runName + "_dev", new AudioSpec { Kind = AudioKind.Input, DeviceId = _s.DeviceAudioId, Label = "캡처보드 소리", Gain = dg }));
             if (_s.Microphone)
                 list.Add(new AudioPipeSource(runName + "_mic", new AudioSpec { Kind = AudioKind.Microphone, DeviceId = _s.MicDeviceId ?? "", Label = "마이크", Gain = mg }));
             return list;
@@ -418,10 +437,12 @@ namespace ReplayLite
         }
 
         string _clockFilter = "";
+        PreviewPipe _preview;
         string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio)
         {
             var inv = CultureInfo.InvariantCulture;
-            bool ten = Encoders.Wants10Bit(_s, _encoder);
+            bool dev = _s.Target == TargetKind.Device;
+            bool ten = !dev && Encoders.Wants10Bit(_s, _encoder);
             var g = new List<string> { src };
             g.Add("capture_cursor=" + (_s.CaptureCursor ? "1" : "0"));
             g.Add("max_framerate=" + (_s.Fps >= 10 ? _s.FpsRational : "10"));
@@ -443,7 +464,7 @@ namespace ReplayLite
             string gfx = "gfxcapture=" + string.Join(":", g) + _clockFilter;
 
             var sb = new StringBuilder();
-            sb.Append("-hide_banner -nostdin -nostats -loglevel warning ");
+            sb.Append("-hide_banner -nostdin -nostats -loglevel warning -y ");   // -y: 미리 보기 파이프(이미 있는 파일로 보임)를 그대로 씀
             // 주의: -use_wallclock_as_timestamps 는 FFmpeg 8.x 에서 절대 시각(1.7e9초)이 그대로 들어가 오디오 패킷이 하나도 기록되지 않음.
             //       파이프 쪽에서 무음을 채워 실시간 연속성을 보장하므로 샘플 수 기반 타임스탬프로 충분하다.
             foreach (var a in audio)
@@ -452,7 +473,21 @@ namespace ReplayLite
 
             // 영상과 오디오는 서로 다른 필터 그래프(= 서로 다른 스레드)로: 한 그래프에 두면 늦게 오는 오디오 파이프를 기다리는 동안
             // gfxcapture 프레임을 못 꺼내 캡처가 프레임을 버렸다 (실측: 소리를 켜면 60fps 창이 23fps 로 녹화됨, 끄면 45fps 그대로)
-            string vgraph = Encoders.VideoChain(_encoder, variant, _s.ZeroCopy, gfx, ten) + "[v]";
+            // 미리 보기: 같은 캡처를 둘로 갈라 한쪽을 작게 · 초당 5장 JPEG 로
+            string split = _preview != null ? ",split=2[pv][vs];[vs]null" : "";
+            string vgraph;
+            if (dev)
+            {
+                // 캡처보드 · 웹캠: 오디오 파이프 다음 입력. 장치 시각을 0초부터로, 영상 시계(소리 맞춤)는 화면 캡처와 같게
+                string scale = ow > 0 && oh != srcH ? ",scale=" + ow.ToString(inv) + ":" + oh.ToString(inv) : "";
+                vgraph = "[" + audio.Count + ":v]setpts=PTS-STARTPTS" + _clockFilter + split + scale
+                       + ",format=" + (_encoder.Family == EncoderFamily.Software ? "yuv420p" : "nv12") + "[v]";
+            }
+            else vgraph = Encoders.VideoChain(_encoder, variant, _s.ZeroCopy, gfx + split, ten) + "[v]";
+            if (_preview != null)
+                vgraph += ";[pv]fps=5," + (dev ? "" : "hwdownload,format=" + (ten ? "x2bgr10le" : "bgra") + ",")
+                        + "scale=480:-2:flags=fast_bilinear,format=yuvj420p[pvo]";
+            if (dev) sb.Append(VideoDevices.InputArgs(_s));
             var fc = new StringBuilder();
 
             // ── 오디오 그래프 ──
@@ -504,6 +539,7 @@ namespace ReplayLite
                     sb.Append($"-metadata:s:a:{i} title=\"{tracks[i].Value}\" ");
             }
             sb.Append("-max_interleave_delta 500000 -flush_packets 1 -muxdelay 0 -muxpreload 0 -f mpegts pipe:1");
+            if (_preview != null) sb.Append(" -map \"[pvo]\" -c:v mjpeg -q:v 7 -f image2pipe \"").Append(_preview.Path).Append('"');
             return sb.ToString();
         }
 

@@ -8,7 +8,8 @@ using System.Threading;
 
 namespace ReplayLite
 {
-    public enum AudioKind { Loopback, Microphone, ProcessInclude, ProcessExclude }
+    /// <remarks>Input = 마이크가 아닌 녹음 장치(캡처보드 소리 등): 마이크 트랙이 아니라 게임 소리 쪽에 섞는다</remarks>
+    public enum AudioKind { Loopback, Microphone, ProcessInclude, ProcessExclude, Input }
 
     /// <summary>캡처할 오디오 하나 (장치 루프백 / 마이크 / 특정 앱만 / 특정 앱 제외)</summary>
     public sealed class AudioSpec

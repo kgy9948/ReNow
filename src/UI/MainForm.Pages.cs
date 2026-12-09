@@ -13,7 +13,7 @@ namespace ReplayLite.UI
         // ═════════════════════════════════════════════════════════════
         //  캡처 대상
         // ═════════════════════════════════════════════════════════════
-        TCard _cardMonitor, _cardWindow, _cardAuto;
+        TCard _cardMonitor, _cardWindow, _cardAuto, _cardVideoDev;
         ListView _lvWindows;
         Panel _preview;
         Label _selected, _adminWarn, _autoNow;
@@ -27,11 +27,52 @@ namespace ReplayLite.UI
             var t = T.Cur;
             PageHeader(f, "캡처 대상", "무엇을 녹화할지 고릅니다. 게임 자동 감지는 실행 중인 게임을 찾아 자동으로 녹화 대상을 바꿉니다.");
             var c = Card(f, "무엇을 녹화할까요?");
-            var seg = new TSegment("모니터 전체", "특정 창 / 게임", "게임 자동 감지");
+            var seg = new TSegment("모니터 전체", "특정 창 / 게임", "게임 자동 감지", "캡처보드 · 웹캠");
             seg.SelectedIndex = (int)_s.Target;
             seg.SelectedIndexChanged += (s, e) => { _s.Target = (TargetKind)seg.SelectedIndex; MarkDirty(); UpdateTargetUi(); };
             Row(c, "캡처 대상", seg);
             Row(c, "커서", Switch("마우스 커서 포함", _s.CaptureCursor, v => _s.CaptureCursor = v));
+            Row(c, "미리 보기", L.Stack(Switch("녹화 화면 미리 보기 (홈 화면)", _s.Preview, v => _s.Preview = v),
+                L.Text("지금 녹화되는 화면을 홈에서 작게(초당 5장) 보여 줍니다. 같은 캡처를 나눠 쓰므로 부담은 아주 적습니다. 기본은 꺼짐.", true)));
+
+            // 캡처보드 · 웹캠
+            _cardVideoDev = Card(f, "캡처보드 · 웹캠", "콘솔(캡처보드)이나 웹캠 영상을 화면 대신 리플레이로 모읍니다.");
+            var devNames = new List<string>();
+            var cbDev = Combo(420, 0, v => { if (v >= 0 && v < devNames.Count) _s.VideoDevice = devNames[v]; }, new object[] { I18n.T("불러오는 중…") });
+            var devRefresh = new TButton("새로 고침", BtnKind.Normal, "");
+            void LoadDevices()
+            {
+                string ff = ReplayEngine.FindFfmpeg(_app.Settings);
+                System.Threading.Tasks.Task.Run(() => VideoDevices.List(ff)).ContinueWith(tk =>
+                {
+                    if (cbDev.IsDisposed) return;
+                    BeginInvoke((Action)(() =>
+                    {
+                        devNames.Clear(); devNames.AddRange(tk.Result);
+                        if (!string.IsNullOrEmpty(_s.VideoDevice) && !devNames.Contains(_s.VideoDevice)) devNames.Insert(0, _s.VideoDevice);
+                        cbDev.Items.Clear();
+                        if (devNames.Count == 0) cbDev.Items.Add(I18n.T("영상 장치가 없습니다 (연결 후 새로 고침)"));
+                        else foreach (var n in devNames) cbDev.Items.Add(n);
+                        int sel = Math.Max(0, devNames.IndexOf(_s.VideoDevice ?? ""));
+                        cbDev.SelectedIndex = cbDev.Items.Count > 0 ? Math.Min(sel, cbDev.Items.Count - 1) : -1;
+                        if (devNames.Count > 0 && string.IsNullOrEmpty(_s.VideoDevice)) { _s.VideoDevice = devNames[0]; MarkDirty(); }
+                    }));
+                });
+            }
+            devRefresh.Click += (s, e) => LoadDevices();
+            Row(_cardVideoDev, "장치", L.Row(cbDev, devRefresh));
+            var sizes = VideoDevices.Sizes;
+            Row(_cardVideoDev, "해상도", Combo(200, Math.Max(0, Array.IndexOf(sizes, _s.VideoDeviceSize ?? "")), v => _s.VideoDeviceSize = sizes[v],
+                sizes.Select(x => (object)(x.Length == 0 ? I18n.T("장치 기본") : x.Replace("x", " × "))).ToArray()));
+            var rates = VideoDevices.Rates;
+            Row(_cardVideoDev, "프레임", Combo(200, Math.Max(0, Array.IndexOf(rates, _s.VideoDeviceFps)), v => _s.VideoDeviceFps = rates[v],
+                rates.Select(x => (object)(x == 0 ? I18n.T("장치 기본") : x + " fps")).ToArray()));
+            var devIns = AudioDevices.List(false);
+            var devAud = new List<object> { I18n.T("없음 (시스템 소리 · 마이크 설정만)") };
+            devAud.AddRange(devIns);
+            Row(_cardVideoDev, "장치 소리", L.Stack(Combo(420, Math.Max(0, devIns.FindIndex(d => d.Id == _s.DeviceAudioId) + 1), v => _s.DeviceAudioId = v == 0 ? "" : devIns[v - 1].Id, devAud.ToArray()),
+                L.Text("캡처보드의 소리는 보통 녹음 장치(예: 'Digital Audio Interface')로 보입니다. 고르면 게임 소리 트랙에 섞입니다.", true)));
+            LoadDevices();
 
             // 모니터
             _cardMonitor = Card(f, "모니터");
@@ -171,7 +212,8 @@ namespace ReplayLite.UI
         void UpdateTargetUi()
         {
             if (_cardMonitor == null || _cardMonitor.IsDisposed) return;
-            _cardMonitor.Visible = _s.Target != TargetKind.Window;
+            _cardMonitor.Visible = _s.Target == TargetKind.Monitor || _s.Target == TargetKind.AutoGame;
+            if (_cardVideoDev != null) _cardVideoDev.Visible = _s.Target == TargetKind.Device;
             _cardWindow.Visible = _s.Target == TargetKind.Window;
             _cardAuto.Visible = _s.Target == TargetKind.AutoGame;
             UpdateSelectedLabel();
