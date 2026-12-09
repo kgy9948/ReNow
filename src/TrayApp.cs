@@ -6,7 +6,6 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Media;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -41,8 +40,7 @@ namespace ReplayLite
         readonly RegisteredWaitHandle _showWait;
         MainForm _form;
         string _lastSavedPath;
-        Icon _icon;
-        EngineState _iconState = (EngineState)(-1);
+        readonly Icon _icon;
         OverlayToast _toast, _indicator;
         OverlayPanel _panel;
 
@@ -91,11 +89,14 @@ namespace ReplayLite
             _miAdmin.Visible = !WindowEnumerator.IsAdmin;
             menu.Opening += (s, e) => RefreshMenu();
 
-            _tray = new NotifyIcon { ContextMenuStrip = menu, Visible = true, Text = "ReNow" };
+            using (var stream = typeof(TrayApp).Assembly.GetManifestResourceStream("app.ico"))
+            using (var icon = new Icon(stream, SystemInformation.SmallIconSize))
+                _icon = (Icon)icon.Clone();
+            _tray = new NotifyIcon { Icon = _icon, ContextMenuStrip = menu, Visible = true, Text = "ReNow" };
             I18n.HookStrip(menu);
             _tray.DoubleClick += (s, e) => ShowSettings();
             _tray.BalloonTipClicked += (s, e) => { var a = _balloonAction; _balloonAction = null; if (a != null) a(); else RevealLastSaved(); };
-            UpdateIcon();
+            UpdateTooltip();
 
             _hkSave.Pressed += () => SaveReplay();
             _hkShort.Pressed += () => SaveReplay(Settings.ShortSeconds);
@@ -103,7 +104,7 @@ namespace ReplayLite
             _hkPanel.Pressed += TogglePanel;
             RegisterHotkey();
 
-            Engine.StateChanged += () => _ui.Post(_ => { if (_exiting) return; UpdateIcon(); UpdateIndicator(); StatusChanged?.Invoke(); }, null);
+            Engine.StateChanged += () => _ui.Post(_ => { if (_exiting) return; UpdateTooltip(); UpdateIndicator(); StatusChanged?.Invoke(); }, null);
 
             _timer = new System.Windows.Forms.Timer { Interval = 2000 };
             _timer.Tick += (s, e) =>
@@ -130,7 +131,7 @@ namespace ReplayLite
             // 초기 설정을 마치기 전에는 버퍼를 켜지 않는다 (저장 폴더 · FFmpeg 가 정해진 뒤에)
             bool setup = Settings.SetupPending && !NoFirstRunUi;
             if (Settings.AutoStartBuffer && !setup) Engine.Start(Settings);
-            else UpdateIcon();
+            else UpdateTooltip();
             UpdateIndicator();
 
             if (setup) _ui.Post(_ => ShowSetup(), null);
@@ -292,7 +293,7 @@ namespace ReplayLite
             if (Engine.Running || Settings.AutoStartBuffer) Engine.Start(Settings);
             if (apiChanged) Api.Restart();
             Events.Restart();
-            UpdateIcon();
+            UpdateTooltip();
             UpdateIndicator();
         }
 
@@ -429,7 +430,7 @@ namespace ReplayLite
         {
             if (Engine.Running) Engine.Stop();
             else Engine.Start(Settings);
-            UpdateIcon();
+            UpdateTooltip();
             UpdateIndicator();
             StatusChanged?.Invoke();
         }
@@ -752,36 +753,10 @@ namespace ReplayLite
 
         void UpdateTooltip()
         {
+            if (_exiting) return;
             string t = "ReNow · " + FirstLine(StatusLine());
             _tray.Text = t.Length > 63 ? t.Substring(0, 62) + "…" : t;
         }
-
-        void UpdateIcon()
-        {
-            if (_exiting) return;
-            var st = Engine.Running ? Engine.State : EngineState.Stopped;
-            if (st != _iconState)
-            {
-                _iconState = st;
-                Color c;
-                switch (st)
-                {
-                    case EngineState.Buffering: c = Color.FromArgb(255, 70, 85); break;
-                    case EngineState.Starting: c = Color.FromArgb(255, 180, 60); break;
-                    case EngineState.Waiting: c = Color.FromArgb(255, 180, 60); break;
-                    case EngineState.Error: c = Color.FromArgb(160, 40, 40); break;
-                    default: c = Color.FromArgb(140, 140, 145); break;
-                }
-                var old = _icon;
-                _icon = MakeIcon(c, st == EngineState.Error);
-                _tray.Icon = _icon;
-                if (old != null) DestroyIcon(old);
-            }
-            UpdateTooltip();
-        }
-
-        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
-        static void DestroyIcon(Icon i) { try { DestroyIcon(i.Handle); i.Dispose(); } catch { } }
 
         public static Icon MakeIcon(Color dot, bool error)
         {
@@ -821,6 +796,7 @@ namespace ReplayLite
             try { _toast?.Dispose(); _indicator?.Dispose(); } catch { }
             _tray.Visible = false;
             _tray.Dispose();
+            _icon.Dispose();
             base.ExitThreadCore();
         }
     }
