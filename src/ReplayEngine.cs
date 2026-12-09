@@ -191,6 +191,7 @@ namespace ReplayLite
                         continue;
                     }
                     src = "hwnd=" + w.Hwnd.ToInt64().ToString(CultureInfo.InvariantCulture);
+                    watchHwnd = w.Hwnd;
                     WindowEnumerator.GetClientSize(w.Hwnd, out srcW, out srcH);
                     TargetName = _s.Match == MatchMode.Exe ? w.DisplayName : w.Title;
                     TargetPid = w.Pid;
@@ -204,6 +205,7 @@ namespace ReplayLite
                 if (variant < 0) variant = _workingVariant.TryGetValue(_encoder.Id, out int v) ? v : 0;
                 if (variant >= variants) variant = variants - 1;
 
+                AudioPipeSource.AdvanceSec = Math.Max(-1000, Math.Min(1000, _s.AudioSyncMs)) / 1000.0;
                 string runName = "ReNow_" + Process.GetCurrentProcess().Id + "_" + Environment.TickCount;
                 var audio = BuildAudio(runName);
                 foreach (var a in audio) a.Spec.Gain = RecMixer.GainFor(a.Spec, _s);
@@ -267,6 +269,16 @@ namespace ReplayLite
                             }
                             catch { }
                         }, null, 3000, 3000);
+                    }
+
+                    // 창 하나를 녹화 중: 그 창이 닫히면(게임 · 프로그램 종료, 다시 실행) 빈 화면을 계속 모으지 않고 다시 찾기
+                    else if (_s.Target == TargetKind.Window && watchHwnd != IntPtr.Zero)
+                    {
+                        watcher = new Timer(_ =>
+                        {
+                            try { if (!Native.IsWindow(watchHwnd)) { Log.Write("녹화하던 창이 닫힘 → 다시 찾기"); KillProcess(); } }
+                            catch { }
+                        }, null, 2000, 2000);
                     }
 
                     Buffer.BeginSession();
@@ -438,13 +450,15 @@ namespace ReplayLite
                 sb.Append("-thread_queue_size 1024 -f f32le -ar 48000 -ch_layout stereo -i \"")
                   .Append(a.FfmpegInput).Append("\" ");
 
+            // 영상과 오디오는 서로 다른 필터 그래프(= 서로 다른 스레드)로: 한 그래프에 두면 늦게 오는 오디오 파이프를 기다리는 동안
+            // gfxcapture 프레임을 못 꺼내 캡처가 프레임을 버렸다 (실측: 소리를 켜면 60fps 창이 23fps 로 녹화됨, 끄면 45fps 그대로)
+            string vgraph = Encoders.VideoChain(_encoder, variant, _s.ZeroCopy, gfx, ten) + "[v]";
             var fc = new StringBuilder();
-            fc.Append(Encoders.VideoChain(_encoder, variant, _s.ZeroCopy, gfx, ten)).Append("[v]");
 
             // ── 오디오 그래프 ──
             var desk = new List<int>(); int mic = -1;
             for (int i = 0; i < audio.Count; i++) { if (audio[i].Spec.IsMic) mic = i; else desk.Add(i); }
-            for (int i = 0; i < audio.Count; i++) fc.Append($";[{i}:a]aresample=async=1000[r{i}]");
+            for (int i = 0; i < audio.Count; i++) fc.Append(i == 0 ? "" : ";").Append($"[{i}:a]aresample=async=1000[r{i}]");
             string deskLabel = null;
             if (desk.Count == 1) deskLabel = "r" + desk[0];
             else if (desk.Count > 1)
@@ -476,7 +490,8 @@ namespace ReplayLite
             else if (deskLabel != null) tracks.Add(new KeyValuePair<string, string>(deskLabel, "시스템/게임"));
             else if (micLabel != null) tracks.Add(new KeyValuePair<string, string>(micLabel, "마이크"));
 
-            sb.Append("-filter_complex_threads 1 -filter_complex \"").Append(fc).Append("\" ");
+            sb.Append("-filter_complex_threads 1 -filter_complex \"").Append(vgraph).Append("\" ");
+            if (fc.Length > 0) sb.Append("-filter_complex \"").Append(fc).Append("\" ");
             sb.Append("-map \"[v]\" ");
             // PAL·NTSC 규격 프레임(25 · 29.97 · 59.94 …)을 고르면 편집 프로그램과 맞도록 고정 프레임으로 저장
             if (_s.BroadcastFps) sb.Append("-fps_mode cfr -r ").Append(_s.FpsRational).Append(' ');

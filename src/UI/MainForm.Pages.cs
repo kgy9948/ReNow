@@ -295,6 +295,11 @@ namespace ReplayLite.UI
             var tr = Card(f, "오디오 트랙 · 품질");
             Row(tr, "트랙 분리", L.Stack(Switch("트랙 분리 (1: 전체 믹스 · 2: 시스템/게임 · 3: 마이크)", _s.MultiTrack, v => _s.MultiTrack = v),
                                        L.Text("편집할 때 목소리만 줄이거나 뺄 수 있습니다 (OBS 멀티 트랙과 같음). 시스템 소리와 마이크를 둘 다 켰을 때만 적용.", true)));
+            int[] sync = { -200, -150, -100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100, 150, 200, 300 };
+            int syncSel = Array.IndexOf(sync, _s.AudioSyncMs); if (syncSel < 0) syncSel = Array.IndexOf(sync, 0);
+            Row(tr, "소리 싱크 보정", L.Stack(Combo(220, syncSel, v => _s.AudioSyncMs = sync[v],
+                    sync.Select(x => (object)(x == 0 ? I18n.T("맞춤 (기본)") : string.Format(I18n.T(x > 0 ? "소리 {0}ms 앞당기기" : "소리 {0}ms 늦추기"), Math.Abs(x)))).ToArray()),
+                L.Text("저장한 영상에서 소리가 화면보다 늦게(밀려서) 들리면 '앞당기기' 를 고릅니다. 다음 녹화부터 적용.", true)));
             int[] abr = { 96, 128, 160, 192, 256, 320 };
             Row(tr, "AAC 비트레이트", L.Row(Combo(110, Math.Max(0, Array.IndexOf(abr, _s.AudioBitrateKbps)), v => _s.AudioBitrateKbps = abr[v], abr.Select(x => (object)(x + " kbps")).ToArray())));
             UpdateAudioUi();

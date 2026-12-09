@@ -41,6 +41,7 @@ namespace ReplayLite
         [DataMember] public int OutputHeight;        // 0 = 원본
         [DataMember] public bool ZeroCopy;
         [DataMember] public int AudioBitrateKbps;
+        [DataMember] public int AudioSyncMs;           // 소리 싱크 보정: + 면 소리를 앞당김, − 면 늦춤 (ms)
 
         // ── 리플레이 / 저장 ─────────────────────
         [DataMember] public int ReplaySeconds;

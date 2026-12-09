@@ -2930,3 +2930,8 @@ Notify for Xiaomi 에 연결하지 못함 → Notify 를 최신으로 업데이�
 리듬 게임 (업로드)	Rhythm games (upload)
 오락실 · 홈케이드 리듬 게임 (사운드 볼텍스 · 츄니즘 같은 120Hz 기체). 빠르게 흐르는 노트가 뭉개지지 않게 높은 비트레이트 · 120fps, 세로 화면도 원본 그대로	Arcade and home-cab rhythm games (120 Hz cabinets like Sound Voltex or Chunithm). High bitrate so fast-scrolling notes stay sharp, 120fps, portrait screens kept as-is
 리듬 게임 플레이 영상을 유튜브 · 커뮤니티에 올리기 좋게. 원본 해상도(세로 화면 그대로) · 60fps · 높은 비트레이트	Rhythm game plays ready for YouTube or community uploads. Original resolution (portrait kept) · 60fps · high bitrate
+소리 싱크 보정	Audio sync offset
+맞춤 (기본)	In sync (default)
+소리 {0}ms 앞당기기	Audio {0} ms earlier
+소리 {0}ms 늦추기	Audio {0} ms later
+저장한 영상에서 소리가 화면보다 늦게(밀려서) 들리면 '앞당기기' 를 고릅니다. 다음 녹화부터 적용.	If sound lags behind the picture in saved clips, pick 'earlier'. Applies from the next recording.

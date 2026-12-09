@@ -145,7 +145,9 @@ namespace ReplayLite
             return double.IsNaN(o) ? _start : o;
         }
 
-        long Expected(double t) => (long)((t - Origin()) * OutRate);
+        /// <summary>소리 싱크 보정(초): + 면 소리를 이만큼 앞당겨 놓는다 (설정 › 오디오)</summary>
+        public static double AdvanceSec;
+        long Expected(double t) => (long)((t - Origin() - AdvanceSec) * OutRate);
 
         byte[] _silence = new byte[OutRate / 10 * OutChannels * 4]; // 100ms
         void WriteSilence(long frames)
