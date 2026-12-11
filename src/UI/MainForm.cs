@@ -61,7 +61,7 @@ namespace ReplayLite.UI
             var t = T.Cur;
             SuspendLayout();
             Text = "ReNow";
-            Icon = TrayApp.MakeIcon(t.Rec, false);
+            Icon = TrayApp.AppIcon(32);   // 통합 아이콘 (예전에는 동그라미 + 점을 직접 그렸음)
             // 배율을 크게 해도 화면(작업 영역)을 넘지 않게
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             ClientSize = new Size(Math.Min(T.Dpi(1080), wa.Width - 40), Math.Min(T.Dpi(760), wa.Height - 40));
@@ -874,6 +874,22 @@ namespace ReplayLite.UI
             var log = new TButton("로그 폴더 열기", BtnKind.Normal, "");
             log.Click += (s, e) => { try { Process.Start("explorer.exe", "\"" + Log.LogDir + "\""); } catch { } };
             Row(info, "문제 해결", log);
+            var report = new TButton("버그 리포트", BtnKind.Normal, "\uEBE8");
+            report.Click += (s, e) => NamuLabs.SupportCore.ShowBugReport(this, new NamuLabs.SupportInfo
+            {
+                App = "ReNow", Version = ApiServer.Version, ReportDir = Path.Combine(Log.LogDir, "reports"),
+                Files = { Log.LogPath, Log.LogPath + ".old", Path.Combine(Log.LogDir, "renow.old.log"), AppSettings.SettingsPath },
+                English = I18n.En, Dark = T.Cur.Dark, Accent = T.Cur.Accent
+            });
+            var mail = new TButton("이메일", BtnKind.Normal, "\uE715"); mail.Click += (s, e) => NamuLabs.SupportCore.OpenEmail();
+            var xb = new TButton("X", BtnKind.Normal, ""); xb.Click += (s, e) => NamuLabs.SupportCore.OpenX();
+            var donate = new TButton("후원", BtnKind.Normal, "\uEB51"); donate.Click += (s, e) => NamuLabs.SupportCore.OpenDonate();
+            var sup = new List<Control> { report, mail, xb };
+            if (NamuLabs.SupportCore.HasDiscord) { var dc = new TButton("Discord", BtnKind.Normal, ""); dc.Click += (s, e) => NamuLabs.SupportCore.OpenDiscord(); sup.Add(dc); }
+            sup.Add(donate);
+            var srow = L.Row(sup.ToArray());
+            foreach (Control b in srow.Controls) b.Margin = new Padding(0, 0, T.Dpi(6), 0);
+            Row(info, "문의 · 후원", srow);
             Span(info, L.Text("ReNow " + ApiServer.Version + " — OBS 리플레이 버퍼 방식의 초경량 녹화기.\n" +
                               "캡처: Windows.Graphics.Capture · 버퍼: 인코딩된 영상을 메모리에 보관(디스크 쓰기 없음) · 저장: 재인코딩 없이 즉시 컨테이너 변환.\n" +
                               "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · DeckNow 연동 · 테마 12종", true, 780));

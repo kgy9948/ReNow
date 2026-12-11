@@ -73,7 +73,9 @@ namespace ReplayLite
                     k.DeleteValue(oldName, false);
                     if (k.GetValue(name) == null) k.SetValue(name, ov);
                 }
-                if (k.GetValue(name) is string v && v.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0)
+                // exe 가 바뀌었거나, 다른 프로그램(LauncherNow 의 '로그온할 때 자동 실행' 등)이 --tray 없이 등록해 창이 뜨는 경우 고침
+                if (k.GetValue(name) is string v && (v.IndexOf(exe, StringComparison.OrdinalIgnoreCase) < 0
+                    || (args ?? "").Split(' ').Any(a => a.StartsWith("--") && v.IndexOf(a, StringComparison.OrdinalIgnoreCase) < 0)))
                     k.SetValue(name, ($"\"{exe}\" {args}" + (v.Contains("--elevate") ? " --elevate" : "")).Trim());
             }
             catch { }

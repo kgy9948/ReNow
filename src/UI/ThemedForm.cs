@@ -317,12 +317,19 @@ namespace ReplayLite.UI
             foreach (var kv in CapRects()) DrawCap(g, kv.Key, kv.Value, kv.Key == _hover, kv.Key == _down && kv.Key == _hover, active);
         }
 
+        static Bitmap _appIcon; static int _appIconPx;
+        /// <summary>제목 줄 아이콘: 통합 아이콘 (app.ico) — 예전 동그라미 + 점 그림은 쓰지 않음</summary>
         static void DrawAppIcon(Graphics g, Rectangle r)
         {
-            var t = T.Cur;
-            using (var pen = new Pen(t.Chrome == Chrome.XP ? Color.White : t.TitleText, Math.Max(1.5f, r.Width / 9f))) g.DrawEllipse(pen, r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2);
-            float d = r.Width * 0.45f;
-            using (var b = new SolidBrush(t.Rec)) g.FillEllipse(b, r.X + (r.Width - d) / 2, r.Y + (r.Height - d) / 2, d, d);
+            if (_appIcon == null || _appIconPx != r.Width)
+            {
+                _appIcon?.Dispose(); _appIconPx = r.Width;
+                using (var ico = TrayApp.AppIcon(r.Width <= 16 ? 16 : r.Width <= 24 ? 24 : 32)) _appIcon = ico.ToBitmap();
+            }
+            var keep = g.InterpolationMode;
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            g.DrawImage(_appIcon, r);
+            g.InterpolationMode = keep;
         }
 
         void DrawCap(Graphics g, Cap c, Rectangle r, bool hover, bool down, bool active)

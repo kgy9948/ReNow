@@ -57,6 +57,12 @@ namespace ReplayLite
             StartupManager.Repair(StartupName, "ReplayLite" + Program.Profile, Application.ExecutablePath, StartupArgs);
             if (string.IsNullOrEmpty(Settings.StartupMode))
                 Settings.StartupMode = Settings.StartWithWindows ? StartupManager.Detect(StartupName) : "off";
+            else if (Program.Profile.Length == 0)
+            {
+                // 설정이 실제 등록과 다르면 (예: '서비스처럼'인데 작업이 없고 Run 값만 있음) 실제 등록을 보여 줌
+                string real = StartupManager.Detect(StartupName);
+                if (real != Settings.StartupMode) { Log.Write("시작 방식 설정(" + Settings.StartupMode + ")이 실제 등록(" + real + ")과 달라 맞춤"); Settings.StartupMode = real; Settings.Save(); }
+            }
             Theme.SetFontOverride(Settings.FontFamily);
             Theme.SetFontScale(Settings.FontSizePercent);
             // DeckNow 와 테마 맞추기: 꺼져 있는 동안 DeckNow 에서 바꾼 테마를 따라감
@@ -756,6 +762,17 @@ namespace ReplayLite
             if (_exiting) return;
             string t = "ReNow · " + FirstLine(StatusLine());
             _tray.Text = t.Length > 63 ? t.Substring(0, 62) + "…" : t;
+        }
+
+        /// <summary>실행 파일에 넣은 통합 아이콘 (app.ico) 의 px 크기</summary>
+        public static Icon AppIcon(int px)
+        {
+            try
+            {
+                using (var stream = typeof(TrayApp).Assembly.GetManifestResourceStream("app.ico"))
+                using (var icon = new Icon(stream, new Size(px, px))) return (Icon)icon.Clone();
+            }
+            catch { try { return Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { return MakeIcon(Color.Red, false); } }
         }
 
         public static Icon MakeIcon(Color dot, bool error)
