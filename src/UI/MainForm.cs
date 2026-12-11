@@ -517,8 +517,22 @@ namespace ReplayLite.UI
             if (clips.Count == 0) Span(rc, L.Text("아직 저장한 클립이 없습니다. 게임 중에 저장 단축키를 눌러 보세요.", true));
             else
             {
-                var strip = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty, MaximumSize = new Size(T.Dpi(900), 0) };
+                // 줄 수를 카드의 실제 폭으로 직접 계산한다. 자동 크기 + 줄바꿈 FlowLayoutPanel 은 표(TableLayoutPanel)가
+                // 좁은 폭으로 재서 한 줄에 하나씩(6줄) 높이를 잡아, 최근 클립 아래에 큰 빈 칸이 생겼다
+                var strip = new FlowLayoutPanel { AutoSize = false, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty };
                 foreach (var clip in clips) strip.Controls.Add(ClipTile(clip, T.Dpi(200)));
+                void FitStrip()
+                {
+                    if (strip.Controls.Count == 0 || strip.IsDisposed) return;
+                    var tile = strip.Controls[0];
+                    int tw = tile.Width + tile.Margin.Horizontal, th = tile.Height + tile.Margin.Vertical;
+                    int w = Math.Max(tw, Math.Min(T.Dpi(900), rc.Width - rc.Padding.Horizontal));
+                    int per = Math.Max(1, w / tw), rows = (strip.Controls.Count + per - 1) / per;
+                    var sz = new Size(per * tw, rows * th);
+                    if (strip.Size != sz) { strip.MinimumSize = strip.MaximumSize = Size.Empty; strip.Size = sz; strip.MinimumSize = strip.MaximumSize = sz; }
+                }
+                rc.SizeChanged += (s, e) => FitStrip();
+                FitStrip();
                 Span(rc, strip);
             }
 

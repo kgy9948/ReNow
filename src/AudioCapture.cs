@@ -261,10 +261,10 @@ namespace ReplayLite
                         if (_dev != null) { try { Marshal.ReleaseComObject(_dev); } catch { } _dev = null; }
                         if (!quiet) Log.Write(spec.Label + ": 고른 장치가 연결돼 있지 않아 기본 장치를 사용합니다 (다시 연결되면 바꿈)");
                         _wantedMissing = true;
-                        Check(_en.GetDefaultAudioEndpoint(_flow, 0, out _dev));
+                        _dev = DefaultEndpoint(quiet);
                     }
                 }
-                else Check(_en.GetDefaultAudioEndpoint(_flow, 0, out _dev));
+                else _dev = DefaultEndpoint(quiet);
                 Check(_dev.GetId(out _id));
                 Name = AudioDevices.FriendlyName(_dev) ?? "";
                 Guid iid = typeof(IAudioClient).GUID;
@@ -295,6 +295,55 @@ namespace ReplayLite
 
         static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
 
+        /// <summary>
+        /// 'Windows 기본' 장치. 녹음(마이크)일 때 기본 장치가 DeckNow 가상 마이크(VB-CABLE)인데 DeckNow 의 마이크 모드가 꺼져 있으면
+        /// 그 장치는 소리가 없다 (VB-CABLE 을 설치하면 Windows 가 기본 녹음 장치로 잡는 경우가 많음) → 실제 마이크를 대신 쓴다.
+        /// 이 때문에 '가끔 마이크가 안 잡히고 영상에 마이크만 녹음이 안 되던' 문제가 있었다.
+        /// </summary>
+        IMMDevice DefaultEndpoint(bool quiet)
+        {
+            Check(_en.GetDefaultAudioEndpoint(_flow, 0, out IMMDevice d));
+            if (_flow != 1 || !MicMonitor.IsDeckNowCable(AudioDevices.FriendlyName(d)) || DeckNowMicOn()) return d;
+            IMMDevice pick = null;
+            try
+            {
+                if (_en.GetDefaultAudioEndpoint(_flow, 1 /* eCommunications */, out IMMDevice c) >= 0 && c != null)
+                {
+                    if (!MicMonitor.IsDeckNowCable(AudioDevices.FriendlyName(c)) && IsActive(c)) pick = c; else Marshal.ReleaseComObject(c);
+                }
+                if (pick == null && _en.EnumAudioEndpoints(_flow, 1 /* ACTIVE */, out IMMDeviceCollection col) >= 0 && col != null)
+                {
+                    col.GetCount(out int n);
+                    for (int i = 0; i < n && pick == null; i++)
+                    {
+                        if (col.Item(i, out IMMDevice x) < 0 || x == null) continue;
+                        string nm = AudioDevices.FriendlyName(x) ?? "";
+                        if (!MicMonitor.IsDeckNowCable(nm) && nm.IndexOf("Steam Streaming", StringComparison.OrdinalIgnoreCase) < 0) pick = x; else Marshal.ReleaseComObject(x);
+                    }
+                    Marshal.ReleaseComObject(col);
+                }
+            }
+            catch { }
+            if (pick == null) return d;
+            Marshal.ReleaseComObject(d);
+            if (!quiet && !_warnedCable) { _warnedCable = true; Log.Write(_spec.Label + ": Windows 기본 녹음 장치가 DeckNow 가상 마이크인데 DeckNow 마이크 모드가 꺼져 있어 실제 마이크(" + AudioDevices.FriendlyName(pick) + ")를 씁니다"); }
+            return pick;
+        }
+        static bool _warnedCable;
+
+        /// <summary>DeckNow 의 마이크 모드(내 마이크 + 사운드보드 → 가상 마이크)가 켜져 있나 — DeckNow 설정 파일로 판단</summary>
+        static bool DeckNowMicOn()
+        {
+            try
+            {
+                string f = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCLink", "config.json");
+                if (!System.IO.File.Exists(f)) return false;
+                string j = System.IO.File.ReadAllText(f);
+                return System.Text.RegularExpressions.Regex.IsMatch(j, "\"voice\"\\s*:\\s*\\{[^{}]*?\"mode\"\\s*:\\s*\"mic\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            }
+            catch { return false; }
+        }
+
         static bool IsActive(IMMDevice d)
         {
             try { return d.GetState(out int st) >= 0 && st == 1; } catch { return false; }   // DEVICE_STATE_ACTIVE
@@ -322,7 +371,9 @@ namespace ReplayLite
                         if (back) { if (!_quiet) Log.Write(_spec.Label + ": 고른 장치가 다시 연결됨 → 바꿈"); return true; }
                     }
                 }
-                if (_en.GetDefaultAudioEndpoint(_flow, 0, out IMMDevice d) < 0 || d == null) return true;
+                IMMDevice d;
+                try { d = DefaultEndpoint(true); } catch { return true; }
+                if (d == null) return true;
                 d.GetId(out string id);
                 Marshal.ReleaseComObject(d);
                 return id != _id;
