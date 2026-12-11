@@ -179,8 +179,8 @@ namespace ReplayLite.UI
                 var st = Get(_ocx, "settings");
                 Set(st, "autoStart", false);
                 Set(st, "volume", 100);
-                Set(_ocx, "URL", _path);
                 _wmp.BringToFront();
+                OpenPreviewMedia();
                 Log.Write("빠른 공유: 미리 보기 열기 (Windows Media Player)");
             }
             catch (Exception ex)
@@ -189,6 +189,45 @@ namespace ReplayLite.UI
                 UseStill();
             }
             _tick.Start();
+        }
+
+        // Media Player 는 영상 안의 오디오 트랙을 전부 한꺼번에 재생한다 (시험: 둘째 트랙에만 있는 소리도 들림).
+        // ReNow 의 멀티 트랙 클립 (1 = 전체 믹스 · 2 = 시스템 · 3 = 마이크) 을 그대로 열면 게임 소리 · 목소리가 두세 번 겹쳐 울렸다
+        // → 트랙이 둘 이상이면 첫 트랙(전체 믹스)만 남긴 미리 보기용 사본(다시 압축 없이 복사)을 연다. 내보내기는 원래도 첫 트랙만 씀
+        string _previewCopy;
+        bool _urlSet;   // 미리 보기 사본을 만드는 동안은 '열 수 없음' 시간을 세지 않음
+        async void OpenPreviewMedia()
+        {
+            string url = _path;
+            try
+            {
+                url = await Task.Run(() =>
+                {
+                    if (ClipLibrary.AudioTrackCount(_s, _path) <= 1) return _path;
+                    string ff = ReplayEngine.FindFfmpeg(_s);
+                    if (ff == null) return _path;
+                    string dir = Path.Combine(Path.GetTempPath(), "ReNow-preview");
+                    Directory.CreateDirectory(dir);
+                    foreach (var old in Directory.GetFiles(dir)) try { if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddHours(-12)) File.Delete(old); } catch { }
+                    string dst = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(_path));
+                    Encoders.RunCapture(ff, $"-hide_banner -loglevel error -y -i \"{_path}\" -map 0:v:0 -map 0:a:0 -c copy \"{dst}\"", 120000, out int code);
+                    if (code != 0 || !File.Exists(dst)) { try { File.Delete(dst); } catch { } return _path; }
+                    _previewCopy = dst;
+                    return dst;
+                });
+            }
+            catch { url = _path; }
+            if (IsDisposed || _ocx == null) { DeletePreviewCopy(); return; }
+            _urlSet = true;
+            try { Set(_ocx, "URL", url); } catch (Exception ex) { Log.Write("빠른 공유: 미리 보기 열기 실패 " + ex.Message); }
+            if (url != _path) Log.Write("빠른 공유: 오디오 트랙이 여러 개라 미리 보기는 전체 믹스 트랙만 재생");
+        }
+
+        void DeletePreviewCopy()
+        {
+            var f = _previewCopy; _previewCopy = null;
+            if (f == null) return;
+            for (int i = 0; i < 5; i++) { try { File.Delete(f); return; } catch { System.Threading.Thread.Sleep(100); } }
         }
 
         void UseStill()
@@ -206,6 +245,7 @@ namespace ReplayLite.UI
             try { if (_ocx != null) { Call(Get(_ocx, "controls"), "stop"); Set(_ocx, "URL", ""); } } catch { }
             try { _wmp?.Dispose(); } catch { }
             _ocx = null; _wmp = null;
+            DeletePreviewCopy();
         }
 
         int PlayState() { try { return _ocx == null ? 0 : (int)Get(_ocx, "playState"); } catch { return 0; } }
@@ -218,7 +258,7 @@ namespace ReplayLite.UI
         {
             if (_ocx == null || _cropMode) return;
             // 열리지 않으면 (Media Player 없음 · 코덱 없음) 멈춘 프레임으로
-            if (!_wmpFailed && _loadChecks < 100)
+            if (!_wmpFailed && _urlSet && _loadChecks < 100)
             {
                 _loadChecks++;
                 double d = 0; try { var m = Get(_ocx, "currentMedia"); if (m != null) d = (double)Get(m, "duration"); } catch { }
