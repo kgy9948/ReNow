@@ -128,6 +128,7 @@ namespace ReplayLite
                     tm.Tick += (s, e) => { tm.Stop(); if (args.Contains("--shot-wizard")) { UI.DevShots.RunWizard(app, shotDir); return; } int oi = Array.IndexOf(args, "--shot-pages"); UI.DevShots.Run(app, shotDir, args.Contains("--shot-max"), oi >= 0 && oi + 1 < args.Length ? args[oi + 1].Split(',') : null); };
                     tm.Start();
                 }
+                Application.ApplicationExit += (s, e) => SentCleanup.Flush();
                 Application.Run(app);
                 GC.KeepAlive(mutex);
             }

@@ -112,6 +112,9 @@ namespace ReplayLite.UI
                 _targets.Controls.Add(b);
             }
             bottom.Controls.Add(_targets);
+            var del = new TCheck("전송 후 삭제 (만든 파일을 1분 뒤 휴지통으로 · 원본 클립은 그대로)") { Checked = s.ShareDeleteAfter, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(6)) };
+            del.CheckedChanged += (o, e) => { _s.ShareDeleteAfter = del.Checked; _s.Save(); if (del.Checked && _result != null && File.Exists(_result)) SentCleanup.Schedule(_result); };
+            bottom.Controls.Add(del);
             _info = L.Text("", true, 1100);
             bottom.Controls.Add(_info);
             var mk = L.Row();
@@ -498,6 +501,11 @@ namespace ReplayLite.UI
                     msg += "\n" + I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요.");
                 }
                 else if (tg.Url != null) msg += "\n" + I18n.T("업로드 페이지를 열고, 탐색기에 골라 둔 파일을 끌어다 놓으세요.");
+                if (_s.ShareDeleteAfter)
+                {
+                    SentCleanup.Schedule(_result);
+                    msg += "\n" + I18n.T($"전송 후 삭제: {SentCleanup.DelaySeconds}초 뒤 이 파일을 휴지통으로 옮깁니다.");
+                }
                 _status.Text = msg;
                 ShowAfter(tg);
             }

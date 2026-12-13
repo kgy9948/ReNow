@@ -161,6 +161,8 @@ namespace ReplayLite
         [DataMember] public string ApiKey;
         [DataMember] public string DiscordWebhook;
         [DataMember] public int ShareTargetMB;
+        /// <summary>빠른 편집 · 보내기: 만든 파일을 1분 뒤 휴지통으로</summary>
+        [DataMember] public bool ShareDeleteAfter;
 
         // ── 2.0: 테마 ───────────────────────────
         [DataMember] public string Theme;

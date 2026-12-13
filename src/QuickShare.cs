@@ -36,6 +36,50 @@ namespace ReplayLite
         public string Suffix = "_edit";
     }
 
+    /// <summary>'전송 후 삭제': 만든 파일을 1분 뒤 휴지통으로 옮긴다 (다른 앱이 쓰는 중이면 15초 뒤 다시). 그 전에 ReNow 를 끄면 끌 때 옮긴다.</summary>
+    public static class SentCleanup
+    {
+        public const int DelaySeconds = 60;
+        // (경로, 만든 시각): 같은 이름으로 새로 만든 파일은 자기 차례(1분 뒤)에만 지운다
+        static readonly List<KeyValuePair<string, DateTime>> _pending = new List<KeyValuePair<string, DateTime>>();
+
+        public static void Schedule(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+            var item = new KeyValuePair<string, DateTime>(path, File.GetLastWriteTimeUtc(path));
+            lock (_pending) { if (_pending.Contains(item)) return; _pending.Add(item); }
+            Task.Run(async () =>
+            {
+                await Task.Delay(DelaySeconds * 1000).ConfigureAwait(false);
+                for (int i = 0; i < 20 && !TryRecycle(item); i++) await Task.Delay(15000).ConfigureAwait(false);
+                lock (_pending) _pending.Remove(item);
+            });
+        }
+
+        /// <summary>ReNow 를 끌 때: 아직 남은 파일을 바로 옮긴다</summary>
+        public static void Flush()
+        {
+            KeyValuePair<string, DateTime>[] a; lock (_pending) a = _pending.ToArray();
+            foreach (var p in a) TryRecycle(p);
+        }
+
+        /// <summary>없거나 다른 파일로 바뀌었으면 끝(true). 다른 앱이 열고 있으면 false (나중에 다시)</summary>
+        static bool TryRecycle(KeyValuePair<string, DateTime> item)
+        {
+            string path = item.Key;
+            try
+            {
+                if (!File.Exists(path) || File.GetLastWriteTimeUtc(path) != item.Value) return true;
+                using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+                ClipLibrary.Recycle(path);
+                Log.Write("전송 후 삭제: 휴지통으로 옮김 " + Path.GetFileName(path));
+                return true;
+            }
+            catch (IOException) { return false; }
+            catch (Exception ex) { Log.Write("전송 후 삭제 실패: " + ex.Message); return true; }
+        }
+    }
+
     /// <summary>빠른 공유: 컷 편집 결과를 보낼 곳 규격으로 만들고 보내기 쉽게 준비한다</summary>
     public static class QuickShare
     {
@@ -44,6 +88,8 @@ namespace ReplayLite
             new ShareTarget { Id = "file", Name = "파일로 저장", Icon = "", Hint = "원본 해상도 · 높은 화질 mp4 (H.264). 클립과 같은 폴더에 저장합니다.", Suffix = "_edit" },
             new ShareTarget { Id = "discord", Name = "디스코드", Icon = "", Discord = true, Paste = true, MaxH = 1080, TargetMB = Math.Max(1, s.ShareTargetMB), Url = "discord://-/channels/@me",
                               Hint = $"{Math.Max(1, s.ShareTargetMB)}MB 이하로 맞춤 (무료 업로드 한도, 연동 · 공유에서 바꿀 수 있음). 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)", Suffix = "_discord" },
+            new ShareTarget { Id = "nitro", Name = "디스코드 (니트로)", Icon = "", Discord = true, Paste = true, TargetMB = 500, Url = "discord://-/channels/@me",
+                              Hint = "500MB 이하로 맞춤 (니트로 업로드 한도) · 원본 해상도. 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)", Suffix = "_discord" },
             new ShareTarget { Id = "kakao", Name = "카카오톡", Icon = "", Paste = true, MaxH = 1080, Kbps = 8000,
                               Hint = "1080p · 가벼운 용량. 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)", Suffix = "_kakao" },
             new ShareTarget { Id = "youtube", Name = "유튜브", Icon = "", Url = "https://www.youtube.com/upload",
