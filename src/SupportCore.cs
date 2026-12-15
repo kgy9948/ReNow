@@ -32,7 +32,7 @@ namespace NamuLabs
     public static class SupportCore
     {
         public const string Email = "kgy9948@naver.com";
-        public const string XUrl = "https://x.com/Str_berry_misu";
+        public const string XUrl = "https://x.com/daenamu_Labs";
         public const string DonateUrl = "https://kgy9948.github.io/#support";
         /// <summary>디스코드 초대 링크 (비면 버튼 숨김)</summary>
         public const string DiscordUrl = "";
