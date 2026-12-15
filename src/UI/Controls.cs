@@ -483,6 +483,15 @@ namespace ReplayLite.UI
                 else if (e.KeyCode == Keys.Enter) { Commit(); e.Handled = e.SuppressKeyPress = true; }
             };
             Box.LostFocus += (s, e) => Commit();
+            // 입력하는 대로 값에 반영 (Enter · 포커스 이동 없이 바로 '추가' 등을 눌러도 적용). 글자는 Enter · 포커스 이동 때 정리
+            Box.TextChanged += (s, e) =>
+            {
+                if (!decimal.TryParse(Box.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out var v)) return;
+                v = Math.Max(Minimum, Math.Min(Maximum, v));
+                if (v == _value) return;
+                _value = v;
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+            };
             Box.MouseWheel += (s, e) => Value += e.Delta > 0 ? Increment : -Increment;
             MouseDown += (s, e) =>
             {
