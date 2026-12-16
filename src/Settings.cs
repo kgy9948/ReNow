@@ -105,6 +105,8 @@ namespace ReplayLite
         [DataMember] public int ShortSeconds;         // '짧게 저장' 길이
         [DataMember] public int HotkeyShortKeys;
         [DataMember] public int HotkeyToggleKeys;
+        [DataMember] public int HotkeyRecordKeys;      // 녹화 시작/정지
+        [DataMember] public int HotkeyRecordPauseKeys; // 녹화 일시정지/다시 시작
         [DataMember] public bool AutoGameFallbackMonitor;
         [DataMember] public bool Preview;              // 녹화 화면 미리 보기 (기본 꺼짐)
         [DataMember] public string VideoDevice;        // 캡처보드 · 웹캠 (DirectShow 이름)
@@ -293,6 +295,8 @@ namespace ReplayLite
             ShortSeconds = 15;
             HotkeyShortKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F9);
             HotkeyToggleKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F8);
+            HotkeyRecordKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F11);
+            HotkeyRecordPauseKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F12);
             AutoGameFallbackMonitor = true;
             ExtraGameExes = "";
 

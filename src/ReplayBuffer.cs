@@ -108,6 +108,7 @@ namespace ReplayLite
         {
             lock (_lock)
             {
+                RecCloseLocked();   // 녹화 중이면 새 조각으로 (타임스탬프 체계가 바뀜)
                 _session = new Session { Id = ++_sessionCounter };
                 _current = null;
                 _carryLen = 0;
@@ -211,6 +212,7 @@ namespace ReplayLite
                 _chunks.AddLast(_current);
             }
 
+            if (_recOn) RecPacket(s, p, o, key);
             if (_current == null) return;     // 첫 키프레임 이전 데이터는 버림
 
             var c = _current;
@@ -228,6 +230,81 @@ namespace ReplayLite
             c.Bytes += PacketSize;
             c.EndMs = now;
             _totalBytes += PacketSize;
+        }
+
+        // ── 녹화: 들어오는 스트림을 다시 인코딩하지 않고 그대로 파일(조각)에 씀 ──
+        Func<Stream> _recOpen;
+        Stream _recOut;
+        Session _recSession;
+        bool _recOn;
+        long _recBytes;
+        /// <summary>녹화 중 쓰기 오류 (없으면 null)</summary>
+        public string RecError { get { lock (_lock) return _recError; } }
+        string _recError;
+        public long RecBytes { get { lock (_lock) return _recBytes; } }
+        /// <summary>녹화한 영상이 HEVC 인지 (mp4 로 옮길 때 hvc1 태그)</summary>
+        public bool RecIsHevc { get { lock (_lock) return _recHevc; } set { lock (_lock) _recHevc = value; } }
+        bool _recHevc;
+        /// <summary>지금 조각에 쓰는 중인지 (첫 키프레임을 기다리는 동안은 false)</summary>
+        public bool RecWriting { get { lock (_lock) return _recOut != null; } }
+
+        /// <summary>녹화 시작 · 다시 시작: openSegment 가 연 새 조각에 씀.
+        /// preroll = true(시작): 지금 GOP 부터 바로 / false(일시정지 뒤 다시 시작): 다음 키프레임부터 (멈춘 동안의 화면이 들어가지 않게)</summary>
+        public void RecBegin(Func<Stream> openSegment, bool preroll = true)
+        {
+            lock (_lock)
+            {
+                RecCloseLocked(); _recOpen = openSegment; _recError = null; _recOn = true;
+                // 지금 GOP(마지막 키프레임부터 지금까지)를 먼저 써서 누른 순간부터 빠짐없이 녹화 (앞에 최대 키프레임 간격만큼 더 들어감)
+                var c = _current;
+                if (!preroll || c == null || c.Session != _session || c.Blocks.Count == 0) return;
+                try
+                {
+                    _recOut = _recOpen();
+                    _recSession = c.Session;
+                    if (c.Session.VideoStreamType == 0x24) _recHevc = true;
+                    if (c.Session.Pat != null) _recOut.Write(c.Session.Pat, 0, PacketSize);
+                    if (c.Session.Pmt != null) _recOut.Write(c.Session.Pmt, 0, PacketSize);
+                    for (int i = 0; i < c.Blocks.Count; i++)
+                    {
+                        int len = i == c.Blocks.Count - 1 ? c.LastLen : BlockSize;
+                        _recOut.Write(c.Blocks[i], 0, len); _recBytes += len;
+                    }
+                }
+                catch (Exception ex) { _recError = ex.Message; _recOn = false; RecCloseLocked(); }
+            }
+        }
+
+        /// <summary>일시정지 · 정지: 지금 조각을 닫고 그만 씀</summary>
+        public void RecEnd()
+        {
+            lock (_lock) { _recOn = false; RecCloseLocked(); }
+        }
+
+        void RecCloseLocked()
+        {
+            if (_recOut != null) { try { _recOut.Dispose(); } catch { } _recOut = null; }
+            _recSession = null;
+        }
+
+        void RecPacket(Session s, byte[] p, int o, bool key)
+        {
+            if (_recOut != null && _recSession != s) RecCloseLocked();
+            if (_recOut == null)
+            {
+                if (!key || _recOpen == null) return;            // 조각은 항상 키프레임에서 시작
+                try
+                {
+                    _recOut = _recOpen();
+                    _recSession = s;
+                    if (s.VideoStreamType == 0x24) _recHevc = true;
+                    if (s.Pat != null) _recOut.Write(s.Pat, 0, PacketSize);
+                    if (s.Pmt != null) _recOut.Write(s.Pmt, 0, PacketSize);
+                }
+                catch (Exception ex) { _recError = ex.Message; _recOn = false; RecCloseLocked(); return; }
+            }
+            try { _recOut.Write(p, o, PacketSize); _recBytes += PacketSize; }
+            catch (Exception ex) { _recError = ex.Message; _recOn = false; RecCloseLocked(); }
         }
 
         static byte[] Copy(byte[] p, int o)

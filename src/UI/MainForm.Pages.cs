@@ -701,6 +701,8 @@ namespace ReplayLite.UI
             Row(h, "리플레이 저장", HotkeyInput((Keys)_s.HotkeyKeys, k => _s.HotkeyKeys = (int)k));
             Row(h, "짧게 저장", HotkeyInput((Keys)_s.HotkeyShortKeys, k => _s.HotkeyShortKeys = (int)k));
             Row(h, "버퍼 켜기/끄기", HotkeyInput((Keys)_s.HotkeyToggleKeys, k => _s.HotkeyToggleKeys = (int)k));
+            Row(h, "녹화 시작/정지", HotkeyInput((Keys)_s.HotkeyRecordKeys, k => _s.HotkeyRecordKeys = (int)k));
+            Row(h, "녹화 일시정지", HotkeyInput((Keys)_s.HotkeyRecordPauseKeys, k => _s.HotkeyRecordPauseKeys = (int)k));
             Row(h, "오버레이 열기", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("ReNow 오버레이를 켰을 때만 (오버레이 · 알림 페이지)")));
 
             var fl = Card(f, "파일");

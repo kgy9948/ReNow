@@ -149,7 +149,9 @@ namespace ReplayLite.UI
         // ─────────────────────────────────────────────────────────────
         //  페이지
         // ─────────────────────────────────────────────────────────────
-        public void ShowPage(string key)
+        // 그리기를 멈춘 채 페이지를 바꾸고 한 번에 그림 (바꾸는 동안 검은 칸 · 회색 칸이 보이지 않게)
+        public void ShowPage(string key) => NoFlicker.Freeze(this, () => ShowPageCore(key));
+        void ShowPageCore(string key)
         {
             if (!_builders.ContainsKey(key)) key = "home";
             if (_page == "capture" && key != "capture") UnregisterThumb();
@@ -395,7 +397,8 @@ namespace ReplayLite.UI
         // ═════════════════════════════════════════════════════════════
         Label _homeState, _homeDetail, _homeBufText;
         TProgress _homeBar;
-        TButton _homeToggle;
+        TButton _homeToggle, _homeRec, _homeRecPause;
+        Label _homeRecText;
         Panel _stateDot;
 
         void BuildHome(FlowLayoutPanel f)
@@ -506,8 +509,18 @@ namespace ReplayLite.UI
             var actions = L.Row(_homeToggle, btnFolder, btnClips);
             actions.Margin = new Padding(0, T.Dpi(8), 0, 0);
             Span(c, actions);
+            // 녹화: 시작 · 일시정지 · 정지 (리플레이와 같은 화면 · 음질, 정지하면 저장 폴더에 파일)
+            _homeRec = new TButton("녹화 시작", BtnKind.Danger, "\uE7C8");
+            _homeRec.Click += (s, e) => { _app.RecordToggle(); UpdateHome(); };
+            _homeRecPause = new TButton("일시정지", BtnKind.Normal, "\uE769");
+            _homeRecPause.Click += (s, e) => { _app.RecordPause(); UpdateHome(); };
+            _homeRecText = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(6), T.Dpi(8), 0, 0) };
+            var recRow = L.Row(_homeRec, _homeRecPause, _homeRecText);
+            recRow.Margin = new Padding(0, T.Dpi(8), 0, 0);
+            Span(c, recRow);
             var hk = L.Text("단축키: 저장 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyKeys) + "  ·  짧게 저장 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyShortKeys)
-                            + "  ·  버퍼 켜기/끄기 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyToggleKeys) + "   (저장 · 단축키 에서 변경)", true, 800);
+                            + "  ·  버퍼 켜기/끄기 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyToggleKeys)
+                            + "\n녹화 시작/정지 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyRecordKeys) + "  ·  녹화 일시정지 " + HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyRecordPauseKeys) + "   (저장 · 단축키 에서 변경)", true, 800);
             hk.Margin = new Padding(0, T.Dpi(8), 0, 0);
             Span(c, hk);
 
@@ -618,6 +631,18 @@ namespace ReplayLite.UI
             _homeToggle.Text = e.Running ? "버퍼 일시정지" : "버퍼 시작";
             _homeToggle.Icon = e.Running ? "" : "";
             _homeToggle.Fit();
+            var rs = _app.Rec.State;
+            _homeRec.Text = rs == RecState.Off ? "녹화 시작" : rs == RecState.Finishing ? "저장 중…" : "녹화 정지";
+            _homeRec.Icon = rs == RecState.Off ? "\uE7C8" : "\uE71A";
+            _homeRec.Enabled = rs != RecState.Finishing;
+            _homeRec.Fit();
+            _homeRecPause.Text = rs == RecState.Paused ? "다시 시작" : "일시정지";
+            _homeRecPause.Icon = rs == RecState.Paused ? "\uE768" : "\uE769";
+            _homeRecPause.Enabled = rs == RecState.On || rs == RecState.Paused;
+            _homeRecPause.Fit();
+            string rt = _app.RecText ?? "버퍼와 같은 화면 · 소리를 처음부터 끝까지 녹화합니다 (정지하면 저장 폴더에 파일)";
+            if (_homeRecText.Text != rt) _homeRecText.Text = rt;
+            _homeRecText.ForeColor = rs == RecState.On ? T.Cur.Rec : T.Cur.SubText;
             _stateDot.Invalidate();
         }
 

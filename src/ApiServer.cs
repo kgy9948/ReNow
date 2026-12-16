@@ -122,6 +122,15 @@ namespace ReplayLite
                     return;
                 }
 
+                // 녹화: POST ?action=start|stop|toggle|pause|resume|pausetoggle
+                if (path == "/api/record" && m == "POST")
+                {
+                    var r = await _app.RecordFromApi(req.QueryString["action"] ?? "toggle");
+                    await Json(res, r.Ok ? 200 : 409, MiniJson.O("ok", r.Ok, "path", r.Path, "seconds", r.Seconds, "message", r.Message,
+                                                                   "recording", _app.Rec.State.ToString().ToLowerInvariant()));
+                    return;
+                }
+
                 if (path == "/api/buffer" && m == "POST")
                 {
                     _app.BufferFromApi(req.QueryString["action"] ?? "toggle");

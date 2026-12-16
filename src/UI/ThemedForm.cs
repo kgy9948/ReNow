@@ -31,6 +31,7 @@ namespace ReplayLite.UI
         {
             // 다국어: 붙는 컨트롤 · 바뀌는 글자를 영어로 (한국어 설정이면 아무것도 안 함)
             I18n.Apply(this);
+            NoFlicker.CloakUntilPainted(this);   // 처음 뜰 때 검은 화면 · 반쯤 그린 모습 안 보이게
             var t = T.Cur;
             AutoScaleMode = AutoScaleMode.None;
             FormBorderStyle = FormBorderStyle.Sizable;

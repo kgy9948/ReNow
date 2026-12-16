@@ -37,6 +37,7 @@
 |---|---|
 | ⏪ **리플레이 버퍼** | 15초–5분, 단축키 한 번(기본 `Ctrl + Alt + F10`)으로 저장. 재인코딩 없이 보통 1초 이내 |
 | ✂️ **짧게 저장** | 별도 단축키로 최근 15초만 (`Ctrl + Alt + F9`) |
+| ⏺️ **녹화** | 처음부터 끝까지 녹화 · 일시정지 · 정지 (`Ctrl + Alt + F11` 시작/정지, `Ctrl + Alt + F12` 일시정지). 버퍼와 같은 인코딩을 그대로 파일로 써서 인코더를 하나 더 돌리지 않음. 홈 · 트레이 · DeckNow 에서도 |
 | 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) · **캡처보드 · 웹캠** (콘솔 · 카메라 리플레이) |
 | 👁️ **미리 보기** | 지금 녹화되는 화면을 홈에서 작게 (기본 꺼짐, 같은 캡처를 나눠 써서 부담 거의 없음) |
 | 🚀 **GPU 직결** | Windows.Graphics.Capture → NVENC / AMF / QSV, CPU 복사 0회. 실패하면 호환 모드로 자동 전환 |
@@ -120,6 +121,7 @@
    - *프로그램(exe) 기준*으로 연결하면 게임을 껐다 켜도 자동으로 다시 연결됩니다.
 3. **저장 및 적용** → 창을 닫아도 트레이에서 계속 동작합니다.
 4. 기본 단축키 **Ctrl + Alt + F10** → 최근 30초가 `동영상\ReNow`에 저장됩니다.
+5. 처음부터 끝까지 남기려면 **Ctrl + Alt + F11** 로 녹화 시작, **Ctrl + Alt + F12** 로 일시정지/다시 시작, 다시 **Ctrl + Alt + F11** 로 정지하면 같은 폴더에 `…_녹화.mp4` 로 저장됩니다.
 
 트레이 아이콘 색: 🔴 버퍼링 중 · 🟠 대상 대기/시작 중 · ⚪ 일시정지 · 진한 빨강+! 오류
 
@@ -184,7 +186,7 @@ dotnet build -c Release
 
 **ReNow** is an instant-replay recorder for Windows 10/11, the OBS *replay buffer* on its own.
 It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
-using `ffmpeg -c copy` (no re-encode). Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
+using `ffmpeg -c copy` (no re-encode). It can also record from start to finish with pause and resume (`Ctrl+Alt+F11` / `Ctrl+Alt+F12`), reusing the same encoded stream. Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
 a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the DeckNow tablet companion, 12 window themes.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).

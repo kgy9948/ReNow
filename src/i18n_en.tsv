@@ -2965,3 +2965,15 @@ Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나
 일반 권한으로 실행 중 · 관리자로 실행된 프로그램이 앞에 있으면 Windows 가 폰/태블릿의 터치 · 키 입력을 막습니다. 'UAC 창 없음' 작업으로 다시 시작합니다 (안 되면 UAC 확인).	Running with normal rights · while a program that runs as administrator is in front, Windows blocks touch and key input from the phone/tablet. Restarts through the 'no UAC prompt' task (UAC prompt if that fails).
 일반 권한으로 실행 중 · 관리자로 실행된 프로그램이 앞에 있으면 Windows 가 폰/태블릿의 터치 · 키 입력을 막습니다. UAC 확인 후 다시 시작합니다.	Running with normal rights · while a program that runs as administrator is in front, Windows blocks touch and key input from the phone/tablet. Restarts after a UAC prompt.
 관리자 권한으로 다시 시작하지 못했습니다 (UAC 확인을 취소했을 수 있음).	Could not restart as administrator (the UAC prompt may have been cancelled).
+녹화 시작	Start recording
+녹화 정지	Stop recording
+녹화 정지 · 저장	Stop recording · save
+녹화 일시정지	Pause recording
+녹화 다시 시작	Resume recording
+녹화 시작/정지	Start/stop recording
+녹화 저장 실패	Recording save failed
+녹화 중이 아닙니다	Not recording
+녹화 파일 만드는 중…	Making the recording file…
+버퍼와 같은 화면 · 소리를 처음부터 끝까지 녹화합니다 (정지하면 저장 폴더에 파일)	Records the same picture and sound as the buffer from start to finish (stop to get a file in the save folder)
+녹화된 영상이 없습니다 (화면을 받기 전에 정지함)	Nothing was recorded (stopped before any video arrived)
+파일 잇기에 실패해 조각(.ts)으로 저장했습니다	Joining failed, saved as pieces (.ts)
