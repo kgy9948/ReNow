@@ -133,9 +133,15 @@ namespace ReplayLite.UI
         /// <summary>열기: 뒤 화면 먼저, 그 위에 패널</summary>
         public void Open()
         {
-            if (_back != null) { _back.Show(); Owner = _back; }
-            Show();
-            Activate();
+            // 다 그리기 전의 빈(흰) 창이 한 프레임 보이지 않게: 숨긴(DWM cloak) 채 띄우고 다 그린 뒤 한 번에 보여 줌
+            if (_back != null)
+            {
+                Owner = _back;
+                _ = _back.Handle;
+                NoFlicker.ShowSmooth(_back, () => _back.Show());
+            }
+            _ = Handle;
+            NoFlicker.ShowSmooth(this, () => { Show(); Activate(); });
             _tick.Start();
         }
 
