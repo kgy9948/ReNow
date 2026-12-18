@@ -212,6 +212,39 @@ namespace ReplayLite.UI
                 TextRenderer.DrawText(g, I18n.T(Text), Font, tr, fg, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
             else TextRenderer.DrawText(g, I18n.T(Text), Font, tr, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            if (Focused) KeyNav.Ring(g, this);
+        }
+
+        /// <summary>키보드 조작 켜기 (마법사 등): Tab 으로 옮겨 오고 Space · Enter 로 누름. 기본은 꺼짐</summary>
+        public void EnableKeys() { SetStyle(ControlStyles.Selectable, true); TabStop = true; }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (TabStop && Enabled && (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) && e.Modifiers == 0) { e.Handled = true; OnClick(EventArgs.Empty); }
+            base.OnKeyDown(e);
+        }
+    }
+
+    /// <summary>키보드로 옮겨 온 컨트롤의 초점 표시</summary>
+    public static class KeyNav
+    {
+        public static void Ring(Graphics g, Control c)
+        {
+            using (var pen = new Pen(T.Cur.Accent, Math.Max(1f, T.Dpi(2))) { DashStyle = DashStyle.Dot })
+                g.DrawRectangle(pen, 1, 1, c.Width - 3, c.Height - 3);
+        }
+
+        /// <summary>안에 든 단추 · 스위치 · 선택 칸을 모두 키보드로 조작할 수 있게</summary>
+        public static void EnableAll(Control root)
+        {
+            foreach (Control c in root.Controls)
+            {
+                if (c is TButton b) b.EnableKeys();
+                else if (c is TCheck k) k.EnableKeys();
+                else if (c is TSegment sg) sg.EnableKeys();
+                EnableAll(c);
+            }
         }
     }
 
@@ -380,6 +413,17 @@ namespace ReplayLite.UI
             if (!string.IsNullOrEmpty(Text))
                 TextRenderer.DrawText(g, I18n.T(Text), Font, new Rectangle(gw + T.Dpi(8), 0, Width - gw - T.Dpi(8), Height), Enabled ? t.Text : t.SubText,
                     TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (Focused) KeyNav.Ring(g, this);
+        }
+
+        /// <summary>키보드 조작 켜기: Tab 으로 옮겨 오고 Space 로 켜고 끔. 기본은 꺼짐</summary>
+        public void EnableKeys() { SetStyle(ControlStyles.Selectable, true); TabStop = true; }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (TabStop && Enabled && e.KeyCode == Keys.Space && e.Modifiers == 0) { e.Handled = true; OnClick(EventArgs.Empty); }
+            base.OnKeyDown(e);
         }
 
         static void DrawCheck(Graphics g, RectangleF c, Color col, float w)
@@ -799,6 +843,22 @@ namespace ReplayLite.UI
         protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnMouseDown(MouseEventArgs e) { if (Enabled) SelectedIndex = Hit(e.X); base.OnMouseDown(e); }
 
+        /// <summary>키보드 조작 켜기: Tab 으로 옮겨 오고 ← → 로 고름. 기본은 꺼짐</summary>
+        public void EnableKeys() { SetStyle(ControlStyles.Selectable, true); TabStop = true; }
+        protected override bool IsInputKey(Keys k) => TabStop && (k == Keys.Left || k == Keys.Right) || base.IsInputKey(k);
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (TabStop && Enabled && e.Modifiers == 0 && (e.KeyCode == Keys.Left || e.KeyCode == Keys.Right))
+            {
+                e.Handled = true;
+                int n = (_sel < 0 ? (e.KeyCode == Keys.Right ? -1 : _items.Length) : _sel) + (e.KeyCode == Keys.Right ? 1 : -1);
+                SelectedIndex = Math.Max(0, Math.Min(_items.Length - 1, n));
+            }
+            base.OnKeyDown(e);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var t = T.Cur; var g = e.Graphics;
@@ -834,6 +894,7 @@ namespace ReplayLite.UI
                 if (!Enabled) fg = t.SubText;
                 TextRenderer.DrawText(g, I18n.T(_items[i]), sel ? t.Bold : Font, Rectangle.Round(cr), fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
             }
+            if (Focused) KeyNav.Ring(g, this);
         }
     }
 

@@ -99,7 +99,7 @@ namespace ReplayLite
                 new ToolStripMenuItem("열기…", null, (s, e) => ShowSettings()),
                 new ToolStripMenuItem("클립 보관함", null, (s, e) => ShowSettings("clips")),
                 new ToolStripMenuItem("저장 폴더 열기", null, (s, e) => OpenSaveFolder()),
-                new ToolStripMenuItem("초기 설정…", null, (s, e) => ShowSetup()),
+                new ToolStripMenuItem("처음 설정…", null, (s, e) => ShowSetup()),
                 _miAdmin, new ToolStripSeparator(),
                 new ToolStripMenuItem("종료", null, (s, e) => ExitThread())
             });
@@ -253,14 +253,40 @@ namespace ReplayLite
             Environment.Exit(0);
         }
 
-        /// <summary>초기 설정 창을 X 로 닫음: 고른 언어 · 배율만 남기고, 다음 실행 때 다시 묻는다</summary>
-        internal void SetupPostponed(AppSettings ns)
+        /// <summary>처음 설정 창을 X 로 닫음: '본 것' 으로 치고 다시 묻지 않는다.
+        /// 바로 적용된 모양(언어 · 창 크기 · 테마)만 남기고 나머지는 그대로 (처음이면 기본값으로 버퍼 시작)</summary>
+        internal void SetupClosed(AppSettings ns)
         {
+            bool first = Settings.SetupPending;
+            bool langChanged = (ns.Language ?? "auto") != (Settings.Language ?? "auto");
             Settings.Language = ns.Language;
             Settings.UiScalePercent = ns.UiScalePercent;
+            Settings.SetupPending = false;
             Settings.Save();
-            if (Settings.SetupPending)
-                Notify("ReNow", "초기 설정을 마치면 리플레이 버퍼가 켜집니다. 트레이 아이콘 › 초기 설정… 에서 이어서 하세요.", ToolTipIcon.Info);
+            if (langChanged) I18n.HookStrip(_tray.ContextMenuStrip);
+            var f = _form;
+            if (f != null && !f.IsDisposed)
+            {
+                // 바뀐 언어 · 테마로 다시 그림 (창에서 고치던 값은 남기되 테마는 지금 것으로)
+                var p = f.PendingSettings;
+                if (p != null) { p.Theme = Settings.Theme; p.ThemeFollowSystem = Settings.ThemeFollowSystem; p.Language = Settings.Language; p.UiScalePercent = Settings.UiScalePercent; }
+                RebuildForm(f, f.CurrentPage, p);
+            }
+            if (!first) return;
+            if (Settings.AutoStartBuffer && !Engine.Running && ReplayEngine.FindFfmpeg(Settings) != null) Engine.Start(Settings);
+            UpdateTooltip(); UpdateIndicator(); StatusChanged?.Invoke();
+            Notify("ReNow", "처음 설정을 닫았습니다. 기본값으로 시작합니다. 창 › 일반 › 처음 설정 다시 로 언제든 다시 열 수 있습니다.", ToolTipIcon.Info);
+        }
+
+        /// <summary>처음 설정의 테마 (다크 · 라이트 · 자동): 바로 바꾸고 저장 (열린 창은 마법사를 닫을 때 다시 그림)</summary>
+        public void SetThemeMode(string theme, bool follow)
+        {
+            Settings.Theme = theme;
+            Settings.ThemeFollowSystem = follow;
+            Settings.Save();
+            ThemeSync.Push(Settings.Theme, Settings.ThemeFollowSystem);
+            T.Cur = Theme.Get(ActiveTheme);
+            _tray.ContextMenuStrip.Renderer = new TMenuRenderer();
         }
 
         // ─────────────────────────────────────────────

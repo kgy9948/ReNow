@@ -913,8 +913,8 @@ namespace ReplayLite.UI
             autoU.CheckedChanged += (s2, e2) => { _app.Settings.NoAutoUpdateCheck = !autoU.Checked; _app.Settings.Save(); _s.NoAutoUpdateCheck = !autoU.Checked; };
             Row(uc, "자동 확인", L.Stack(autoU, L.Text("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다", true)));
 
-            var setup = Card(f, "초기 설정", "저장 폴더 · FFmpeg · 단축키 · 캡처 대상 등 처음에 정한 것을 단계별로 다시 정합니다.");
-            var rerun = new TButton("초기 설정 다시 하기", BtnKind.Normal, "");
+            var setup = Card(f, "처음 설정", "모양 · 시작 · 저장 폴더 · FFmpeg · 캡처 · 단축키 · 알림 · 실험실을 처음 켤 때의 마법사로 단계별로 다시 정합니다.");
+            var rerun = new TButton("처음 설정 다시", BtnKind.Normal, "");
             rerun.Click += (s2, e2) => _app.ShowSetup();
             Row(setup, "", rerun);
 

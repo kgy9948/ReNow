@@ -1,5 +1,22 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.4.0 — 2026-12-18
+- **처음 설정 (첫 실행 마법사) 새로 구성**: 8단계 — ① 모양 (언어 · 테마 다크 / 라이트 / 자동 · 창 크기) ② 시작 방식 (Windows 시작 시 · 시작할 때 · 버퍼 자동 시작 · 업데이트 확인) ③ 저장 폴더 · 저장 공간 관리 · FFmpeg ④ 캡처 대상 · 화질 · 시스템 소리 · 마이크 · 푸시 투 토크 ⑤ 저장 · 스크린샷 단축키 · 리플레이 길이 · 녹화 방식 ⑥ 저장 알림 · ReNow 오버레이 · DeckNow 연동 ⑦ 실험실 (🧪 기능 켜기, 시스템 튜닝은 원래의 경고 창을 그대로 거침) ⑧ 요약 · 시작하기.
+- 단계마다 **건너뛰기** (그 단계는 지금 값 그대로) · **모두 건너뛰기**. 아무것도 고르지 않으면 동작은 지금 기본값 그대로입니다 (사용자 지정 화질도 고를 때만 바뀜).
+- 처음 켤 때만 뜨고 업데이트 뒤에는 뜨지 않습니다. 중간에 X 로 닫아도 '본 것' 으로 쳐서 다시 묻지 않고 기본값으로 버퍼를 켭니다.
+- **창 › 일반 › 처음 설정 다시** · 트레이 › 처음 설정… 으로 언제든 다시 열 수 있습니다.
+- 키보드로 조작: Enter = 다음 · Alt + ← / → = 이전 / 다음 · Tab 으로 단추 · 스위치 · 선택 칸 이동, Space 로 켜고 끄기, ← → 로 고르기.
+- 단축키 검사: 저장 · 스크린샷 단축키가 서로 같거나 다른 ReNow 단축키와 겹치면 알려 줍니다.
+
+---
+
+- **First-run setup (wizard) rebuilt**: 8 steps — ① Look (language · theme Dark / Light / Auto · window size) ② Startup (start with Windows · on start · auto-start buffer · update check) ③ Save folder · storage management · FFmpeg ④ Capture target · quality · system sound · mic · push to talk ⑤ Save · screenshot hotkeys · replay length · replay mode ⑥ Save notice · ReNow overlay · DeckNow link ⑦ Labs (turn on 🧪 features; system tuning still goes through its original warning) ⑧ Summary · Get started.
+- Every step can be **skipped** (that step keeps its current values), or **Skip all**. Choosing nothing leaves ReNow behaving exactly as with its defaults (a custom quality only changes if you pick one).
+- It appears only on the very first start, not after updates. Closing it midway with X counts as seen: it won't ask again and the buffer starts with the defaults.
+- Reopen anytime from **window › General › Run first-run setup again** or tray › First-run setup….
+- Keyboard: Enter = Next · Alt + ← / → = Previous / Next · Tab moves between buttons, switches and choices, Space toggles, ← → picks.
+- Hotkey check: warns when the save and screenshot hotkeys are the same or clash with another ReNow hotkey.
+
 ## 1.3.1 — 2026-12-18
 - 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다.
 
