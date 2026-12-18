@@ -212,6 +212,36 @@ namespace ReplayLite
         /// <summary>실행 중에만 쓰는 비트레이트 상한 (저장 안 함)</summary>
         [IgnoreDataMember] public int ResCapKbps;
 
+        // ── 1.2: 스크린샷 · 저장 지연 · 저장 공간 · 푸시 투 토크 ──
+        /// <summary>스크린샷 단축키 (0 = 끔) · 버퍼의 마지막 장면을 그림으로</summary>
+        [DataMember] public int HotkeyShotKeys;
+        /// <summary>스크린샷 형식: png · jpg</summary>
+        [DataMember] public string ShotFormat;
+        /// <summary>단축키로 저장할 때 누른 뒤 이만큼 더 담고 저장 (초, 0 = 바로)</summary>
+        [DataMember] public int SaveDelaySec;
+        /// <summary>저장 공간 관리: 클립 폴더가 이 크기(GB)를 넘으면 오래된 클립부터 휴지통으로 (0 = 끔)</summary>
+        [DataMember] public int StorageMaxGB;
+        /// <summary>이 날짜(일)보다 오래된 클립은 휴지통으로 (0 = 끔)</summary>
+        [DataMember] public int StorageMaxDays;
+        /// <summary>정리할 때 녹화 파일(…_녹화)은 남겨 둠</summary>
+        [DataMember] public bool StorageKeepRecordings;
+        /// <summary>저장 후 디스크 여유 공간이 이보다(GB) 적으면 경고 (0 = 끔)</summary>
+        [DataMember] public int LowDiskGB;
+        /// <summary>마이크: 0 늘 녹음 · 1 누르는 동안만 녹음(푸시 투 토크) · 2 누르는 동안 음소거(푸시 투 뮤트)</summary>
+        [DataMember] public int PttMode;
+        [DataMember] public int PttKeys;
+        /// <summary>키를 뗀 뒤에도 이만큼(ms) 더 녹음 (말끝이 잘리지 않게)</summary>
+        [DataMember] public int PttTailMs;
+
+        // ── 실험실 (Labs): 기본 꺼짐, 키 이름은 lab.<이름> ──
+        [DataMember(Name = "lab.loudclip")] public bool LabLoudClip;
+        [DataMember(Name = "lab.loudclip.level")] public int LabLoudLevel;
+        [DataMember(Name = "lab.idlepause")] public bool LabIdlePause;
+        [DataMember(Name = "lab.idlepause.min")] public int LabIdleMin;
+        [DataMember(Name = "lab.slowmo")] public bool LabSlowMo;
+        [DataMember(Name = "lab.slowmo.sec")] public int LabSlowSec;
+        [DataMember(Name = "lab.autocopy")] public bool LabAutoCopy;
+
         // ── 인코더 감지 캐시 ─────────────────────
         [DataMember] public string ProbeKey;
         [DataMember] public string ProbeResult;      // "h264_nvenc,hevc_nvenc,libx264|dup"
@@ -356,6 +386,22 @@ namespace ReplayLite
             ResPower = "keep";
             ResCores = "auto";
             FfPriLevel = -1; FfGpuLevel = -1;
+
+            HotkeyShotKeys = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F7);
+            ShotFormat = "png";
+            SaveDelaySec = 0;
+            StorageMaxGB = 0;
+            StorageMaxDays = 0;
+            StorageKeepRecordings = true;
+            LowDiskGB = 5;
+            PttMode = 0;
+            PttKeys = (int)System.Windows.Forms.Keys.V;
+            PttTailMs = 250;
+
+            LabLoudClip = false; LabLoudLevel = 90;
+            LabIdlePause = false; LabIdleMin = 10;
+            LabSlowMo = false; LabSlowSec = 5;
+            LabAutoCopy = false;
         }
 
         public AppSettings Clone()

@@ -381,7 +381,8 @@ namespace ReplayLite
         /// 최근 WindowSeconds 만큼을 키프레임에서 시작하도록 잘라 반환.
         /// 데이터 복사 없이 블록 참조만 모으므로 즉시 반환된다.
         /// </summary>
-        public Snapshot TakeSnapshot(int seconds = 0)
+        /// <param name="peek">true = 보기만 (스크린샷 · '저장 후 새로 시작' 방식의 자른 시점을 바꾸지 않음)</param>
+        public Snapshot TakeSnapshot(int seconds = 0, bool peek = false)
         {
             lock (_lock)
             {
@@ -396,7 +397,7 @@ namespace ReplayLite
                 {
                     if (n.Value.EndMs < cutoff) break;
                     // 저장 후 새로 시작: 이미 저장한 구간(잘라 낸 시점 전에 시작한 조각)은 넣지 않는다
-                    if (_cutMode && n.Value.StartMs < _cutMs) break;
+                    if (_cutMode && !peek && n.Value.StartMs < _cutMs) break;
                     start = n;
                     if (n.Value.StartMs <= cutoff) break;
                 }
@@ -424,7 +425,7 @@ namespace ReplayLite
                     endMs = c.EndMs;
                 }
                 snap.Seconds = Math.Max(0, (endMs - start.Value.StartMs) / 1000.0);
-                if (_cutMode) _cutMs = endMs;   // 다음 저장은 여기 뒤부터
+                if (_cutMode && !peek) _cutMs = endMs;   // 다음 저장은 여기 뒤부터
                 return snap;
             }
         }

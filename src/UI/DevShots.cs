@@ -49,7 +49,7 @@ namespace ReplayLite.UI
             return sb.ToString();
         }
 
-        static readonly string[] Pages = { "home", "clips", "capture", "audio", "record", "save", "auto", "overlay", "link", "general", "theme" };
+        static readonly string[] Pages = { "home", "clips", "capture", "audio", "record", "save", "auto", "overlay", "link", "general", "theme", "labs" };
 
         [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
         [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }

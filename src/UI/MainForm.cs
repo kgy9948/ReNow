@@ -86,6 +86,7 @@ namespace ReplayLite.UI
                 new TNav.Item { Key = "link", Text = "연동 · 공유", Icon = "" },
                 new TNav.Item { Key = "general", Text = "일반", Icon = "" },
                 new TNav.Item { Key = "theme", Text = "테마", Icon = "" },
+                new TNav.Item { Key = "labs", Text = "실험실", Icon = "" },
             });
             _nav.Selected += k => ShowPage(k);
 
@@ -120,6 +121,7 @@ namespace ReplayLite.UI
             _builders["link"] = BuildLink;
             _builders["general"] = BuildGeneral;
             _builders["theme"] = BuildTheme;
+            _builders["labs"] = BuildLabs;
 
             _app.StatusChanged += OnStatus;
             _app.ClipSaved += OnClipSaved;
@@ -285,6 +287,13 @@ namespace ReplayLite.UI
                 ShowPage("capture");
                 Msg("녹화할 창을 목록에서 선택해 주세요.");
                 return;
+            }
+            // 저장 공간 정리를 새로 켜면 (파일을 휴지통으로 옮김) 한 번 더 확인
+            if (Storage.Enabled(_s) && !Storage.Enabled(_app.Settings))
+            {
+                var rm = Storage.Plan(_s, out _, out _);
+                if (I18n.Box(this, I18n.T($"저장 공간 관리를 켭니다. 기준을 넘는 오래된 클립을 자동으로 휴지통으로 옮깁니다.\n지금 설정이면 {rm.Count}개 ({Storage.Gb(rm.Sum(x => x.Length))})가 옮겨집니다. 계속할까요?"),
+                        "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
             _app.ApplySettings(_s.Clone());
             _dirty = false;
@@ -956,6 +965,36 @@ namespace ReplayLite.UI
         // ═════════════════════════════════════════════════════════════
         //  테마
         // ═════════════════════════════════════════════════════════════
+        // ═════════════════════════════════════════════════════════════
+        //  실험실 (Labs): 기본 꺼짐 · 불안정할 수 있는 기능
+        // ═════════════════════════════════════════════════════════════
+        void BuildLabs(FlowLayoutPanel f)
+        {
+            var t = T.Cur;
+            PageHeader(f, "실험실", "아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있고, 꺼 두면 ReNow 동작에 영향이 없습니다.");
+            var w = Card(f, null);
+            Span(w, L.Color_("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", t.Warn, true));
+
+            var a = Card(f, "🧪 큰 소리 자동 클립");
+            Span(a, L.Text("녹음 중인 소리(시스템 · 마이크)가 갑자기 커지면 그 앞뒤를 자동으로 저장합니다 (자동 클립의 앞 · 뒤 시간을 씀).", true, 760));
+            Row(a, "사용", Switch("🧪 큰 소리 자동 클립 켜기", _s.LabLoudClip, v => _s.LabLoudClip = v));
+            Row(a, "기준 크기", L.Row(Number(30, 100, _s.LabLoudLevel, v => _s.LabLoudLevel = v, 110, 5), Unit("% (믹서 막대 기준 · 높을수록 덜 저장 · 30초에 한 번까지)")));
+
+            var b = Card(f, "🧪 자리 비움 시 버퍼 멈춤");
+            Span(b, L.Text("키보드 · 마우스 입력이 없으면 리플레이 버퍼를 멈추고, 다시 입력이 들어오면 켭니다. 게임을 녹화 중이거나 녹화 중일 때는 멈추지 않습니다.", true, 760));
+            Row(b, "사용", Switch("🧪 자리 비움 시 버퍼 멈춤 켜기", _s.LabIdlePause, v => _s.LabIdlePause = v));
+            Row(b, "기다릴 시간", L.Row(Number(1, 240, _s.LabIdleMin, v => _s.LabIdleMin = v, 110), Unit("분 (컨트롤러 입력은 감지하지 못합니다)")));
+
+            var c = Card(f, "🧪 슬로 모션 사본");
+            Span(c, L.Text("리플레이를 저장하면 마지막 몇 초를 0.5배속으로 늦춘 사본(…_슬로.mp4)을 하나 더 만듭니다. 만드는 동안 CPU/GPU 를 씁니다.", true, 760));
+            Row(c, "사용", Switch("🧪 슬로 모션 사본 만들기", _s.LabSlowMo, v => _s.LabSlowMo = v));
+            Row(c, "길이", L.Row(Number(2, 15, _s.LabSlowSec, v => _s.LabSlowSec = v, 110), Unit("초 (클립 끝에서 이만큼 · 사본은 두 배 길이)")));
+
+            var d = Card(f, "🧪 저장하면 클립보드에 넣기");
+            Span(d, L.Text("저장한 클립 · 스크린샷 파일을 바로 클립보드에 넣어 디스코드 · 카카오톡에 Ctrl+V 로 붙여 넣을 수 있게 합니다 (클립보드에 있던 내용은 바뀝니다).", true, 760));
+            Row(d, "사용", Switch("🧪 저장하면 클립보드에 넣기", _s.LabAutoCopy, v => _s.LabAutoCopy = v));
+        }
+
         void BuildTheme(FlowLayoutPanel f)
         {
             PageHeader(f, "테마", "창의 모양과 색을 고릅니다. 누르면 바로 바뀝니다.");

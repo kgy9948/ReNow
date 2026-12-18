@@ -341,6 +341,10 @@ namespace ReplayLite.UI
             _micMeter = new TProgress(420) { BarColor = t.Good, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(4)) };
             _micInfo = L.Text("", true, 620);
             Row(m, "실시간", L.Stack(_micMeter, _micInfo));
+            Row(m, "푸시 투 토크", Combo(420, _s.PttMode, v => _s.PttMode = v,
+                "끔 (늘 녹음)", "누르는 동안만 녹음 (푸시 투 토크)", "누르는 동안 음소거 (푸시 투 뮤트)"));
+            Row(m, "키", L.Row(HotkeyInput((Keys)_s.PttKeys, k => _s.PttKeys = (int)k), Unit("누르고 있는 동안 동작 (다른 프로그램의 키 입력은 막지 않음)")));
+            Row(m, "놓은 뒤 유지", L.Row(Number(0, 2000, _s.PttTailMs, v => _s.PttTailMs = v, 110, 50), Unit("ms (키를 뗀 뒤에도 이만큼 더 녹음해 말끝이 잘리지 않게)")));
 
             var tr = Card(f, "오디오 트랙 · 품질");
             Row(tr, "트랙 분리", L.Stack(Switch("트랙 분리 (1: 전체 믹스 · 2: 시스템/게임 · 3: 마이크)", _s.MultiTrack, v => _s.MultiTrack = v),
@@ -694,6 +698,7 @@ namespace ReplayLite.UI
                     "버퍼 유지 (OBS 리플레이 버퍼 방식)", "저장 후 새로 시작 (NVIDIA 인스턴트 리플레이 · AMD ReLive 방식)"),
                 Unit("버퍼 유지: 저장해도 버퍼가 그대로라 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작: 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다 (겹치지 않음).")));
             Row(c, "짧게 저장", L.Row(Number(5, 600, _s.ShortSeconds, v => _s.ShortSeconds = v, 110, 5), Unit("초 (짧게 저장 단축키 · Medal의 '클립 길이')")));
+            Row(c, "저장 지연", L.Row(Number(0, 30, _s.SaveDelaySec, v => _s.SaveDelaySec = v, 110), Unit("초 (단축키를 누른 뒤 이만큼 더 담고 저장 · 0 = 바로 저장)")));
             if (_s.Level != UiLevel.Expert)
                 Row(c, "최대 메모리", L.Row(Number(128, 32768, _s.MaxMemoryMB, v => _s.MaxMemoryMB = v, 110, 128), Unit("MB (넘으면 오래된 부분부터 버림)")));
 
@@ -703,6 +708,9 @@ namespace ReplayLite.UI
             Row(h, "버퍼 켜기/끄기", HotkeyInput((Keys)_s.HotkeyToggleKeys, k => _s.HotkeyToggleKeys = (int)k));
             Row(h, "녹화 시작/정지", HotkeyInput((Keys)_s.HotkeyRecordKeys, k => _s.HotkeyRecordKeys = (int)k));
             Row(h, "녹화 일시정지", HotkeyInput((Keys)_s.HotkeyRecordPauseKeys, k => _s.HotkeyRecordPauseKeys = (int)k));
+            Row(h, "스크린샷", L.Row(HotkeyInput((Keys)_s.HotkeyShotKeys, k => _s.HotkeyShotKeys = (int)k),
+                Combo(110, _s.ShotFormat == "jpg" ? 1 : 0, v => _s.ShotFormat = v == 1 ? "jpg" : "png", "PNG", "JPG")));
+            Span(h, L.Text("스크린샷은 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 그림으로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다.", true, 760));
             Row(h, "오버레이 열기", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("ReNow 오버레이를 켰을 때만 (오버레이 · 알림 페이지)")));
 
             var fl = Card(f, "파일");
@@ -730,6 +738,23 @@ namespace ReplayLite.UI
             _namePreview.MaximumSize = new Size(T.Dpi(700), 0);
             Row(fl, "미리보기", _namePreview);
             UpdateNamePreview();
+
+            var st = Card(f, "저장 공간 관리");
+            Span(st, L.Text("ReNow 가 저장한 클립 · 녹화 · 스크린샷만 정리합니다 (같은 폴더의 다른 파일은 건드리지 않음). 지우지 않고 휴지통으로 옮깁니다.", true, 760));
+            Row(st, "최대 용량", L.Row(Number(0, 10000, _s.StorageMaxGB, v => _s.StorageMaxGB = v, 110, 10), Unit("GB (넘으면 오래된 클립부터 휴지통으로 · 0 = 끔)")));
+            Row(st, "보관 기간", L.Row(Number(0, 3650, _s.StorageMaxDays, v => _s.StorageMaxDays = v, 110, 1), Unit("일 (이보다 오래된 클립은 휴지통으로 · 0 = 끔)")));
+            Row(st, "녹화 파일", Switch("녹화 파일(…_녹화)은 정리하지 않고 남겨 두기", _s.StorageKeepRecordings, v => _s.StorageKeepRecordings = v));
+            Row(st, "여유 공간 경고", L.Row(Number(0, 500, _s.LowDiskGB, v => _s.LowDiskGB = v, 110), Unit("GB 보다 적게 남으면 저장할 때 알림 (0 = 끔)")));
+            var plan = L.Text("", true, 620);
+            var check = new TButton("지금 상태 보기", BtnKind.Normal, "");
+            check.Click += (s, e) =>
+            {
+                var rm = Storage.Plan(_s, out long total, out int tracked);
+                plan.Text = I18n.T($"ReNow 가 저장한 파일 {tracked}개 · {Storage.Gb(total)}") + "\n" +
+                            (Storage.Enabled(_s) ? I18n.T($"지금 설정이면 {rm.Count}개 ({Storage.Gb(rm.Sum(x => x.Length))})를 휴지통으로 옮깁니다.") : I18n.T("정리가 꺼져 있습니다 (최대 용량 · 보관 기간이 0)."));
+            };
+            Row(st, "", L.Stack(check, plan));
+            Span(st, L.Text("ReNow 1.2.0 부터 저장한 파일만 기록되어 정리 대상이 됩니다. 만든 지 10분이 안 된 파일은 정리하지 않습니다.", true, 760));
         }
 
         Control HotkeyInput(Keys value, Action<Keys> set)

@@ -2977,3 +2977,62 @@ Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나
 버퍼와 같은 화면 · 소리를 처음부터 끝까지 녹화합니다 (정지하면 저장 폴더에 파일)	Records the same picture and sound as the buffer from start to finish (stop to get a file in the save folder)
 녹화된 영상이 없습니다 (화면을 받기 전에 정지함)	Nothing was recorded (stopped before any video arrived)
 파일 잇기에 실패해 조각(.ts)으로 저장했습니다	Joining failed, saved as pieces (.ts)
+스크린샷	Screenshot
+스크린샷  (	Screenshot  (
+스크린샷 저장됨	Screenshot saved
+스크린샷 실패	Screenshot failed
+스크린샷 실패: {0}	Screenshot failed: {0}
+스크린샷을 만들지 못했습니다	Could not take the screenshot
+녹화 화면	Recorded picture
+화면 캡처	Screen capture
+스크린샷은 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 그림으로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다.	A screenshot saves what is being recorded right now (the last frame of the replay buffer) as an image in the save folder. If the buffer is off, it captures the monitor of the window in front.
+저장 지연	Save delay
+초 (단축키를 누른 뒤 이만큼 더 담고 저장 · 0 = 바로 저장)	s (after the hotkey, keep recording this long, then save · 0 = save at once)
+{0}초 뒤 저장	Saving in {0} s
+지금 장면 뒤로 조금 더 담습니다	Capturing a little more after this moment
+저장 공간 관리	Storage management
+ReNow 가 저장한 클립 · 녹화 · 스크린샷만 정리합니다 (같은 폴더의 다른 파일은 건드리지 않음). 지우지 않고 휴지통으로 옮깁니다.	Only clips, recordings and screenshots saved by ReNow are cleaned up (other files in the folder are left alone). They are moved to the Recycle Bin, not deleted.
+최대 용량	Max size
+GB (넘으면 오래된 클립부터 휴지통으로 · 0 = 끔)	GB (when exceeded, oldest clips go to the Recycle Bin first · 0 = off)
+보관 기간	Keep for
+일 (이보다 오래된 클립은 휴지통으로 · 0 = 끔)	days (older clips go to the Recycle Bin · 0 = off)
+녹화 파일	Recordings
+녹화 파일(…_녹화)은 정리하지 않고 남겨 두기	Keep recordings (…_녹화) out of the cleanup
+여유 공간 경고	Low space warning
+GB 보다 적게 남으면 저장할 때 알림 (0 = 끔)	GB: warn when saving if less than this is free (0 = off)
+지금 상태 보기	Check now
+ReNow 가 저장한 파일 {0}개 · {1}	{0} files saved by ReNow · {1}
+지금 설정이면 {0}개 ({1})를 휴지통으로 옮깁니다.	With these settings, {0} files ({1}) would be moved to the Recycle Bin.
+정리가 꺼져 있습니다 (최대 용량 · 보관 기간이 0).	Cleanup is off (max size and keep-for are both 0).
+ReNow 1.2.0 부터 저장한 파일만 기록되어 정리 대상이 됩니다. 만든 지 10분이 안 된 파일은 정리하지 않습니다.	Only files saved from ReNow 1.2.0 on are tracked and cleaned up. Files less than 10 minutes old are never removed.
+저장 공간 관리를 켭니다. 기준을 넘는 오래된 클립을 자동으로 휴지통으로 옮깁니다.\n지금 설정이면 {0}개 ({1})가 옮겨집니다. 계속할까요?	Turning on storage management. Old clips over the limit will be moved to the Recycle Bin automatically.\nWith these settings, {0} files ({1}) will be moved. Continue?
+저장 공간 부족	Low disk space
+{0} 드라이브 여유 공간이 {1}GB 남았습니다. 오래된 클립을 지우거나 저장 공간 관리를 켜세요.	Only {1} GB left on drive {0}. Delete old clips or turn on storage management.
+저장 공간 정리	Storage cleanup
+오래된 클립 {0}개 ({1})를 휴지통으로 옮겼습니다.	Moved {0} old clips ({1}) to the Recycle Bin.
+푸시 투 토크	Push to talk
+끔 (늘 녹음)	Off (always record)
+누르는 동안만 녹음 (푸시 투 토크)	Record only while held (push to talk)
+누르는 동안 음소거 (푸시 투 뮤트)	Mute while held (push to mute)
+누르고 있는 동안 동작 (다른 프로그램의 키 입력은 막지 않음)	Works while held (the key still reaches other programs)
+놓은 뒤 유지	Release delay
+ms (키를 뗀 뒤에도 이만큼 더 녹음해 말끝이 잘리지 않게)	ms (keep recording this long after release so words are not cut off)
+큰 소리	Loud moment
+아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있고, 꺼 두면 ReNow 동작에 영향이 없습니다.	Features that are still being polished. All are off by default and have no effect on ReNow while off.
+⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.	⚠ Experimental features may be unstable, and may change or be removed without notice. Turn them off if something goes wrong.
+🧪 큰 소리 자동 클립	🧪 Loud-moment auto clips
+녹음 중인 소리(시스템 · 마이크)가 갑자기 커지면 그 앞뒤를 자동으로 저장합니다 (자동 클립의 앞 · 뒤 시간을 씀).	When the recorded sound (system or mic) suddenly gets loud, saves the moments around it (uses the auto-clip before/after times).
+🧪 큰 소리 자동 클립 켜기	🧪 Turn on loud-moment auto clips
+기준 크기	Threshold
+% (믹서 막대 기준 · 높을수록 덜 저장 · 30초에 한 번까지)	% (of the mixer meter · higher saves less · at most once per 30 s)
+🧪 자리 비움 시 버퍼 멈춤	🧪 Pause buffer when away
+키보드 · 마우스 입력이 없으면 리플레이 버퍼를 멈추고, 다시 입력이 들어오면 켭니다. 게임을 녹화 중이거나 녹화 중일 때는 멈추지 않습니다.	Pauses the replay buffer when there is no keyboard or mouse input and resumes when input returns. Never pauses while a game is the target or while recording.
+🧪 자리 비움 시 버퍼 멈춤 켜기	🧪 Turn on pause when away
+기다릴 시간	Wait time
+분 (컨트롤러 입력은 감지하지 못합니다)	min (controller input is not detected)
+🧪 슬로 모션 사본	🧪 Slow-motion copy
+리플레이를 저장하면 마지막 몇 초를 0.5배속으로 늦춘 사본(…_슬로.mp4)을 하나 더 만듭니다. 만드는 동안 CPU/GPU 를 씁니다.	When a replay is saved, also makes a copy of its last few seconds at 0.5× speed (…_슬로.mp4). Uses CPU/GPU while it is made.
+🧪 슬로 모션 사본 만들기	🧪 Make slow-motion copies
+초 (클립 끝에서 이만큼 · 사본은 두 배 길이)	s (from the end of the clip · the copy is twice as long)
+🧪 저장하면 클립보드에 넣기	🧪 Copy to clipboard on save
+저장한 클립 · 스크린샷 파일을 바로 클립보드에 넣어 디스코드 · 카카오톡에 Ctrl+V 로 붙여 넣을 수 있게 합니다 (클립보드에 있던 내용은 바뀝니다).	Puts each saved clip or screenshot file on the clipboard so you can paste it into Discord or KakaoTalk with Ctrl+V (replaces what was on the clipboard).

@@ -48,7 +48,7 @@ namespace ReplayLite
 
         public static float GainFor(AudioSpec sp, AppSettings s)
         {
-            if (sp.IsMic) return s.MicMuted ? 0f : Clamp(s.MicVolume) / 100f;
+            if (sp.IsMic) return s.MicMuted || MicPtt.Gated ? 0f : Clamp(s.MicVolume) / 100f;   // 푸시 투 토크: 키를 안 누르면 0
             if (s.DesktopMuted) return 0f;
             float g = Clamp(s.DesktopVolume) / 100f;
             string k = KeyOf(sp);

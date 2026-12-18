@@ -106,6 +106,14 @@ namespace ReplayLite
                     return;
                 }
 
+                // 스크린샷: 버퍼의 마지막 장면 (버퍼가 꺼져 있으면 화면)
+                if (path == "/api/screenshot" && m == "POST")
+                {
+                    var r = await _app.ScreenshotFromApi();
+                    await Json(res, r.Ok ? 200 : 409, MiniJson.O("ok", r.Ok, "path", r.Path, "message", r.Message));
+                    return;
+                }
+
                 // 녹음 믹서: GET = 채널 목록(음량·음소거·소리 크기), POST ?id=desktop|mic|app:이름&volume=0~200&mute=0|1
                 if (path == "/api/mixer")
                 {

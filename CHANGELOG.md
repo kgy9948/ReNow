@@ -1,5 +1,20 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.2.0 — 2026-12-18
+- **스크린샷** (기본 단축키 `Ctrl + Alt + F7`, 트레이 메뉴, 로컬 API `POST /api/screenshot`): 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 PNG 또는 JPG 로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다. 저장 · 단축키에서 키와 형식을 바꿉니다.
+- **저장 지연**: 단축키로 저장할 때 누른 뒤 N초(0~30)를 더 담고 저장합니다. 리플레이 길이는 그대로 앞쪽을 지키고, 뒤에 N초가 더 붙습니다 (기본 0 = 바로 저장).
+- **저장 공간 관리** (기본 꺼짐): 최대 용량(GB) · 보관 기간(일)을 넘으면 오래된 클립부터 휴지통으로 옮깁니다. ReNow 가 저장한 파일만 대상이고, 녹화 파일은 남겨 둘 수 있습니다. 처음 켤 때 옮겨질 개수를 보여 주고 한 번 더 확인합니다. 저장한 드라이브의 여유 공간이 5GB 보다 적으면 알려 줍니다.
+- **마이크 푸시 투 토크 / 푸시 투 뮤트**: 오디오 › 마이크에서 키를 누르는 동안만 녹음하거나 음소거합니다. 키를 뗀 뒤 잠깐(기본 0.25초) 더 녹음해 말끝이 잘리지 않습니다. 버퍼를 다시 시작하지 않습니다.
+- **실험실** (새 페이지, 모두 기본 꺼짐): 🧪 큰 소리 자동 클립 · 🧪 자리 비움 시 버퍼 멈춤 · 🧪 슬로 모션 사본(0.5배속 `…_슬로.mp4`) · 🧪 저장하면 클립보드에 넣기. 실험 기능은 불안정하거나 바뀌거나 빠질 수 있습니다.
+
+---
+
+- **Screenshot** (default hotkey `Ctrl + Alt + F7`, tray menu, local API `POST /api/screenshot`): saves what is being recorded right now (the last frame of the replay buffer) as PNG or JPG in the save folder. If the buffer is off, it captures the monitor of the window in front.
+- **Save delay**: when saving with a hotkey, keeps recording N more seconds (0–30) before saving, so the clip also covers what happens right after the key press (default 0 = save at once).
+- **Storage management** (off by default): when the max size (GB) or keep-for days is exceeded, the oldest clips are moved to the Recycle Bin. Only files saved by ReNow are touched, and recordings can be kept. Turning it on shows how many files would move and asks once more. Warns when the save drive has less than 5 GB free.
+- **Mic push to talk / push to mute**: in Audio › Microphone, record the mic only while a key is held (or mute while held), with a short release delay so words are not cut off. The buffer is not restarted.
+- **Labs** (new page, everything off by default): 🧪 loud-moment auto clips · 🧪 pause buffer when away · 🧪 slow-motion copies (0.5× `…_슬로.mp4`) · 🧪 copy to clipboard on save. Experimental features may be unstable, change or be removed.
+
 ## 1.1.9 — 2026-12-17
 - 고침: 오버레이를 열 때 흰 화면이 잠깐 보였다가 내용이 나타나던 문제 (오버레이와 뒤 화면을 다 그린 뒤 한 번에 보여 줌)
 
