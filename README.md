@@ -12,7 +12,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
 ![Encoders](https://img.shields.io/badge/HW-NVENC%20%7C%20AMF%20%7C%20QSV-76B900)
-![Version](https://img.shields.io/badge/version-1.2.0-orange)
+![Version](https://img.shields.io/badge/version-1.3.0-orange)
 
 <img src="docs/images/home.png" width="85%" alt="ReNow 홈">
 
@@ -42,7 +42,7 @@
 | ⏳ **저장 지연** | 단축키를 누른 뒤 N초를 더 담고 저장 (방금 장면의 결말까지) |
 | 🎙️ **푸시 투 토크** | 키를 누르는 동안만 마이크 녹음 · 또는 누르는 동안 음소거 |
 | 🧹 **저장 공간 관리** | 최대 용량 · 보관 기간을 넘으면 ReNow 가 저장한 오래된 클립부터 휴지통으로, 여유 공간 부족 알림 |
-| 🧪 **실험실** | 큰 소리 자동 클립 · 자리 비움 시 버퍼 멈춤 · 슬로 모션 사본 · 저장하면 클립보드에 (모두 기본 꺼짐) |
+| 🧪 **실험실** | 큰 소리 자동 클립 · 자리 비움 시 버퍼 멈춤 · 슬로 모션 사본 · 저장하면 클립보드에 · **시스템 튜닝**(FFmpeg 고성능 GPU · 백그라운드 1ms 타이머 · MMCSS 녹음 우선 — 켤 때 경고, 원래 값 백업 · 정확히 복원, '모두 되돌리기') (모두 기본 꺼짐) |
 | 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) · **캡처보드 · 웹캠** (콘솔 · 카메라 리플레이) |
 | 👁️ **미리 보기** | 지금 녹화되는 화면을 홈에서 작게 (기본 꺼짐, 같은 캡처를 나눠 써서 부담 거의 없음) |
 | 🚀 **GPU 직결** | Windows.Graphics.Capture → NVENC / AMF / QSV, CPU 복사 0회. 실패하면 호환 모드로 자동 전환 |
@@ -194,7 +194,7 @@ It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buf
 using `ffmpeg -c copy` (no re-encode). It can also record from start to finish with pause and resume (`Ctrl+Alt+F11` / `Ctrl+Alt+F12`), reusing the same encoded stream. Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
 a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the DeckNow tablet companion, 12 window themes.
-Since 1.2.0: a screenshot hotkey (last frame of the buffer), save delay, mic push-to-talk / push-to-mute, storage management (old clips to the Recycle Bin) and a Labs page with experimental features (all off by default).
+Since 1.2.0: a screenshot hotkey (last frame of the buffer), save delay, mic push-to-talk / push-to-mute, storage management (old clips to the Recycle Bin) and a Labs page with experimental features (all off by default). Since 1.3.0 Labs also has opt-in system tuning (FFmpeg on the high-performance GPU, 1 ms timer for background apps on Windows 11, MMCSS priority for recording audio) with a warning dialog, an exact backup/restore of the original registry values and an 'Undo all' button.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).
 
 Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\ReNow.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.

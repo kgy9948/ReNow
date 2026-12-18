@@ -241,6 +241,10 @@ namespace ReplayLite
         [DataMember(Name = "lab.slowmo")] public bool LabSlowMo;
         [DataMember(Name = "lab.slowmo.sec")] public int LabSlowSec;
         [DataMember(Name = "lab.autocopy")] public bool LabAutoCopy;
+        // 시스템 튜닝 (켜고 끌 때 원래 값을 labs.restore 에 백업 · 복원 — 진짜 상태는 LabTweaks.IsApplied, 이 값은 표시용 거울)
+        [DataMember(Name = "lab.gpupref")] public bool LabGpuPref;
+        [DataMember(Name = "lab.globaltimer")] public bool LabGlobalTimer;
+        [DataMember(Name = "lab.mmcss")] public bool LabMmcss;
 
         // ── 인코더 감지 캐시 ─────────────────────
         [DataMember] public string ProbeKey;
@@ -402,6 +406,7 @@ namespace ReplayLite
             LabIdlePause = false; LabIdleMin = 10;
             LabSlowMo = false; LabSlowSec = 5;
             LabAutoCopy = false;
+            LabGpuPref = false; LabGlobalTimer = false; LabMmcss = false;
         }
 
         public AppSettings Clone()

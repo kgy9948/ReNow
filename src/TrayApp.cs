@@ -60,6 +60,7 @@ namespace ReplayLite
             // 성능 프리셋이 바꾼 전원 설정을 지난번에 되돌리지 못하고 끝났으면 (강제 종료 · 정전) 지금 되돌림
             SystemTuning.PowerStateFile = Path.Combine(AppSettings.AppDataDir, "power.restore");
             SystemTuning.RecoverPower();
+            SyncLabTweaks();
             StartupManager.Repair(StartupName, "ReplayLite" + Program.Profile, Application.ExecutablePath, StartupArgs);
             if (string.IsNullOrEmpty(Settings.StartupMode))
                 Settings.StartupMode = Settings.StartWithWindows ? StartupManager.Detect(StartupName) : "off";
@@ -584,6 +585,20 @@ namespace ReplayLite
         // ─────────────────────────────────────────────
         //  실험실: 큰 소리 자동 클립 · 자리 비움 일시정지
         // ─────────────────────────────────────────────
+        /// <summary>실험실 시스템 튜닝의 설정 값(lab.*)을 실제 적용 상태(labs.restore)에 맞춤</summary>
+        public void SyncLabTweaks()
+        {
+            try
+            {
+                var on = LabTweaks.AppliedIds;
+                bool g = on.Contains(LabTweaks.GpuPref.Id), t = on.Contains(LabTweaks.GlobalTimer.Id), m = on.Contains(LabTweaks.Mmcss.Id);
+                if (Settings.LabGpuPref == g && Settings.LabGlobalTimer == t && Settings.LabMmcss == m) return;
+                Settings.LabGpuPref = g; Settings.LabGlobalTimer = t; Settings.LabMmcss = m;
+                Settings.Save();
+            }
+            catch { }
+        }
+
         void UpdateLabs()
         {
             _loud?.Update();

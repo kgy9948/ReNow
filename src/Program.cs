@@ -86,6 +86,9 @@ namespace ReplayLite
         {
             // 시작 방식 '관리자 · UAC 없음' 등록/해제 (UAC 로 한 번 실행된 도우미)
             if (args.Length >= 3 && args[0] == "--startup-task") { Environment.Exit(StartupManager.ElevatedMain(args)); return; }
+            // 실험실 시스템 튜닝: 관리자 도우미 (허용된 HKLM 값만) · 설치 프로그램이 제거 전에 부르는 '모두 되돌리기'
+            if (args.Length >= 2 && args[0] == "--lab-reg") { Environment.Exit(LabTweaks.ElevatedMain(args[1])); return; }
+            if (args.Length >= 1 && args[0] == "--labs-restore") { Environment.Exit(LabTweaks.RestoreAllCli()); return; }
             // 관리자 권한 재시작 시: 이전 인스턴스가 완전히 종료될 때까지 대기
             int wi = Array.IndexOf(args, "--wait-pid");
             if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int pid))

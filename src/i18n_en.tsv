@@ -3036,3 +3036,48 @@ ms (키를 뗀 뒤에도 이만큼 더 녹음해 말끝이 잘리지 않게)	ms 
 초 (클립 끝에서 이만큼 · 사본은 두 배 길이)	s (from the end of the clip · the copy is twice as long)
 🧪 저장하면 클립보드에 넣기	🧪 Copy to clipboard on save
 저장한 클립 · 스크린샷 파일을 바로 클립보드에 넣어 디스코드 · 카카오톡에 Ctrl+V 로 붙여 넣을 수 있게 합니다 (클립보드에 있던 내용은 바뀝니다).	Puts each saved clip or screenshot file on the clipboard so you can paste it into Discord or KakaoTalk with Ctrl+V (replaces what was on the clipboard).
+# 1.3.0 실험실 2차: 시스템 튜닝
+Windows 11 에서만 쓸 수 있습니다 (Windows 10 은 원래 이렇게 동작합니다)	Windows 11 only (Windows 10 already works this way)
+(없음)	(none)
+레지스트리를 바꾸지 못했습니다: 	Could not change the registry: 
+관리자 도우미가 응답하지 않습니다	The admin helper is not responding
+값을 바꾸지 못했습니다 (권한 · 회사/학교 PC 정책 등)	Could not change the value (permissions, work/school PC policy, etc.)
+FFmpeg 를 찾지 못했습니다. 먼저 일반에서 FFmpeg 를 받으세요.	FFmpeg was not found. Download FFmpeg in General first.
+다른 실험 기능이 같은 값을 바꿔 두었습니다. 그것을 먼저 끄세요.	Another experiment has already changed the same value. Turn that one off first.
+지금 값을 읽지 못해 켜지 않습니다: 	Not turned on because the current value could not be read: 
+지금 값의 형식을 그대로 저장할 수 없어 켜지 않습니다: 	Not turned on because the current value's type cannot be saved exactly: 
+원래 값을 저장하지 못해 켜지 않습니다: 	Not turned on because the original value could not be saved: 
+Windows 시스템 설정을 바꾸는 실험 기능입니다	This experiment changes Windows system settings
+바꾸는 값	Values changed
+생길 수 있는 문제	Possible problems
+되돌리는 법	How to undo
+이해했고 켭니다	I understand, turn it on
+계속하려면 아래 칸에 다음 문구를 그대로 입력하세요: 	To continue, type this exactly in the box below: 
+시스템 변경	change system
+⚠ 아래 🧪 시스템 튜닝은 Windows 레지스트리 값을 바꿉니다. 바꾸기 전 원래 값을 저장해 두고, 끄면 정확히 그 값으로 되돌립니다. ReNow 를 지우기 전에는 맨 아래 '모두 되돌리기' 를 누르세요 (설치 프로그램으로 지우면 자동으로 되돌립니다).	⚠ The 🧪 system tuning below changes Windows registry values. The original values are saved first and restored exactly when you turn it off. Press 'Undo all' at the bottom before removing ReNow (uninstalling with the installer restores them automatically).
+🧪 FFmpeg 를 고성능 GPU 로	🧪 Run FFmpeg on the high-performance GPU
+노트북처럼 GPU 가 둘인 PC 에서 캡처 · 인코딩(FFmpeg)을 내장 그래픽이 아닌 고성능 GPU 에서 하도록 Windows 그래픽 설정에 등록합니다. 게임과 같은 GPU 에서 캡처해 복사가 줄고, NVENC · AMF 를 쓸 수 있게 됩니다. GPU 가 하나면 효과가 없습니다. 다음에 버퍼를 다시 켤 때부터 적용됩니다.	On PCs with two GPUs (like laptops), registers capture and encoding (FFmpeg) in Windows graphics settings to run on the high-performance GPU instead of integrated graphics. Capturing on the same GPU as the game means fewer copies and lets NVENC / AMF work. No effect with a single GPU. Applies the next time the buffer starts.
+🧪 FFmpeg 를 고성능 GPU 로 켜기	🧪 Turn on FFmpeg on the high-performance GPU
+모니터가 내장 그래픽에 연결된 노트북에서는 화면 캡처가 오히려 느려지거나 검은 화면이 될 수 있습니다 (그러면 끄세요). 전력을 조금 더 씁니다.	On laptops whose display is wired to integrated graphics, capture may get slower or turn black (turn it off if so). Uses a little more power.
+이 스위치를 끄거나 실험실 › 모두 되돌리기. 원래 값이 없었으면 값을 지우고, 있었으면 그 값으로 되돌립니다. (Windows 설정 › 디스플레이 › 그래픽에서도 보입니다)	Turn this switch off or use Labs › Undo all. If there was no value before it is deleted, otherwise the old value is put back. (Also visible in Windows Settings › Display › Graphics)
+🧪 백그라운드에서도 1ms 타이머 (Windows 11)	🧪 1 ms timer in the background too (Windows 11)
+Windows 11 은 창이 보이지 않는 프로그램의 정밀 타이머 요청을 무시합니다. 트레이에 있는 ReNow 와 FFmpeg 도 해당되어, 성능 프리셋의 '1ms 타이머'(성능 이상)가 효과가 없을 수 있습니다. 예전(Windows 10)처럼 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.	Windows 11 ignores high-resolution timer requests from programs with no visible window. That includes ReNow in the tray and FFmpeg, so the performance preset's '1 ms timer' (Performance and up) may do nothing. This makes Windows honor them like Windows 10 did, for steadier frame timing and fewer audio dropouts. Needs admin rights and a Windows restart.
+🧪 백그라운드에서도 1ms 타이머 켜기	🧪 Turn on 1 ms timer in the background
+다른 프로그램의 타이머 요청도 모두 받아 주므로 PC 전체의 전력 소모가 늘고 노트북 배터리가 빨리 닳을 수 있습니다. 시스템 전체 설정입니다.	Timer requests from every other program are honored too, so overall power use can rise and laptop batteries may drain faster. This is a system-wide setting.
+이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값이 없었으면 값을 지웁니다.	Turn this switch off or use Labs › Undo all (admin prompt), then restart Windows. If there was no value before it is deleted.
+🧪 녹음 · 게임 소리 스레드 우선 (MMCSS)	🧪 Prioritize recording and game audio threads (MMCSS)
+Windows 멀티미디어 스케줄러가 일반 작업 몫으로 남겨 두는 CPU 를 20% 에서 10% 로 줄여, ReNow 의 녹음 스레드(MMCSS 등록)와 게임 소리처럼 멀티미디어로 등록된 작업이 CPU 를 더 받게 합니다. CPU 를 많이 쓰는 게임에서 녹음 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.	Lowers the CPU share the Windows multimedia scheduler reserves for ordinary tasks from 20% to 10%, so ReNow's recording threads (registered with MMCSS) and other multimedia work such as game audio get more CPU. Reduces recording dropouts in CPU-heavy games. Needs admin rights and a Windows restart.
+🧪 녹음 · 게임 소리 스레드 우선 켜기	🧪 Turn on recording / game audio thread priority
+CPU 가 바쁠 때 멀티미디어가 아닌 프로그램(브라우저 · 디스코드 · 백그라운드 작업)이 조금 느려질 수 있습니다. 시스템 전체 설정입니다.	When the CPU is busy, non-multimedia programs (browser, Discord, background jobs) may get a little slower. This is a system-wide setting.
+이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값(기본 20)으로 정확히 되돌립니다.	Turn this switch off or use Labs › Undo all (admin prompt), then restart Windows. The exact original value (default 20) is put back.
+모두 되돌리기	Undo all
+실험실의 시스템 튜닝이 바꾼 Windows 값을 전부 원래대로 되돌리고 끕니다. 문제가 생겼거나 ReNow 를 지우기 전에 누르세요.	Puts every Windows value changed by Labs system tuning back to its original and turns them off. Use it if something goes wrong or before removing ReNow.
+실험실의 시스템 튜닝을 모두 끄고 원래 값으로 되돌립니다. 계속할까요?	Turn off all Labs system tuning and restore the original values?
+{0}개를 원래 값으로 되돌렸습니다.	Restored {0} to the original values.
+관리자 권한이 필요한 값은 Windows 를 다시 시작하면 적용됩니다.	Values that need admin rights take effect after restarting Windows.
+지금 켜진 시스템 튜닝: {0}개	System tuning on now: {0}
+지금 바뀐 시스템 값이 없습니다.	No system values are changed right now.
+(FFmpeg 를 찾지 못했습니다)	(FFmpeg not found)
+Windows 를 다시 시작해야 적용됩니다. 관리자 권한 확인(UAC)이 한 번 뜹니다.	Takes effect after restarting Windows. An admin prompt (UAC) appears once.
+켰습니다. Windows 를 다시 시작하면 적용됩니다.	Turned on. Takes effect after restarting Windows.
+원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다.	Restored the original value. Takes effect after restarting Windows.

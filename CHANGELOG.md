@@ -1,5 +1,22 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.3.0 — 2026-12-18
+- **실험실 › 시스템 튜닝** (새로, 모두 기본 꺼짐): Windows 값을 바꿔 녹화에 이득을 주는 실험 기능 3가지. 켤 때 무엇을 바꾸는지(키 · 값 이름 · 지금 값 → 새 값) · 생길 수 있는 문제 · 되돌리는 법을 보여 주는 경고 창에서 '이해했고 켭니다' 를 눌러야 켜지고, 관리자 권한이 필요한 것은 문구 '시스템 변경' 을 직접 입력해야 합니다. 바꾸기 전 원래 값(있었는지 · 형식 · 내용)을 `labs.restore` 에 먼저 저장하고, 끄면 정확히 그 값으로 되돌립니다 (없던 값은 지움).
+  - 🧪 **FFmpeg 를 고성능 GPU 로**: `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` 에 FFmpeg 경로 = `GpuPreference=2;` (Windows 설정 › 그래픽과 같은 값, 다른 그래픽 설정은 그대로). GPU 가 둘인 노트북에서 캡처 · 인코딩을 고성능 GPU 에서. 관리자 권한 필요 없음.
+  - 🧪 **백그라운드에서도 1ms 타이머 (Windows 11)**: `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel` › `GlobalTimerResolutionRequests` = 1. 창이 안 보이는 ReNow · FFmpeg 의 1ms 타이머 요청도 받아 줌. 관리자 · 다시 시작 필요.
+  - 🧪 **녹음 · 게임 소리 스레드 우선 (MMCSS)**: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile` › `SystemResponsiveness` 20 → 10. 관리자 · 다시 시작 필요.
+- **실험실 › 모두 되돌리기**: 시스템 튜닝이 바꾼 값을 한 번에 원래대로 (UAC 는 한 번). 설치 프로그램으로 ReNow 를 지울 때도 자동으로 되돌립니다 (`ReNow.exe --labs-restore`).
+- 관리자 권한은 HKLM 값을 바꿀 때만 그때 한 번 묻고, 관리자 도우미는 위 두 값 말고는 바꾸지 않습니다.
+
+---
+
+- **Labs › System tuning** (new, all off by default): three experiments that change Windows values to help recording. Turning one on shows a warning with exactly what changes (key, value name, current → new), possible problems and how to undo it, and needs 'I understand, turn it on'; the admin-level ones also need the phrase typed in. The original value (whether it existed, its type and data) is saved to `labs.restore` first and restored exactly when turned off (values that did not exist are deleted).
+  - 🧪 **Run FFmpeg on the high-performance GPU**: `HKCU\Software\Microsoft\DirectX\UserGpuPreferences`, FFmpeg path = `GpuPreference=2;` (same as Windows Settings › Graphics; other graphics options in the value are kept). Capture and encoding run on the dGPU on dual-GPU laptops. No admin needed.
+  - 🧪 **1 ms timer in the background too (Windows 11)**: `HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel` › `GlobalTimerResolutionRequests` = 1, so the 1 ms timer requests of windowless ReNow / FFmpeg are honored. Admin + restart.
+  - 🧪 **Prioritize recording and game audio threads (MMCSS)**: `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile` › `SystemResponsiveness` 20 → 10. Admin + restart.
+- **Labs › Undo all**: puts every value changed by system tuning back at once (one UAC prompt). Uninstalling ReNow with the installer also restores them (`ReNow.exe --labs-restore`).
+- Admin rights are requested only when an HKLM value is changed, and the admin helper refuses anything except those two values.
+
 ## 1.2.0 — 2026-12-18
 - **스크린샷** (기본 단축키 `Ctrl + Alt + F7`, 트레이 메뉴, 로컬 API `POST /api/screenshot`): 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 PNG 또는 JPG 로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다. 저장 · 단축키에서 키와 형식을 바꿉니다.
 - **저장 지연**: 단축키로 저장할 때 누른 뒤 N초(0~30)를 더 담고 저장합니다. 리플레이 길이는 그대로 앞쪽을 지키고, 뒤에 N초가 더 붙습니다 (기본 0 = 바로 저장).

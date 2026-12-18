@@ -993,6 +993,105 @@ namespace ReplayLite.UI
             var d = Card(f, "🧪 저장하면 클립보드에 넣기");
             Span(d, L.Text("저장한 클립 · 스크린샷 파일을 바로 클립보드에 넣어 디스코드 · 카카오톡에 Ctrl+V 로 붙여 넣을 수 있게 합니다 (클립보드에 있던 내용은 바뀝니다).", true, 760));
             Row(d, "사용", Switch("🧪 저장하면 클립보드에 넣기", _s.LabAutoCopy, v => _s.LabAutoCopy = v));
+
+            // ── 시스템 튜닝: Windows 값을 바꿈 → 켤 때 경고 · 원래 값 백업 · 끄면 정확히 복원 (적용 버튼 없이 바로) ──
+            var sw = Card(f, null);
+            var swl = L.Color_("⚠ 아래 🧪 시스템 튜닝은 Windows 레지스트리 값을 바꿉니다. 바꾸기 전 원래 값을 저장해 두고, 끄면 정확히 그 값으로 되돌립니다. ReNow 를 지우기 전에는 맨 아래 '모두 되돌리기' 를 누르세요 (설치 프로그램으로 지우면 자동으로 되돌립니다).", t.Warn);
+            swl.MaximumSize = new Size(T.Dpi(760), 0);
+            Span(sw, swl);
+
+            var g = Card(f, "🧪 FFmpeg 를 고성능 GPU 로");
+            Span(g, L.Text("노트북처럼 GPU 가 둘인 PC 에서 캡처 · 인코딩(FFmpeg)을 내장 그래픽이 아닌 고성능 GPU 에서 하도록 Windows 그래픽 설정에 등록합니다. 게임과 같은 GPU 에서 캡처해 복사가 줄고, NVENC · AMF 를 쓸 수 있게 됩니다. GPU 가 하나면 효과가 없습니다. 다음에 버퍼를 다시 켤 때부터 적용됩니다.", true, 760));
+            Row(g, "사용", LabSwitch(LabTweaks.GpuPref, "🧪 FFmpeg 를 고성능 GPU 로 켜기", "🧪 FFmpeg 를 고성능 GPU 로",
+                "모니터가 내장 그래픽에 연결된 노트북에서는 화면 캡처가 오히려 느려지거나 검은 화면이 될 수 있습니다 (그러면 끄세요). 전력을 조금 더 씁니다.",
+                "이 스위치를 끄거나 실험실 › 모두 되돌리기. 원래 값이 없었으면 값을 지우고, 있었으면 그 값으로 되돌립니다. (Windows 설정 › 디스플레이 › 그래픽에서도 보입니다)",
+                v => _s.LabGpuPref = v));
+
+            var gt = Card(f, "🧪 백그라운드에서도 1ms 타이머 (Windows 11)");
+            Span(gt, L.Text("Windows 11 은 창이 보이지 않는 프로그램의 정밀 타이머 요청을 무시합니다. 트레이에 있는 ReNow 와 FFmpeg 도 해당되어, 성능 프리셋의 '1ms 타이머'(성능 이상)가 효과가 없을 수 있습니다. 예전(Windows 10)처럼 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
+            Row(gt, "사용", LabSwitch(LabTweaks.GlobalTimer, "🧪 백그라운드에서도 1ms 타이머 켜기", "🧪 백그라운드에서도 1ms 타이머 (Windows 11)",
+                "다른 프로그램의 타이머 요청도 모두 받아 주므로 PC 전체의 전력 소모가 늘고 노트북 배터리가 빨리 닳을 수 있습니다. 시스템 전체 설정입니다.",
+                "이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값이 없었으면 값을 지웁니다.",
+                v => _s.LabGlobalTimer = v));
+
+            var mm = Card(f, "🧪 녹음 · 게임 소리 스레드 우선 (MMCSS)");
+            Span(mm, L.Text("Windows 멀티미디어 스케줄러가 일반 작업 몫으로 남겨 두는 CPU 를 20% 에서 10% 로 줄여, ReNow 의 녹음 스레드(MMCSS 등록)와 게임 소리처럼 멀티미디어로 등록된 작업이 CPU 를 더 받게 합니다. CPU 를 많이 쓰는 게임에서 녹음 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
+            Row(mm, "사용", LabSwitch(LabTweaks.Mmcss, "🧪 녹음 · 게임 소리 스레드 우선 켜기", "🧪 녹음 · 게임 소리 스레드 우선 (MMCSS)",
+                "CPU 가 바쁠 때 멀티미디어가 아닌 프로그램(브라우저 · 디스코드 · 백그라운드 작업)이 조금 느려질 수 있습니다. 시스템 전체 설정입니다.",
+                "이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값(기본 20)으로 정확히 되돌립니다.",
+                v => _s.LabMmcss = v));
+
+            var rv = Card(f, "모두 되돌리기");
+            Span(rv, L.Text("실험실의 시스템 튜닝이 바꾼 Windows 값을 전부 원래대로 되돌리고 끕니다. 문제가 생겼거나 ReNow 를 지우기 전에 누르세요.", true, 760));
+            var rvBtn = new TButton("모두 되돌리기", BtnKind.Danger, "");
+            rvBtn.Click += (s, e) =>
+            {
+                if (I18n.Box(this, I18n.T("실험실의 시스템 튜닝을 모두 끄고 원래 값으로 되돌립니다. 계속할까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                string err = LabTweaks.RevertAll(out int n);
+                AfterLabChange();
+                if (err != null) Msg(err, true);
+                else Msg(I18n.T($"{n}개를 원래 값으로 되돌렸습니다.") + (n > 0 ? "\n" + I18n.T("관리자 권한이 필요한 값은 Windows 를 다시 시작하면 적용됩니다.") : ""));
+                if (!IsDisposed) _app.RebuildForm(this, "labs", _dirty ? _s : null);   // 스위치들을 실제 상태로
+            };
+            _labRevertBtn = rvBtn;
+            _labRevertNote = L.Text("", true, 560);
+            Span(rv, L.Row(rvBtn, _labRevertNote));
+            AfterLabChange(false);
+        }
+
+        TButton _labRevertBtn;
+        Label _labRevertNote;
+
+        /// <summary>시스템 튜닝 스위치: 켤 때 경고 창 → 원래 값 백업 → 바꿈, 끌 때 원래 값으로. 스위치는 실제 적용 상태를 보여 줌</summary>
+        TCheck LabSwitch(LabTweaks.Tweak tw, string text, string title, string risks, string undo, Action<bool> mirror)
+        {
+            var c = new TCheck(text) { Checked = LabTweaks.IsApplied(tw.Id) };
+            string why = tw.Unsupported?.Invoke();
+            if (why != null && !c.Checked) { c.Enabled = false; c.Text = I18n.T(text) + " — " + I18n.T(why); }
+            bool busy = false;
+            c.CheckedChanged += (s, e) =>
+            {
+                if (busy) return;
+                bool want = c.Checked;
+                string err;
+                if (want)
+                {
+                    var vals = tw.Values(_app.Settings);
+                    string changes = vals == null ? I18n.T("(FFmpeg 를 찾지 못했습니다)") :
+                        string.Join("\n", vals.Select(v => v.Path + "\n    " + LabTweaks.Show(v) + "  →  " + Convert.ToString(v.Value)));
+                    string r = I18n.T(risks) + (tw.Reboot ? "\n" + I18n.T("Windows 를 다시 시작해야 적용됩니다. 관리자 권한 확인(UAC)이 한 번 뜹니다.") : "");
+                    if (!LabWarn.Ask(this, title, changes, r, undo, tw.Typed ? I18n.T("시스템 변경") : null))
+                    {
+                        busy = true; c.Checked = false; busy = false;
+                        return;
+                    }
+                    err = LabTweaks.Apply(tw, _app.Settings);
+                }
+                else err = LabTweaks.Revert(tw.Id);
+                bool now = LabTweaks.IsApplied(tw.Id);
+                busy = true; c.Checked = now; busy = false;
+                mirror(now);
+                AfterLabChange();
+                if (err != null) Msg(err, true);
+                else if (tw.Reboot) Msg(now ? "켰습니다. Windows 를 다시 시작하면 적용됩니다." : "원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다.");
+            };
+            return c;
+        }
+
+        /// <summary>시스템 튜닝을 켜고 끈 뒤: 설정의 lab.* 거울 값을 맞추고 '모두 되돌리기' 버튼 · 개수 갱신</summary>
+        void AfterLabChange(bool sync = true)
+        {
+            var on = LabTweaks.AppliedIds;
+            if (sync)
+            {
+                _s.LabGpuPref = on.Contains(LabTweaks.GpuPref.Id);
+                _s.LabGlobalTimer = on.Contains(LabTweaks.GlobalTimer.Id);
+                _s.LabMmcss = on.Contains(LabTweaks.Mmcss.Id);
+                _app.SyncLabTweaks();
+            }
+            if (_labRevertBtn != null && !_labRevertBtn.IsDisposed) _labRevertBtn.Enabled = on.Length > 0;
+            if (_labRevertNote != null && !_labRevertNote.IsDisposed)
+                _labRevertNote.Text = on.Length > 0 ? I18n.T($"지금 켜진 시스템 튜닝: {on.Length}개") : I18n.T("지금 바뀐 시스템 값이 없습니다.");
         }
 
         void BuildTheme(FlowLayoutPanel f)
