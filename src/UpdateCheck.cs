@@ -68,15 +68,49 @@ namespace ReplayLite
             return r;
         }
 
+        /// <summary>kgy9948.github.io/releases.json 에서 이 앱의 최신 정식 릴리스 JSON 한 개 (없거나 3시간보다 오래되면 null)</summary>
+        static string SiteRelease()
+        {
+            string all;
+            using (var resp = (HttpWebResponse)Req("https://kgy9948.github.io/releases.json").GetResponse())
+            using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) all = sr.ReadToEnd();
+            var g = Regex.Match(all, "\"generated\"\\s*:\\s*(\\d+)");
+            if (!g.Success || DateTimeOffset.UtcNow.ToUnixTimeSeconds() - long.Parse(g.Groups[1].Value) > 3 * 3600) return null;
+            string name = Repo.Substring(Repo.IndexOf('/') + 1);
+            var at = Regex.Match(all, "\"" + Regex.Escape(name) + "\"\\s*:\\s*\\[");
+            if (!at.Success) return null;
+            int i = at.Index + at.Length;
+            while (i < all.Length)
+            {
+                while (i < all.Length && all[i] != '{' && all[i] != ']') i++;
+                if (i >= all.Length || all[i] == ']') return null;
+                int start = i, depth = 0; bool str = false;
+                for (; i < all.Length; i++)
+                {
+                    char c = all[i];
+                    if (str) { if (c == '\\') i++; else if (c == '"') str = false; continue; }
+                    if (c == '"') str = true; else if (c == '{') depth++; else if (c == '}' && --depth == 0) { i++; break; }
+                }
+                string obj = all.Substring(start, i - start);
+                if (!Regex.IsMatch(obj, "(?<!\\\\)\"prerelease\"\\s*:\\s*true")) return obj;
+            }
+            return null;
+        }
+
         /// <summary>GitHub 의 최신 릴리스를 읽는다 (실패하면 Error 에 이유)</summary>
         public static Task<Release> Latest() => Task.Run(() =>
         {
             var r = new Release();
             try
             {
-                string j;
-                using (var resp = (HttpWebResponse)Req("https://api.github.com/repos/" + Repo + "/releases/latest").GetResponse())
-                using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) j = sr.ReadToEnd();
+                // 사이트의 releases.json 을 먼저 (3시간 이내면 믿음): GitHub API 한도(시간당 60회)에 덜 걸림
+                string j = null;
+                try { j = SiteRelease(); } catch { }
+                if (j == null)
+                {
+                    using (var resp = (HttpWebResponse)Req("https://api.github.com/repos/" + Repo + "/releases/latest").GetResponse())
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) j = sr.ReadToEnd();
+                }
                 r.Tag = Str(j, "tag_name");
                 r.Ver = ParseTag(r.Tag);
                 string html = Str(j, "html_url"); if (html.Length > 0 && html.Contains("/releases/")) r.Url = html;

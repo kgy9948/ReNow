@@ -1,5 +1,12 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.3.1 — 2026-12-18
+- 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다.
+
+---
+
+- Update checks read the site's releases.json first, so they hit GitHub's rate limit (403) less often.
+
 ## 1.3.0 — 2026-12-18
 - **실험실 › 시스템 튜닝** (새로, 모두 기본 꺼짐): Windows 값을 바꿔 녹화에 이득을 주는 실험 기능 3가지. 켤 때 무엇을 바꾸는지(키 · 값 이름 · 지금 값 → 새 값) · 생길 수 있는 문제 · 되돌리는 법을 보여 주는 경고 창에서 '이해했고 켭니다' 를 눌러야 켜지고, 관리자 권한이 필요한 것은 문구 '시스템 변경' 을 직접 입력해야 합니다. 바꾸기 전 원래 값(있었는지 · 형식 · 내용)을 `labs.restore` 에 먼저 저장하고, 끄면 정확히 그 값으로 되돌립니다 (없던 값은 지움).
   - 🧪 **FFmpeg 를 고성능 GPU 로**: `HKCU\Software\Microsoft\DirectX\UserGpuPreferences` 에 FFmpeg 경로 = `GpuPreference=2;` (Windows 설정 › 그래픽과 같은 값, 다른 그래픽 설정은 그대로). GPU 가 둘인 노트북에서 캡처 · 인코딩을 고성능 GPU 에서. 관리자 권한 필요 없음.
