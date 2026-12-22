@@ -216,6 +216,12 @@ namespace ReplayLite
             else
                 a.Append("-color_primaries bt709 -color_trc bt709 -colorspace bt709 ");
             a.Append("-color_range ").Append(s.FullRange ? "pc " : "tv ");
+            // h264_amf 는 첫 키프레임의 SPS 에만 색 정보를 넣고 그 뒤 키프레임의 SPS 에서는 뺀다 (FFmpeg 8.1 · RX 6800 실측).
+            // 리플레이 · 녹화는 대개 중간 키프레임에서 시작하므로 파일에 색 표시가 없었다 → 모든 SPS 에 직접 써 넣는다 (재인코딩 없음).
+            // hevc_amf 는 모든 SPS 에 들어 있어 필요 없다.
+            if (e.Family == EncoderFamily.Amf && e.Codec == "h264")
+                a.Append("-bsf:v h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=")
+                 .Append(s.FullRange ? "1 " : "0 ");
 
             // 키프레임 간격 → 리플레이 시작 지점 오차 최대 keySec 초
             a.Append($"-g {gop} -force_key_frames \"expr:gte(t,n_forced*{keySec})\" ");
