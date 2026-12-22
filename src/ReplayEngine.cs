@@ -229,13 +229,27 @@ namespace ReplayLite
                 _clockFilter = vclock?.Filter ?? "";
                 _preview = _s.Preview ? new PreviewPipe(runName + "_prev") : null;
 
+                // 레이아웃: 화면 · 카메라를 따로 받아 합성기가 한 화면으로 만들고, 인코더에는 그 결과만 보낸다
+                bool lay = _s.LayoutActive;
+                Compositor comp = null;
                 Encoders.OutputSize(_s, srcW, srcH, out int outW, out int outH);
+                if (lay)
+                {
+                    _s.Layout.Normalize();
+                    _s.TenBit = false; _s.Hdr = false;   // 합성은 8비트
+                    var cv = LayoutMath.Canvas(_s.Layout, srcW, srcH, _s.OutputHeight);
+                    outW = cv.Width; outH = cv.Height;
+                    _clockFilter = "";                   // 영상 0초는 합성기가 정함
+                    variants = 1; variant = 0;
+                    comp = new Compositor(ffmpeg, runName + "_comp", _s, cv, src, srcW, srcH);
+                    comp.MainEnded += KillProcess;
+                }
                 ActiveBitrateKbps = Encoders.EffectiveBitrate(_s, outW, outH, _encoder.Codec);
                 if (_s.ResCapKbps > 0) ActiveBitrateKbps = Math.Min(ActiveBitrateKbps, _s.ResCapKbps);
                 ActiveResolution = outW > 0 ? $"{outW}×{outH}@{_s.FpsLabel}" : "";
-                string args = BuildArgs(src, srcW, srcH, variant, audio);
+                string args = lay ? BuildArgs(src, outW, outH, variant, audio, comp) : BuildArgs(src, srcW, srcH, variant, audio);
                 bool zero = _s.ZeroCopy && variant == 0 && _encoder.Family != EncoderFamily.Amf;
-                ActiveEncoder = _encoder.Display + (zero ? " · GPU 직결" : (_encoder.Hardware ? " · 호환 모드" : ""))
+                ActiveEncoder = _encoder.Display + (lay ? " · 레이아웃" : zero ? " · GPU 직결" : (_encoder.Hardware ? " · 호환 모드" : ""))
                                 + (Encoders.Wants10Bit(_s, _encoder) ? (_s.Hdr ? " · HDR" : " · 10bit") : "");
                 ActiveAudio = string.Join(" + ", audio.Select(a => a.Spec.Label));
                 Log.Write("FFmpeg 시작: " + args);
@@ -244,12 +258,14 @@ namespace ReplayLite
                 var stderr = new Queue<string>();
                 long received = 0;
                 var sw = Stopwatch.StartNew();
-                Timer watcher = null;
+                Timer watcher = null, sizeWatcher = null;
                 try
                 {
-                    vclock?.Start();
+                    if (comp != null) { comp.Open(() => _stop); if (_stop) break; }
+                    else vclock?.Start();
                     _preview?.Start();
                     foreach (var a in audio) a.Start();
+                    comp?.Start(vclock);
                     RecMixer.Attach(audio);
                     var psi = new ProcessStartInfo(ffmpeg, args)
                     {
@@ -297,6 +313,24 @@ namespace ReplayLite
                         }, null, 2000, 2000);
                     }
 
+                    // 레이아웃: 창 · 모니터 크기가 바뀌면 (두 번 연속 같은 새 크기) 화면 소스만 새 비율로
+                    if (comp != null && _s.Target != TargetKind.Device)
+                    {
+                        int lw = srcW, lh = srcH, mon = _s.MonitorIndex; IntPtr hw = watchHwnd;
+                        sizeWatcher = new Timer(_ =>
+                        {
+                            try
+                            {
+                                int w, h;
+                                if (hw != IntPtr.Zero) { if (Native.IsIconic(hw)) return; WindowEnumerator.GetClientSize(hw, out w, out h); }
+                                else { var ms = WindowEnumerator.GetMonitors(); var m = ms.FirstOrDefault(x => x.Index == mon) ?? ms.FirstOrDefault(); if (m == null) return; w = m.Width; h = m.Height; }
+                                if (w == lw && h == lh) comp.ResizeMain(w, h);
+                                lw = w; lh = h;
+                            }
+                            catch { }
+                        }, null, 1000, 1000);
+                    }
+
                     Buffer.BeginSession();
                     var stdout = p.StandardOutput.BaseStream;
                     var buf = new byte[188 * 512];
@@ -320,7 +354,8 @@ namespace ReplayLite
                 }
                 finally
                 {
-                    watcher?.Dispose();
+                    watcher?.Dispose(); sizeWatcher?.Dispose();
+                    comp?.Dispose();
                     Buffer.EndSession();
                     RecMixer.Detach(audio);
                     foreach (var a in audio) a.Dispose();
@@ -367,6 +402,26 @@ namespace ReplayLite
                 variant = 0;
                 if (!Sleep(Math.Min(30000, 3000 * failures))) break;
             }
+        }
+
+        /// <summary>편집 화면용: 지금 설정이면 무엇을 녹화하게 되는지 (모니터 · 창만, 없으면 false)</summary>
+        public static bool ResolveScreen(AppSettings s, out string src, out int w, out int h, out string name)
+        {
+            src = null; w = h = 0; name = "";
+            WindowInfo win = s.Target == TargetKind.AutoGame ? GameDetector.FindGame(s) : s.Target == TargetKind.Window ? WindowEnumerator.FindTarget(s) : null;
+            if (win != null)
+            {
+                src = "hwnd=" + win.Hwnd.ToInt64().ToString(CultureInfo.InvariantCulture);
+                WindowEnumerator.GetClientSize(win.Hwnd, out w, out h);
+                name = win.DisplayName;
+                return w > 0 && h > 0;
+            }
+            if (s.Target == TargetKind.Window || s.Target == TargetKind.Device) return false;
+            var mons = WindowEnumerator.GetMonitors();
+            var m = mons.FirstOrDefault(x => x.Index == s.MonitorIndex) ?? mons.FirstOrDefault();
+            if (m == null) return false;
+            src = "monitor_idx=" + m.Index; w = m.Width; h = m.Height; name = "Display" + (m.Index + 1);
+            return true;
         }
 
         bool MonitorSource(out string src, out int w, out int h)
@@ -423,6 +478,9 @@ namespace ReplayLite
                         break;
                 }
             }
+            if (_s.LayoutActive && !string.IsNullOrEmpty(_s.LayoutCam) && !string.IsNullOrEmpty(_s.LayoutCamAudioId) && _s.Layout.Get(LayoutItem.Cam)?.Hidden == false
+                && !(_s.Target == TargetKind.Device && _s.DeviceAudioId == _s.LayoutCamAudioId))
+                list.Add(new AudioPipeSource(runName + "_cam", new AudioSpec { Kind = AudioKind.Input, DeviceId = _s.LayoutCamAudioId, Label = "캡처보드 소리", Gain = dg }));
             if (_s.Target == TargetKind.Device && !string.IsNullOrEmpty(_s.DeviceAudioId))
                 list.Add(new AudioPipeSource(runName + "_dev", new AudioSpec { Kind = AudioKind.Input, DeviceId = _s.DeviceAudioId, Label = "캡처보드 소리", Gain = dg }));
             if (_s.Microphone)
@@ -438,10 +496,10 @@ namespace ReplayLite
 
         string _clockFilter = "";
         PreviewPipe _preview;
-        string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio)
+        string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio, Compositor comp = null)
         {
             var inv = CultureInfo.InvariantCulture;
-            bool dev = _s.Target == TargetKind.Device;
+            bool dev = _s.Target == TargetKind.Device || comp != null;
             bool ten = !dev && Encoders.Wants10Bit(_s, _encoder);
             var g = new List<string> { src };
             g.Add("capture_cursor=" + (_s.CaptureCursor ? "1" : "0"));
@@ -476,7 +534,13 @@ namespace ReplayLite
             // 미리 보기: 같은 캡처를 둘로 갈라 한쪽을 작게 · 초당 5장 JPEG 로
             string split = _preview != null ? ",split=2[pv][vs];[vs]null" : "";
             string vgraph;
-            if (dev)
+            if (comp != null)
+            {
+                // 합성 결과는 이미 결과 크기 · NV12 · BT.709 · 프레임 시각이 맞춰져 있다
+                vgraph = "[" + audio.Count + ":v]setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709" + split
+                       + ",format=" + (_encoder.Family == EncoderFamily.Software ? "yuv420p" : "nv12") + "[v]";
+            }
+            else if (dev)
             {
                 // 캡처보드 · 웹캠: 오디오 파이프 다음 입력. 장치 시각을 0초부터로, 영상 시계(소리 맞춤)는 화면 캡처와 같게
                 string scale = ow > 0 && oh != srcH ? ",scale=" + ow.ToString(inv) + ":" + oh.ToString(inv) : "";
@@ -487,7 +551,8 @@ namespace ReplayLite
             if (_preview != null)
                 vgraph += ";[pv]fps=5," + (dev ? "" : "hwdownload,format=" + (ten ? "x2bgr10le" : "bgra") + ",")
                         + "scale=480:-2:flags=fast_bilinear,format=yuvj420p[pvo]";
-            if (dev) sb.Append(VideoDevices.InputArgs(_s));
+            if (comp != null) sb.Append(comp.InputArgs);
+            else if (dev) sb.Append(VideoDevices.InputArgs(_s));
             var fc = new StringBuilder();
 
             // ── 오디오 그래프 ──

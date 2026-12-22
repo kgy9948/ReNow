@@ -54,6 +54,21 @@ namespace ReplayLite
             });
         }
 
+        /// <summary>버퍼의 마지막 장면 (파일로 남기지 않음 · 없으면 null)</summary>
+        public static Bitmap LastFrame(AppSettings s, ReplayEngine eng)
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "ReNow-frame-" + Guid.NewGuid().ToString("N") + ".jpg");
+            try
+            {
+                var snap = eng.Running ? eng.Buffer.TakeSnapshot(2, peek: true) : null;
+                string ff = ReplayEngine.FindFfmpeg(s);
+                if (snap == null || snap.Bytes == 0 || ff == null || !FromBuffer(ff, snap, tmp, "jpg")) return null;
+                using (var im = Image.FromFile(tmp)) return new Bitmap(im);
+            }
+            catch (Exception ex) { Log.Write("마지막 장면 실패: " + ex.Message); return null; }
+            finally { try { File.Delete(tmp); } catch { } }
+        }
+
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
         static int GetPid(IntPtr h) { GetWindowThreadProcessId(h, out int pid); return pid; }
 

@@ -36,6 +36,21 @@ namespace ReplayLite.UI
             Row(c, "미리 보기", L.Stack(Switch("녹화 화면 미리 보기 (홈 화면)", _s.Preview, v => _s.Preview = v),
                 L.Text("지금 녹화되는 화면을 홈에서 작게(초당 5장) 보여 줍니다. 같은 캡처를 나눠 쓰므로 부담은 아주 적습니다. 기본은 꺼짐.", true)));
 
+            // 녹화 레이아웃: 화면 + 카메라 배치
+            var lay = Card(f, "녹화 레이아웃", "게임 화면과 카메라(캡처보드)를 원하는 자리 · 크기로 놓고, 가로 · 세로 영상 비율을 고릅니다.");
+            _layoutSwitch = Switch("레이아웃 사용", _s.LayoutOn, v =>
+            {
+                _s.LayoutOn = v;
+                if (v && _s.Layout == null) _s.Layout = RecLayout.Default();
+                UpdateLayoutText();
+            });
+            Row(lay, "사용", _layoutSwitch);
+            var layEdit = new TButton("레이아웃 편집…", BtnKind.Primary, "\uE8A9");
+            layEdit.Click += (s, e) => EditLayout();
+            _layoutText = L.Text("", true, 520);
+            Row(lay, "배치", L.Stack(layEdit, _layoutText));
+            UpdateLayoutText();
+
             // 캡처보드 · 웹캠
             _cardVideoDev = Card(f, "캡처보드 · 웹캠", "콘솔(캡처보드)이나 웹캠 영상을 화면 대신 리플레이로 모읍니다.");
             var devNames = new List<string>(_devCache ?? new List<string>());
@@ -163,6 +178,52 @@ namespace ReplayLite.UI
             UpdateTargetUi();
         }
 
+        TCheck _layoutSwitch;
+        Label _layoutText;
+
+        void UpdateLayoutText()
+        {
+            if (_layoutText == null || _layoutText.IsDisposed) return;
+            if (!_s.LayoutActive) { _layoutText.Text = "꺼져 있으면 캡처 대상만 지금처럼 녹화합니다."; return; }
+            var sz = LayoutCanvasSize();
+            var cam = _s.Layout.Get(LayoutItem.Cam);
+            bool hasCam = cam != null && !cam.Hidden && !string.IsNullOrEmpty(_s.LayoutCam);
+            _layoutText.Text = I18n.T($"녹화 크기 {sz.Width} × {sz.Height}") + " · " + (hasCam ? I18n.T("화면 + 카메라") + " (" + _s.LayoutCam + ")" : I18n.T("화면만"))
+                + "\n" + I18n.T("켜면 화면을 합치는 만큼 CPU 를 조금 더 쓰고, 10비트 · HDR 은 쓰지 않습니다.");
+        }
+
+        Size LayoutCanvasSize()
+        {
+            if (!ReplayEngine.ResolveScreen(_s, out _, out int w, out int h, out _)) { if (_s.Target == TargetKind.Device) VideoDevices.Size(_s, out w, out h); else { w = 1920; h = 1080; } }
+            var enc = Encoders.Resolve(_s.Encoder, _app.Probe.Available, _s.Codec);
+            _s.Layout.Normalize();
+            return LayoutMath.Canvas(_s.Layout, w, h, LayoutMath.Cap(_s, enc.Hardware));
+        }
+
+        const string LayoutBusy = "녹화 중에는 레이아웃을 바꿀 수 없습니다. 녹화를 정지한 뒤 적용해 주세요.";
+
+        /// <summary>레이아웃 편집 창 → [저장하고 적용] 하면 바로 적용</summary>
+        void EditLayout()
+        {
+            using (var ed = new LayoutEditor(_s, _app.Engine))
+            {
+                ed.CanApply = _ => _app.Rec.Active ? LayoutBusy : null;
+                ed.SavedChanged += list =>
+                {
+                    _s.SavedLayouts = list.Select(x => { var c = x.Copy(); return c; }).ToList();
+                    _app.Settings.SavedLayouts = _s.SavedLayouts.Select(x => x.Copy()).ToList();
+                    _app.Settings.Save();
+                };
+                if (ed.ShowDialog(this) != DialogResult.OK) return;
+                var r = ed.Result;
+                _s.Layout = r.Layout; _s.LayoutOn = true;
+                _s.LayoutCam = r.LayoutCam; _s.LayoutCamSize = r.LayoutCamSize; _s.LayoutCamFps = r.LayoutCamFps; _s.LayoutCamAudioId = r.LayoutCamAudioId;
+            }
+            if (_layoutSwitch != null && !_layoutSwitch.IsDisposed) _layoutSwitch.Checked = true;
+            Apply();
+            UpdateLayoutText();
+        }
+
         void RefreshWindows()
         {
             if (_lvWindows == null || _lvWindows.IsDisposed) return;
@@ -224,6 +285,7 @@ namespace ReplayLite.UI
             if (_cardVideoDev != null) _cardVideoDev.Visible = _s.Target == TargetKind.Device;
             _cardWindow.Visible = _s.Target == TargetKind.Window;
             _cardAuto.Visible = _s.Target == TargetKind.AutoGame;
+            UpdateLayoutText();
             UpdateSelectedLabel();
             UpdateThumb();
         }

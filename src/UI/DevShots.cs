@@ -111,6 +111,42 @@ namespace ReplayLite.UI
                             ed.Close();
                             continue;
                         }
+                        if (p == "layout")
+                        {
+                            // 레이아웃 편집: 화면 밖에서 열고 비율 · 배치 · 끌기 · 크기 조절을 흉내 내 캡처. 결과 레이아웃을 layout.txt 로 (녹화와 맞는지 비교용)
+                            var ed = new LayoutEditor(app.Settings, app.Engine) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = new Point(-31900, -31900) };
+                            ed.Show();
+                            await Task.Delay(3500);
+                            Capture(ed, Path.Combine(dir, $"{i}_layout_1open.png"));
+                            var sb = new System.Text.StringBuilder();
+                            async Task Snap(string n)
+                            {
+                                await Task.Delay(500);
+                                Capture(ed, Path.Combine(dir, $"{i}_layout_{n}.png"));
+                                sb.AppendLine(n + " canvas=" + ed.DevCanvas.DevSize + " " + string.Join(" / ", ed.DevLayout.Items.Select(x => FormattableString.Invariant($"{x.Src} mode={x.Mode} hidden={x.Hidden} x={x.X:0.####} y={x.Y:0.####} w={x.W:0.####} h={x.H:0.####} aspect={x.Aspect:0.###}"))));
+                            }
+                            Size C() => ed.DevCanvas.DevSize;
+                            PointF At(string src, double fx, double fy) { var it = ed.DevLayout.Get(src); return new PointF((float)((it.X + it.W * fx) * C().Width), (float)((it.Y + it.H * fy) * C().Height)); }
+                            // 가로: 카메라를 왼쪽 위 모서리 근처로 끌어 놓고(맞춤) 오른쪽 아래 손잡이로 키우기
+                            ed.DevRatio(1); ed.DevPreset(0); await Snap("2wide_preset");
+                            var a = At(LayoutItem.Cam, 0.5, 0.5); var tl = At(LayoutItem.Cam, 0, 0);
+                            ed.DevCanvas.DevDrag(a, new PointF(a.X - tl.X + 4, a.Y - tl.Y + 4)); await Snap("3wide_moved");
+                            a = At(LayoutItem.Cam, 1, 1); ed.DevCanvas.DevDrag(a, new PointF(a.X + C().Width * 0.12f, a.Y + C().Height * 0.12f)); await Snap("4wide_resized");
+                            ed.DevUndo(); await Snap("5undo");
+                            // 세로: 카메라 위 · 화면 아래, 화면의 위쪽 변을 끌어 내리기
+                            ed.DevRatio(2); ed.DevPreset(1); await Snap("6tall_preset");
+                            ed.DevSelect(LayoutItem.Main); a = At(LayoutItem.Main, 0.5, 0); ed.DevCanvas.DevDrag(a, new PointF(a.X, a.Y + C().Height * 0.13f)); await Snap("7tall_resized");
+                            // 직접 입력 비율 · 이름 붙여 저장 → 초기화 → 불러오기 → 지우기
+                            var keep = ed.DevLayout.Copy(); ed.DevCustom(2, 3); await Snap("8custom");
+                            ed.DevSave("RN-A"); ed.DevReset(); await Snap("9reset"); ed.DevLoad(1); await Snap("10loaded");
+                            sb.AppendLine("saved=" + ed.Result.SavedLayouts.Count); ed.DevDelete(); sb.AppendLine("after delete=" + ed.Result.SavedLayouts.Count);
+                            while (ed.DevLayout.RatioW != keep.RatioW || ed.DevLayout.RatioH != keep.RatioH) ed.DevUndo();
+                            await Snap("11undone");
+                            File.WriteAllText(Path.Combine(dir, $"{i}_layout.txt"), sb.ToString());
+                            ed.DevAccept();
+                            app.Settings.Layout = ed.Result.Layout; app.Settings.LayoutOn = true; app.Settings.Save();   // 시험 프로필에만
+                            continue;
+                        }
                         if (p == "overlaypanel")
                         {
                             // ReNow 오버레이: 화면 밖에 (뒤 화면 없이 · 포커스 안 뺏고) 열어 캡처 + 알림 모양 3가지 + 블러 (합성 그림)

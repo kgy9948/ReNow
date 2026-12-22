@@ -47,6 +47,9 @@ namespace ReplayLite
             }
         }
 
+        /// <summary>영상 0초를 직접 정함 (레이아웃 녹화: 합성기가 첫 프레임을 보낸 시각)</summary>
+        public void SetOrigin(double t) { lock (_gate) _origin = t; }
+
         public void Start()
         {
             Listen();

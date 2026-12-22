@@ -44,12 +44,13 @@ namespace ReplayLite
         }
 
         /// <summary>FFmpeg 입력 인자 (-f dshow … -i video="이름")</summary>
-        public static string InputArgs(AppSettings s)
+        public static string InputArgs(AppSettings s) => InputArgs(s.VideoDevice, s.VideoDeviceSize, s.VideoDeviceFps);
+        public static string InputArgs(string device, string size, int fps)
         {
             var a = new StringBuilder("-f dshow -rtbufsize 512M -thread_queue_size 1024 ");
-            if (!string.IsNullOrEmpty(s.VideoDeviceSize)) a.Append("-video_size ").Append(s.VideoDeviceSize).Append(' ');
-            if (s.VideoDeviceFps > 0) a.Append("-framerate ").Append(s.VideoDeviceFps).Append(' ');
-            a.Append("-i video=\"").Append((s.VideoDevice ?? "").Replace("\"", "")).Append("\" ");
+            if (!string.IsNullOrEmpty(size)) a.Append("-video_size ").Append(size).Append(' ');
+            if (fps > 0) a.Append("-framerate ").Append(fps).Append(' ');
+            a.Append("-i video=\"").Append((device ?? "").Replace("\"", "")).Append("\" ");
             return a.ToString();
         }
 
@@ -76,7 +77,10 @@ namespace ReplayLite
         volatile bool _stop;
         NamedPipeServerStream _pipe;
 
-        public PreviewPipe(string name) { _name = name; }
+        readonly Action<byte[]> _sink;
+
+        /// <param name="sink">받을 곳 (없으면 홈 화면 미리 보기 = Latest)</param>
+        public PreviewPipe(string name, Action<byte[]> sink = null) { _name = name; _sink = sink; }
         public string Path => @"\\.\pipe\" + _name;
 
         /// <summary>FFmpeg 를 띄우기 전에: 파이프를 먼저 열어 둬야 FFmpeg 가 출력 파일을 열 수 있다</summary>
@@ -108,7 +112,7 @@ namespace ReplayLite
                         {
                             var jpg = new byte[i + 2 - start];
                             Buffer.BlockCopy(a, start, jpg, 0, jpg.Length);
-                            Latest = jpg; Interlocked.Increment(ref Seq);
+                            if (_sink != null) _sink(jpg); else { Latest = jpg; Interlocked.Increment(ref Seq); }
                             start = -1; lastEnd = i + 2;
                         }
                     }
@@ -132,7 +136,7 @@ namespace ReplayLite
             _stop = true;
             try { using (var c = new NamedPipeClientStream(".", _name, PipeDirection.Out)) c.Connect(50); } catch { }   // WaitForConnection 깨우기
             try { _pipe?.Dispose(); } catch { }
-            Latest = null;
+            if (_sink == null) Latest = null;
         }
     }
 }

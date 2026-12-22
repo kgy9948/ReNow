@@ -288,6 +288,8 @@ namespace ReplayLite.UI
                 Msg("녹화할 창을 목록에서 선택해 주세요.");
                 return;
             }
+            // 녹화 중에 결과 화면 크기가 바뀌면 조각을 이을 수 없다
+            if (_app.Rec.Active && RecLayout.Key(_s) != RecLayout.Key(_app.Settings)) { Msg(LayoutBusy); return; }
             // 저장 공간 정리를 새로 켜면 (파일을 휴지통으로 옮김) 한 번 더 확인
             if (Storage.Enabled(_s) && !Storage.Enabled(_app.Settings))
             {
@@ -313,6 +315,7 @@ namespace ReplayLite.UI
             var mon = WindowEnumerator.GetMonitors().FirstOrDefault(m => m.Index == _s.MonitorIndex);
             if (mon != null) { w = mon.Width; h = mon.Height; }
             Encoders.OutputSize(_s, w, h, out int ow, out int oh);
+            if (_s.LayoutActive) { var ls = LayoutCanvasSize(); ow = ls.Width; oh = ls.Height; }
             var enc = Encoders.Resolve(_s.Encoder, _app.Probe.Available, _s.Codec);
             int kbps = Encoders.EffectiveBitrate(_s, ow, oh, enc.Codec);
             int audio = (_s.DesktopAudio || _s.Microphone) ? _s.AudioBitrateKbps * (_s.MultiTrack && _s.DesktopAudio && _s.Microphone ? 3 : 1) : 0;
@@ -515,7 +518,9 @@ namespace ReplayLite.UI
             var saveRow = L.Row(btnSave, numSave, Unit("초"), new Label { Width = T.Dpi(18), BackColor = Color.Transparent }, btnShort, numShort, Unit("초"));
             saveRow.Margin = new Padding(0, T.Dpi(12), 0, 0);
             Span(c, saveRow);
-            var actions = L.Row(_homeToggle, btnFolder, btnClips);
+            var btnLayout = new TButton("레이아웃 편집", BtnKind.Normal, "\uE8A9");
+            btnLayout.Click += (s, e) => EditLayout();
+            var actions = L.Row(_homeToggle, btnFolder, btnClips, btnLayout);
             actions.Margin = new Padding(0, T.Dpi(8), 0, 0);
             Span(c, actions);
             // 녹화: 시작 · 일시정지 · 정지 (리플레이와 같은 화면 · 음질, 정지하면 저장 폴더에 파일)

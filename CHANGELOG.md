@@ -1,5 +1,26 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.5.0 — 2026-12-22
+- **녹화 레이아웃 편집** (새로, 기본 꺼짐): 게임 · 모니터 화면과 카메라 · 캡처보드를 한 영상 안에 원하는 대로 배치해 녹화합니다. **창 › 캡처 대상 › 녹화 레이아웃** 또는 홈의 **레이아웃 편집**.
+  - 결과와 같은 비율의 캔버스에 실제 화면과 카메라가 실시간으로 보입니다. 끌어서 옮기기 · 손잡이 8개로 크기 조절 · 숫자로 입력 · 방향키로 조금씩.
+  - 결과 비율: 녹화하는 화면과 같게 · 16:9 · 9:16 (쇼츠) · 1:1 · 4:5 · 3:4 · 4:3 · 21:9 · 직접 입력, 가로 ↔ 세로 바꾸기, 크기 자동 ~ 4K.
+  - 소스마다 원본 비율 유지 · 자유 조절 (넘치는 곳 자르기 / 늘려서 채우기). Shift 를 누르면 비율 고정.
+  - 가장자리 · 가운데 맞춤선 (Alt 로 잠깐 끄기), 맨 앞으로 / 맨 뒤로, 화면에 맞추기 / 채우기, 되돌리기 · 다시 하기 · 초기화.
+  - 바로 쓰는 배치 5가지, 내 배치는 이름을 붙여 저장 · 불러오기.
+  - 카메라 소리도 골라 섞을 수 있고, 카메라가 빠져도 녹화는 이어집니다 (다시 꽂으면 자동으로 나타남).
+- 리플레이 저장 · 녹화 · 스크린샷 모두 편집한 배치 그대로 나옵니다. 레이아웃을 끄면 녹화 방식은 1.4.0 과 똑같습니다. 켜면 화면을 합치느라 CPU 를 조금 더 씁니다.
+
+---
+
+- **Recording layout editor** (new, off by default): place your game or monitor and a camera or capture card together in one video, the way you want. **Window › Capture target › Recording layout**, or **Edit layout** on Home.
+  - The canvas has the same shape as the result and shows the live screen and camera. Drag to move, resize with 8 handles, type exact numbers, or nudge with the arrow keys.
+  - Output ratio: same as the screen · 16:9 · 9:16 (Shorts) · 1:1 · 4:5 · 3:4 · 4:3 · 21:9 · custom, swap width and height, size from auto to 4K.
+  - Each source can keep its ratio or be sized freely (crop to fill / stretch). Hold Shift to lock the ratio.
+  - Snap lines at edges and center (hold Alt to turn off), bring to front / send to back, fit / fill, undo · redo · reset.
+  - Five quick layouts, and you can save and load your own by name.
+  - The camera's sound can be mixed in too, and recording continues if the camera is unplugged (it comes back when reconnected).
+- Replays, recordings and screenshots all come out exactly as laid out. With the layout off, recording works exactly as in 1.4.0. With it on, combining the pictures uses a little more CPU.
+
 ## 1.4.0 — 2026-12-18
 - **처음 설정 (첫 실행 마법사) 새로 구성**: 8단계 — ① 모양 (언어 · 테마 다크 / 라이트 / 자동 · 창 크기) ② 시작 방식 (Windows 시작 시 · 시작할 때 · 버퍼 자동 시작 · 업데이트 확인) ③ 저장 폴더 · 저장 공간 관리 · FFmpeg ④ 캡처 대상 · 화질 · 시스템 소리 · 마이크 · 푸시 투 토크 ⑤ 저장 · 스크린샷 단축키 · 리플레이 길이 · 녹화 방식 ⑥ 저장 알림 · ReNow 오버레이 · DeckNow 연동 ⑦ 실험실 (🧪 기능 켜기, 시스템 튜닝은 원래의 경고 창을 그대로 거침) ⑧ 요약 · 시작하기.
 - 단계마다 **건너뛰기** (그 단계는 지금 값 그대로) · **모두 건너뛰기**. 아무것도 고르지 않으면 동작은 지금 기본값 그대로입니다 (사용자 지정 화질도 고를 때만 바뀜).

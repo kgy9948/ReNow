@@ -233,6 +233,18 @@ namespace ReplayLite
         /// <summary>키를 뗀 뒤에도 이만큼(ms) 더 녹음 (말끝이 잘리지 않게)</summary>
         [DataMember] public int PttTailMs;
 
+        // ── 1.5: 녹화 레이아웃 (화면 + 카메라 배치 · 기본 꺼짐: 꺼져 있으면 녹화 방식은 예전과 똑같음) ──
+        [DataMember] public bool LayoutOn;
+        [DataMember] public RecLayout Layout;
+        /// <summary>이름을 붙여 저장해 둔 레이아웃</summary>
+        [DataMember] public System.Collections.Generic.List<RecLayout> SavedLayouts;
+        /// <summary>레이아웃에 겹칠 카메라 · 캡처보드 (DirectShow 이름, "" = 없음) · 해상도 · 프레임 · 소리(녹음 장치 ID)</summary>
+        [DataMember] public string LayoutCam;
+        [DataMember] public string LayoutCamSize;
+        [DataMember] public int LayoutCamFps;
+        [DataMember] public string LayoutCamAudioId;
+        public bool LayoutActive => LayoutOn && Layout != null;
+
         // ── 실험실 (Labs): 기본 꺼짐, 키 이름은 lab.<이름> ──
         [DataMember(Name = "lab.loudclip")] public bool LabLoudClip;
         [DataMember(Name = "lab.loudclip.level")] public int LabLoudLevel;
