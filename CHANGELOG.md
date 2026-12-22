@@ -1,5 +1,12 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.5.2 — 2026-12-22
+- **녹화 색이 조금 다르게 보이던 문제를 고쳤습니다**: AMD H.264 로 녹화하거나 리플레이를 저장하면 파일에 색 공간 표시(BT.709 · 제한 범위)가 빠질 때가 있어, 플레이어에 따라 빨강 · 초록이 다르게 나왔습니다. 이제 항상 들어갑니다. 다시 인코딩하지 않으며 CPU 사용량은 그대로입니다. 이미 저장된 파일은 바뀌지 않습니다.
+
+---
+
+- **Fixed slightly wrong colors in recordings**: files recorded or saved with AMD H.264 sometimes lacked the color space tag (BT.709, limited range), so reds and greens looked different in some players. The tag is now always written, with no re-encoding and no extra CPU use. Files you already saved are not changed.
+
 ## 1.5.1 — 2026-12-22
 - **창 깜빡임을 없앴습니다**: 페이지를 바꿀 때 덜 그린 모습이 보이지 않습니다. 테마 · 배율이 바뀌어 창을 다시 만들 때도 새 창을 다 그린 뒤 바꿔 끼워 창이 사라졌다 나타나지 않습니다.
 - 쓰고 있지 않던 ReNow 창은 다시 만들어져도 앞으로 나오거나 포커스를 가져가지 않습니다 (게임 중 방해 금지). 최소화해 둔 창은 다시 펼 때 바뀝니다.
