@@ -1,5 +1,16 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.5.3 — 2026-12-22
+- **포터블 판이 설정 · 기록을 자기 폴더에 저장합니다**: `portable.txt` 가 있으면 `ReNow.exe` 옆 `data` 폴더를 씁니다. 전에는 안내와 달리 `%APPDATA%\ReNow` 에 저장했습니다. 쓰던 설정은 처음 켤 때 한 번 복사해 옵니다. 폴더에 쓸 수 없으면 예전 자리를 씁니다.
+- 포터블 판의 업데이트 창은 설치 프로그램 대신 Portable zip 을 받아 덮어쓰도록 안내합니다.
+- 자동으로 받은 FFmpeg 와 DeckNow 연결 파일(`api.json`)은 DeckNow 와 같이 쓰므로 지금처럼 사용자 폴더에 둡니다.
+
+---
+
+- **The portable version now keeps its settings and logs in its own folder**: with `portable.txt` present, ReNow uses the `data` folder next to `ReNow.exe`. Before, it saved to `%APPDATA%\ReNow` despite what the file said. Your existing settings are copied over once on first start. If the folder is not writable, the old location is used.
+- In the portable version, the update window now points you to the Portable zip to extract over the folder, instead of the installer.
+- The automatically downloaded FFmpeg and the DeckNow connection file (`api.json`) stay in your user folder, because DeckNow uses them too.
+
 ## 1.5.2 — 2026-12-22
 - **녹화 색이 조금 다르게 보이던 문제를 고쳤습니다**: AMD H.264 로 녹화하거나 리플레이를 저장하면 파일에 색 공간 표시(BT.709 · 제한 범위)가 빠질 때가 있어, 플레이어에 따라 빨강 · 초록이 다르게 나왔습니다. 이제 항상 들어갑니다. 다시 인코딩하지 않으며 CPU 사용량은 그대로입니다. 이미 저장된 파일은 바뀌지 않습니다.
 

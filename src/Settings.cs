@@ -437,7 +437,7 @@ namespace ReplayLite
         {
             get
             {
-                // 실행 파일 옆에 settings.json 이 있으면 포터블 모드
+                // 실행 파일 옆에 settings.json 이 있으면 그 폴더에 (옛 포터블 방식). portable.txt 가 있으면 Brand.Dir 가 data 폴더를 준다
                 string exeDir = AppDomain.CurrentDomain.BaseDirectory;
                 if (File.Exists(Path.Combine(exeDir, "settings.json"))) return exeDir;
                 return Brand.Dir(Environment.SpecialFolder.ApplicationData);

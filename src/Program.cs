@@ -31,11 +31,48 @@ namespace ReplayLite
             try { return System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath).ToBitmap(); } catch { return new System.Drawing.Bitmap(px, px); }
         }
 
-        /// <summary>root\ReNow{profile} (없고 예전 폴더가 있으면 복사해 옮김)</summary>
-        public static string Dir(Environment.SpecialFolder root)
+        /// <summary>포터블(exe 옆 portable.txt): 설정 · 기록을 두는 exe 옆 data{profile} 폴더. 포터블이 아니거나 그 폴더에 쓸 수 없으면 null</summary>
+        public static string PortableDir => _portable.Value;
+        static readonly Lazy<string> _portable = new Lazy<string>(FindPortable);   // 처음 쓰는 때 = Main 이 프로필 이름을 정한 뒤
+
+        static string FindPortable()
+        {
+            try
+            {
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                if (!System.IO.File.Exists(System.IO.Path.Combine(exeDir, "portable.txt"))) return null;
+                string d = System.IO.Path.Combine(exeDir, "data" + Program.Profile);
+                bool first = !System.IO.Directory.Exists(d);
+                System.IO.Directory.CreateDirectory(d);
+                string probe = System.IO.Path.Combine(d, ".write-test");
+                System.IO.File.WriteAllText(probe, ""); System.IO.File.Delete(probe);
+                // 1.5.2 까지는 포터블도 %APPDATA%\ReNow 를 썼다 → 처음 한 번 그 설정을 복사해 온다 (원본은 그대로)
+                if (first && !System.IO.File.Exists(System.IO.Path.Combine(exeDir, "settings.json")))
+                {
+                    string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                    foreach (var n in new[] { Name, Old })
+                    {
+                        string from = System.IO.Path.Combine(ad, n + Program.Profile);
+                        if (!System.IO.File.Exists(System.IO.Path.Combine(from, "settings.json"))) continue;
+                        Copy(from, d);
+                        try { System.IO.File.Delete(System.IO.Path.Combine(d, "api.json")); } catch { }   // 실행 중에만 쓰는 파일
+                        break;
+                    }
+                }
+                return d;
+            }
+            catch { return null; }   // 쓸 수 없는 폴더(Program Files · 읽기 전용)면 예전처럼 사용자 폴더에
+        }
+
+        /// <summary>설정 · 기록 폴더: 포터블이면 exe 옆 data, 아니면 root\ReNow{profile}</summary>
+        public static string Dir(Environment.SpecialFolder root) => PortableDir ?? UserDir(root);
+
+        /// <summary>root\ReNow{profile} (없고 예전 폴더가 있으면 복사해 옮김). DeckNow 와 같이 쓰는 api.json · FFmpeg 는 포터블이어도 여기</summary>
+        public static string UserDir(Environment.SpecialFolder root, bool create = true)
         {
             string baseDir = Environment.GetFolderPath(root);
             string d = System.IO.Path.Combine(baseDir, Name + Program.Profile);
+            if (!create) return d;   // 자리만 알려 줌 (포터블이 빈 폴더를 남기지 않게)
             string old = System.IO.Path.Combine(baseDir, Old + Program.Profile);
             if (!System.IO.Directory.Exists(d) && System.IO.Directory.Exists(old))
             {

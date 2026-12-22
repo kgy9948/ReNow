@@ -27,7 +27,7 @@ namespace ReplayLite
 
         public ApiServer(TrayApp app) { _app = app; }
 
-        public static string ApiFilePath => Path.Combine(AppSettings.AppDataDir, "api.json");
+        public static string ApiFilePath => Path.Combine(Brand.PortableDir != null ? Brand.UserDir(Environment.SpecialFolder.ApplicationData) : AppSettings.AppDataDir, "api.json");   // DeckNow 가 찾는 자리
 
         public static string NewKey()
         {

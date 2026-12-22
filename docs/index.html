@@ -457,7 +457,7 @@ cd ReNow
 
 <span class="c"># <span lang="ko">빌드</span><span lang="en">build</span> → bin\Release\net48\ReNow.exe</span>
 dotnet build -c Release</pre>
-  <p style="color:var(--tx3);font-size:14px;margin-top:14px"><span lang="ko">프로젝트 파일 이름(<code class="mono">ReplayLite.csproj</code>)은 예전 이름 그대로입니다. 설정은 <code class="mono">%APPDATA%\ReNow\settings.json</code>, exe 옆에 <code class="mono">settings.json</code>을 두면 포터블 모드로 동작합니다.</span><span lang="en">The project file keeps its old name (<code class="mono">ReplayLite.csproj</code>). Settings live in <code class="mono">%APPDATA%\ReNow\settings.json</code>; a <code class="mono">settings.json</code> next to the exe switches to portable mode.</span></p>
+  <p style="color:var(--tx3);font-size:14px;margin-top:14px"><span lang="ko">프로젝트 파일 이름(<code class="mono">ReplayLite.csproj</code>)은 예전 이름 그대로입니다. 설정은 <code class="mono">%APPDATA%\ReNow\settings.json</code>, exe 옆에 <code class="mono">portable.txt</code>를 두면 포터블 모드로 동작해 <code class="mono">data</code> 폴더에 저장합니다.</span><span lang="en">The project file keeps its old name (<code class="mono">ReplayLite.csproj</code>). Settings live in <code class="mono">%APPDATA%\ReNow\settings.json</code>; a <code class="mono">portable.txt</code> next to the exe switches to portable mode, which uses the <code class="mono">data</code> folder there.</span></p>
 </div></section>
 
 <section id="faq"><div class="wrap">

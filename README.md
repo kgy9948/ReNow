@@ -81,7 +81,7 @@
 
 1. [Releases](https://github.com/kgy9948/ReNow/releases/latest)에서 둘 중 하나를 받습니다.
    - **`ReNow-<버전>-Setup.exe`** (권장): '나만'(관리자 권한 없이) 또는 '모든 사용자'로 설치, 시작 메뉴 · Windows 설정 › 앱 목록에 등록. 지울 때는 Windows 설정 › 앱 › ReNow › 제거.
-   - **`ReNow-<버전>-Portable.zip`**: 원하는 폴더에 풀고 바로 실행.
+   - **`ReNow-<버전>-Portable.zip`**: 원하는 폴더에 풀고 바로 실행. 설정 · 기록은 그 폴더의 `data` 에 저장 (`portable.txt` 가 있을 때).
 2. `ReNow.exe`를 실행합니다. 처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg → 단축키 → 캡처 대상을 차례로 안내합니다. FFmpeg가 없으면 설정 › 일반 › **자동 다운로드**를 누르세요 (`%LOCALAPPDATA%\ReNow\ffmpeg`에 설치).
 3. 게임을 하다가 `Ctrl + Alt + F10` → `동영상\ReNow`에 저장됩니다.
 
@@ -169,7 +169,7 @@ dotnet build -c Release
 
 - 결과물: `bin\Release\net48\ReNow.exe` (+ `.exe.config`). Windows에서는 `build.bat`도 됩니다.
 - 실행하려면 같은 폴더에 `ffmpeg.exe`(8.1 이상, `gfxcapture` 포함)를 두거나 설정 › 일반 › **자동 다운로드**를 누르세요.
-- 설정 파일: `%APPDATA%\ReNow\settings.json` (exe 옆에 `settings.json`을 두면 포터블 모드) · 로그: `%LOCALAPPDATA%\ReNow\renow.log`
+- 설정 파일: `%APPDATA%\ReNow\settings.json` · 로그: `%LOCALAPPDATA%\ReNow\renow.log` (exe 옆에 `portable.txt`를 두면 둘 다 exe 옆 `data` 폴더)
 - 프로젝트 파일 이름(`ReplayLite.csproj`)은 옛 이름 그대로지만 결과물 이름은 `ReNow.exe`입니다.
 
 ## ❓ 문제 해결

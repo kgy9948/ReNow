@@ -96,7 +96,9 @@ namespace ReplayLite.UI
             {
                 _head.Text = I18n.T("새 버전이 있습니다: v") + latest;
                 _sub.Text = I18n.T("지금 버전: v") + cur + "  ·  " + I18n.T("GitHub 릴리스 ") + r.Tag;
-                _install.Visible = r.SetupUrl != null;
+                // 포터블: 설치 프로그램은 다른 폴더 · 다른 설정으로 깔리므로 zip 을 받게 한다
+                if (Brand.PortableDir != null) { _sub.Text += "\n" + I18n.T("포터블 판입니다: Portable zip 을 받아 이 폴더에 덮어쓰면 설정이 그대로 남습니다"); _sub.MaximumSize = new Size(T.Dpi(570), 0); }
+                else _install.Visible = r.SetupUrl != null;
                 if (r.Notes.Trim().Length > 0) { ChangelogForm.Render(_notes, r.Notes); _notes.Visible = true; }
             }
             else

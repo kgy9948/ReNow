@@ -100,7 +100,7 @@ namespace ReplayLite
     {
         public const string Url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
 
-        public static string InstallDir => Path.Combine(Log.LogDir, "ffmpeg");
+        public static string InstallDir => Path.Combine(Brand.UserDir(Environment.SpecialFolder.LocalApplicationData, create: false), "ffmpeg");   // 포터블이어도 사용자 폴더 (DeckNow 와 같이 씀)
 
         public static async Task<string> DownloadAsync(IProgress<int> progress)
         {
