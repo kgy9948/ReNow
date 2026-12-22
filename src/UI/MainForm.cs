@@ -32,7 +32,36 @@ namespace ReplayLite.UI
         public bool RebuildRequested;
         /// <summary>개발용 스크린샷: 포커스를 뺏지 않고 띄운다</summary>
         public bool NoActivate;
-        protected override bool ShowWithoutActivation => NoActivate;
+        /// <summary>쓰고 있지 않던 창을 다시 만들 때: 띄우면서 포커스를 가져오지 않는다</summary>
+        internal bool NoActivateOnShow;
+        protected override bool ShowWithoutActivation => NoActivate || NoActivateOnShow;
+        /// <summary>최소화된 창: 다시 펼 때 (옛 모습은 안 보이게 하고) 한 번 실행. 여러 번 부르면 마지막 것만</summary>
+        internal void RebuildWhenSeen(Action a)
+        {
+            bool first = _whenSeen == null;
+            _whenSeen = a;
+            if (!first) return;
+            EventHandler h = null;
+            h = (s, e) =>
+            {
+                if (IsDisposed || WindowState == FormWindowState.Minimized) return;
+                Resize -= h;
+                var run = _whenSeen; _whenSeen = null;
+                NoFlicker.HideForGood(this);
+                BeginInvoke(run);
+            };
+            Resize += h;
+        }
+        Action _whenSeen;
+        [StructLayout(LayoutKind.Sequential)] struct WINDOWPOS { public IntPtr h, after; public int x, y, cx, cy, flags; }
+        /// <summary>최대화된 창은 WinForms 가 ShowWithoutActivation 을 무시하고 앞으로 가져오므로 여기서 막는다 (WM_WINDOWPOSCHANGING)</summary>
+        void KeepFocusAway(ref Message m)
+        {
+            if (m.Msg != 0x0046 || !NoActivateOnShow || m.LParam == IntPtr.Zero) return;
+            var p = (WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(WINDOWPOS));
+            p.flags |= 0x0010;   // SWP_NOACTIVATE
+            Marshal.StructureToPtr(p, m.LParam, false);
+        }
         // 다른 배율 모니터로 옮기면 그 배율로 창을 다시 만든다 (같은 페이지 · 편집 중인 값 유지). 개발용 숨은 창은 배율 시험 때만
         protected override bool HandlesDpi => !NoActivate || DevShots.DpiTest;
         protected override void OnMonitorDpi(int dpi, bool atOpen)

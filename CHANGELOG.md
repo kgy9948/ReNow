@@ -1,5 +1,18 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.5.1 — 2026-12-22
+- **창 깜빡임을 없앴습니다**: 페이지를 바꿀 때 덜 그린 모습이 보이지 않습니다. 테마 · 배율이 바뀌어 창을 다시 만들 때도 새 창을 다 그린 뒤 바꿔 끼워 창이 사라졌다 나타나지 않습니다.
+- 쓰고 있지 않던 ReNow 창은 다시 만들어져도 앞으로 나오거나 포커스를 가져가지 않습니다 (게임 중 방해 금지). 최소화해 둔 창은 다시 펼 때 바뀝니다.
+- 화면 모드가 바뀌며 모니터 배율이 잠깐 왔다 갔다 할 때 창을 여러 번 다시 만들지 않습니다.
+- 관리자 권한으로 켠 ReNow 의 트레이 아이콘이 탐색기가 다시 시작된 뒤 사라지던 문제를 고쳤습니다. 끝낼 때 유령 아이콘도 남기지 않습니다.
+
+---
+
+- **No more window flicker**: half-drawn pages no longer show when you switch pages, and when a theme or scale change rebuilds the window, the new one is fully drawn before it replaces the old one, so the window never disappears.
+- A ReNow window you are not using no longer comes to the front or takes focus when it is rebuilt (no interruptions while gaming). A minimized window is updated when you restore it.
+- The window is no longer rebuilt several times when the monitor scale briefly changes back and forth during a display mode change.
+- Fixed the tray icon disappearing after Explorer restarts when ReNow runs as administrator, and no ghost icon is left behind on exit.
+
 ## 1.5.0 — 2026-12-22
 - **녹화 레이아웃 편집** (새로, 기본 꺼짐): 게임 · 모니터 화면과 카메라 · 캡처보드를 한 영상 안에 원하는 대로 배치해 녹화합니다. **창 › 캡처 대상 › 녹화 레이아웃** 또는 홈의 **레이아웃 편집**.
   - 결과와 같은 비율의 캔버스에 실제 화면과 카메라가 실시간으로 보입니다. 끌어서 옮기기 · 손잡이 8개로 크기 조절 · 숫자로 입력 · 방향키로 조금씩.

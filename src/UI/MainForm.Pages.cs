@@ -347,6 +347,7 @@ namespace ReplayLite.UI
 
         protected override void WndProc(ref Message m)
         {
+            KeepFocusAway(ref m);
             base.WndProc(ref m);
             if (m.Msg == 0x0115 /*WM_VSCROLL*/ || m.Msg == 0x020A /*WM_MOUSEWHEEL*/) { if (_page == "capture") BeginInvoke((Action)UpdateThumb); }
         }

@@ -58,6 +58,7 @@ namespace ReplayLite.UI
         {
             Directory.CreateDirectory(dir);
             string original = app.Settings.Theme;
+            if (only != null && only.Length == 1 && only[0] == "swap") { await DevSwap.Run(app, dir); app.ExitThread(); return; }
             try
             {
                 DpiTest = only != null && Array.IndexOf(only, "dpi") >= 0;

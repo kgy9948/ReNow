@@ -110,6 +110,7 @@ namespace ReplayLite
             using (var icon = new Icon(stream, SystemInformation.SmallIconSize))
                 _icon = (Icon)icon.Clone();
             _tray = new NotifyIcon { Icon = _icon, ContextMenuStrip = menu, Visible = true, Text = "ReNow" };
+            NoFlicker.KeepTrayIcon(_tray);   // 관리자 권한으로 켜져 있어도 탐색기가 다시 시작되면 아이콘을 다시 넣음
             I18n.HookStrip(menu);
             _tray.DoubleClick += (s, e) => ShowSettings();
             _tray.BalloonTipClicked += (s, e) => { var a = _balloonAction; _balloonAction = null; if (a != null) a(); else RevealLastSaved(); };
@@ -981,35 +982,78 @@ namespace ReplayLite
             _form.Show();
         }
 
-        void OpenForm(string page, AppSettings pending, Rectangle bounds, FormWindowState state)
+        /// <summary>창을 만들기만 함 (띄우는 것은 부른 쪽에서)</summary>
+        MainForm MakeForm(string page, AppSettings pending, Rectangle bounds)
         {
-            _form = new MainForm(this, page, pending);
-            if (!bounds.IsEmpty) { _form.StartPosition = FormStartPosition.Manual; _form.Bounds = bounds; }
-            _form.FormClosed += (s, e) =>
+            var nf = new MainForm(this, page, pending);
+            if (!bounds.IsEmpty) { nf.StartPosition = FormStartPosition.Manual; nf.Bounds = bounds; }
+            nf.FormClosed += (s, e) =>
             {
-                if (_form != null && _form.RebuildRequested) return;
+                if (_form != nf || nf.RebuildRequested) return;   // 새 창으로 바뀐 뒤 닫히는 옛 창
                 _form = null;
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 try { Native.EmptyWorkingSet(Process.GetCurrentProcess().Handle); } catch { }
             };
+            return nf;
+        }
+
+        void OpenForm(string page, AppSettings pending, Rectangle bounds, FormWindowState state)
+        {
+            _form = MakeForm(page, pending, bounds);
             _form.Show();
             if (state == FormWindowState.Maximized) _form.WindowState = state;
             _form.Activate();
         }
 
-        /// <summary>테마 변경 시: 같은 페이지·위치·편집 중인 값으로 창을 다시 만든다</summary>
+        /// <summary>개발용 (DevSwap): 포커스를 가져오지 않고 실제 창을 띄움</summary>
+        internal void OpenFormQuiet(string page, Rectangle bounds)
+        {
+            _form = MakeForm(page, null, bounds);
+            _form.NoActivateOnShow = true;
+            _form.Show();
+        }
+
+        /// <summary>새 창이 다 그려지면 닫을 옛 창들 (새 창이 보이기 전에 또 다시 만들면 여러 개가 됨)</summary>
+        readonly List<MainForm> _oldForms = new List<MainForm>();
+
+        /// <summary>테마 변경 시: 같은 페이지·위치·편집 중인 값으로 창을 다시 만든다.
+        /// 새 창을 안 보이게 다 그린 뒤 보여 주고, 그다음 옛 창을 닫음 (창이 사라지는 틈 없음).
+        /// 쓰고 있지 않던 창이면 포커스를 가져오지 않고 있던 순서에 둔다 (게임 중 방해 금지)</summary>
         public void RebuildForm(MainForm old, string page, AppSettings pending, bool resize = false)
         {
+            if (old.RebuildRequested || old.IsDisposed) return;   // 이미 새 창으로 바뀌는 중
+            if (!old.NoActivate && old.WindowState == FormWindowState.Minimized)
+            {
+                // 최소화된 창이 저절로 튀어나오지 않게 다시 펼 때 만든다
+                old.RebuildWhenSeen(() => RebuildForm(old, page, pending ?? old.PendingSettings, resize));
+                return;
+            }
             var b = old.WindowState == FormWindowState.Normal ? old.Bounds : old.RestoreBounds;
             if (resize) b = Rectangle.Empty;   // 배율이 바뀌면 새 크기로 화면 가운데에
             var st = old.WindowState;
             bool hidden = old.NoActivate;
             old.RebuildRequested = true;
-            old.Close();
-            old.Dispose();
-            if (hidden) { OpenFormAt(page, b, true); return; }   // 개발용 숨은 창 (배율 시험)
-            OpenForm(page, pending, b, st);
+            if (hidden) { old.Close(); old.Dispose(); OpenFormAt(page, b, true); return; }   // 개발용 숨은 창 (배율 시험)
+
+            _oldForms.RemoveAll(x => x.IsDisposed);
+            var fg = Native.GetForegroundWindow();
+            bool active = fg == old.Handle || _oldForms.Any(x => x.Handle == fg);
+            var behind = _oldForms.Count > 0 ? _oldForms[0].Handle : old.Handle;   // 지금 보이는 창
+            if (_oldForms.Count > 0) NoFlicker.HideForGood(old);                      // 아직 안 보인 채로 또 바뀌는 창은 끝까지 안 보이게
+            _oldForms.Add(old);
+            var nf = _form = MakeForm(page, pending, b);
+            if (st == FormWindowState.Maximized) nf.WindowState = st;
+            nf.NoActivateOnShow = !active;
+            NoFlicker.WhenRevealed(nf, () =>
+            {
+                nf.NoActivateOnShow = false;
+                if (_form != nf && _form != null) return;   // 그사이 또 바뀜 → 마지막 창이 보일 때 한꺼번에
+                var olds = _oldForms.ToList(); _oldForms.Clear();
+                foreach (var o in olds) if (!o.IsDisposed) { o.Hide(); o.Close(); o.Dispose(); }
+            });
+            nf.Show();
+            if (active) nf.Activate(); else NoFlicker.PlaceBehind(nf, behind);
         }
 
         // ─────────────────────────────────────────────

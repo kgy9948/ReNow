@@ -63,8 +63,20 @@ namespace ReplayLite.UI
         /// <summary>지금 창 크기(픽셀)가 맞춰져 있는 DPI — 처음엔 만든 배율</summary>
         int _sizeDpi = (int)Math.Round(T.MonScale * T.SystemDpi);
 
+        System.Windows.Forms.Timer _dpiTimer;
         void QueueDpi(bool atOpen)
         {
+            if (!atOpen)
+            {
+                // 화면 모드가 바뀌는 동안(게임 전체 화면 · 모니터 연결)에는 배율이 잠깐 왔다 갔다 함 → 가라앉은 뒤 한 번만
+                if (_dpiTimer == null)
+                {
+                    _dpiTimer = new System.Windows.Forms.Timer { Interval = 300 };
+                    _dpiTimer.Tick += (s, e) => { _dpiTimer.Stop(); if (!IsDisposed && IsHandleCreated) OnMonitorDpi(WindowDpi(Handle), false); };
+                    Disposed += (s, e) => _dpiTimer.Dispose();
+                }
+                _dpiTimer.Stop(); _dpiTimer.Start(); return;
+            }
             try { BeginInvoke((Action)(() => { if (!IsDisposed && IsHandleCreated) OnMonitorDpi(WindowDpi(Handle), atOpen); })); } catch { }
         }
 
