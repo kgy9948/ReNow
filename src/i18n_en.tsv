@@ -3269,3 +3269,18 @@ ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요.	ReNow didn
 ❚❚ 녹화 일시정지 {0}	❚❚ Recording paused {0}
 시작 화면	Startup
 앱을 켤 때 부팅 애니메이션 보기	Play the startup animation when the app opens
+소리 믹서	Sound mixer
+소리를 읽는 중…	Reading the audio…
+이 클립에는 소리가 없습니다.	This clip has no sound.
+모두 100%로	Reset to 100%
+재생하면서 움직이면 바로 들립니다. 원본은 그대로 두고 만드는 영상에만 적용됩니다.	Move a slider while playing to hear it right away. Only the video you create changes, never the original.
+게임 · 시스템	Game · system
+전체 소리	All sound
+이 영상은 소리가 하나로 섞여 있어 전체 크기만 바꿀 수 있습니다. 오디오 설정의 '편집용 소리 따로 담기'를 켜고 저장한 영상은 마이크 · 게임 · 디스코드를 따로 조절할 수 있습니다.	The sound in this video is already mixed into one, so only the overall volume can be changed. Videos saved with 'Keep separate audio for editing' on (Audio settings) let you adjust your microphone, game and Discord separately.
+편집용 소리	Audio for editing
+편집용 소리 따로 담기 (마이크 · 게임 · 디스코드)	Keep separate audio for editing (microphone · game · Discord)
+저장한 영상을 '빠른 공유 · 편집'에서 열면 내 마이크 · 게임 · 디스코드 소리를 따로 줄이거나 끌 수 있습니다. 파일 안에 숨겨 두므로 일반 재생기에서는 지금처럼 하나로 들립니다. 소리 용량이 2~4배가 되지만 영상에 비하면 아주 작습니다.	Open a saved video in 'Quick share · Edit' to turn your microphone, game or Discord down or off separately. The separate audio is tucked inside the file, so normal players still play one mix as before. Audio takes 2-4 times the space, which is tiny next to the video.
+통화 앱	Voice chat app
+게임 소리와 따로 담을 앱 (쉼표로 구분, 켜져 있는 첫 번째 앱)	App to keep apart from game sound (comma separated; the first one running is used)
+전송 후 삭제 (만든 파일을 1분 뒤 휴지통으로 · 원본 클립은 그대로)	Delete after sending (the created file goes to the Recycle Bin after 1 minute · the original clip stays)
+디스코드 (니트로)	Discord (Nitro)

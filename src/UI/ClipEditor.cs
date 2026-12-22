@@ -52,6 +52,13 @@ namespace ReplayLite.UI
         CancellationTokenSource _cts;
         string _result;
         TCombo _ratio;
+
+        // 소리 믹서 (오른쪽)
+        readonly Panel _mixPanel;
+        readonly FlowLayoutPanel _mixRows;
+        EditTracks.Source _stems;
+        StemPlayer _snd;
+        TSlider[] _vol; TCheck[] _mute; TProgress[] _meter;
         public string ResultPath => _result;
 
         public ClipEditor(AppSettings s, string path)
@@ -136,14 +143,19 @@ namespace ReplayLite.UI
             _cropView.BeforeChange += PushUndoCropOnly;
             _view.Controls.Add(_cropView);
             _view.Controls.Add(_still);
+            _mixPanel = new Panel { Dock = DockStyle.Right, Width = T.Dpi(300), BackColor = t.Window, Padding = new Padding(T.Dpi(16), T.Dpi(10), T.Dpi(12), T.Dpi(6)), AutoScroll = true };
+            _mixRows = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
+            _mixPanel.Controls.Add(_mixRows);
+            MixMessage("소리를 읽는 중…");
             Controls.Add(_view);
+            Controls.Add(_mixPanel);
             Controls.Add(bottom);
             _view.BringToFront();
 
             _tick.Tick += (o, e) => OnTick();
-            Shown += (o, e) => { CreatePlayer(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); };
+            Shown += (o, e) => { CreatePlayer(); LoadStems(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); };
             FormClosing += (o, e) => { _cts?.Cancel(); };
-            FormClosed += (o, e) => { _tick.Dispose(); ClosePlayer(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
+            FormClosed += (o, e) => { _tick.Dispose(); ClosePlayer(); _snd?.Dispose(); _stems?.Dispose(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
             Resize += (o, e) => { _tl.Width = Math.Max(T.Dpi(400), ClientSize.Width - T.Dpi(36)); };
         }
 
@@ -182,6 +194,7 @@ namespace ReplayLite.UI
                 var st = Get(_ocx, "settings");
                 Set(st, "autoStart", false);
                 Set(st, "volume", 100);
+                Set(st, "mute", ReplayEngine.FindFfmpeg(_s) != null);
                 _wmp.BringToFront();
                 OpenPreviewMedia();
                 Log.Write("빠른 공유: 미리 보기 열기 (Windows Media Player)");
@@ -194,43 +207,78 @@ namespace ReplayLite.UI
             _tick.Start();
         }
 
-        // Media Player 는 영상 안의 오디오 트랙을 전부 한꺼번에 재생한다 (시험: 둘째 트랙에만 있는 소리도 들림).
-        // ReNow 의 멀티 트랙 클립 (1 = 전체 믹스 · 2 = 시스템 · 3 = 마이크) 을 그대로 열면 게임 소리 · 목소리가 두세 번 겹쳐 울렸다
-        // → 트랙이 둘 이상이면 첫 트랙(전체 믹스)만 남긴 미리 보기용 사본(다시 압축 없이 복사)을 연다. 내보내기는 원래도 첫 트랙만 씀
-        string _previewCopy;
-        bool _urlSet;   // 미리 보기 사본을 만드는 동안은 '열 수 없음' 시간을 세지 않음
-        async void OpenPreviewMedia()
+        // Media Player 는 영상 안의 오디오 트랙을 전부 한꺼번에 재생하고 (시험: 둘째 트랙에만 있는 소리도 들림) 트랙마다 음량을 바꿀 수도 없다
+        // → 화면만 맡기고, 소리는 StemPlayer 가 트랙을 섞어 낸다
+        bool _urlSet;
+        void OpenPreviewMedia()
         {
-            string url = _path;
-            try
-            {
-                url = await Task.Run(() =>
-                {
-                    if (ClipLibrary.AudioTrackCount(_s, _path) <= 1) return _path;
-                    string ff = ReplayEngine.FindFfmpeg(_s);
-                    if (ff == null) return _path;
-                    string dir = Path.Combine(Path.GetTempPath(), "ReNow-preview");
-                    Directory.CreateDirectory(dir);
-                    foreach (var old in Directory.GetFiles(dir)) try { if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddHours(-12)) File.Delete(old); } catch { }
-                    string dst = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(_path));
-                    Encoders.RunCapture(ff, $"-hide_banner -loglevel error -y -i \"{_path}\" -map 0:v:0 -map 0:a:0 -c copy \"{dst}\"", 120000, out int code);
-                    if (code != 0 || !File.Exists(dst)) { try { File.Delete(dst); } catch { } return _path; }
-                    _previewCopy = dst;
-                    return dst;
-                });
-            }
-            catch { url = _path; }
-            if (IsDisposed || _ocx == null) { DeletePreviewCopy(); return; }
             _urlSet = true;
-            try { Set(_ocx, "URL", url); } catch (Exception ex) { Log.Write("빠른 공유: 미리 보기 열기 실패 " + ex.Message); }
-            if (url != _path) Log.Write("빠른 공유: 오디오 트랙이 여러 개라 미리 보기는 전체 믹스 트랙만 재생");
+            try { Set(_ocx, "URL", _path); } catch (Exception ex) { Log.Write("빠른 공유: 미리 보기 열기 실패 " + ex.Message); }
         }
 
-        void DeletePreviewCopy()
+        // ═════════════ 소리 믹서 ═════════════
+        static readonly string[] MixIcons = { "\uE767", "\uE720", "\uE717", "\uE7FC" };   // 전체 · 마이크 · 통화 · 게임
+
+        async void LoadStems()
         {
-            var f = _previewCopy; _previewCopy = null;
-            if (f == null) return;
-            for (int i = 0; i < 5; i++) { try { File.Delete(f); return; } catch { System.Threading.Thread.Sleep(100); } }
+            var src = await Task.Run(() => { try { return EditTracks.Open(_s, _path); } catch (Exception ex) { Log.Write("편집 소리 열기 실패: " + ex.Message); return null; } });
+            if (IsDisposed) { src?.Dispose(); return; }
+            if (src == null) { MixMessage("이 클립에는 소리가 없습니다."); return; }
+            _stems = src;
+            _snd = new StemPlayer(ReplayEngine.FindFfmpeg(_s), src);
+            _snd.Seek(_pos);
+            if (Playing) _snd.Play();
+            BuildMixer();
+        }
+
+        void MixMessage(string text)
+        {
+            _mixRows.Controls.Clear();
+            var h = L.Text("소리 믹서"); h.Font = T.Cur.Bold; h.Margin = new Padding(0, T.Dpi(6), T.Dpi(10), 0);
+            var head = L.Row(h); head.Margin = new Padding(0, 0, 0, T.Dpi(2)); head.WrapContents = false;
+            if (_vol != null) head.Controls.Add(Btn("모두 100%로", "\uE7A7", BtnKind.Ghost, () => { for (int i = 0; i < _vol.Length; i++) { _mute[i].Checked = false; _vol[i].Value = 100; } }));
+            _mixRows.Controls.Add(head);
+            if (text != null) _mixRows.Controls.Add(L.Text(text, true, 262));
+        }
+
+        void BuildMixer()
+        {
+            var t = T.Cur; int n = _stems.Tracks.Length;
+            _mixRows.SuspendLayout();
+            _vol = new TSlider[n]; _mute = new TCheck[n]; _meter = new TProgress[n];
+            MixMessage("재생하면서 움직이면 바로 들립니다. 원본은 그대로 두고 만드는 영상에만 적용됩니다.");
+            for (int k = 0; k < n; k++)
+            {
+                int i = k; string code = _stems.Codes[k];
+                int icon = code == EditTracks.Mic ? 1 : code == EditTracks.Voice ? 2 : code == EditTracks.Mix ? 0 : 3;
+                var ic = new Label { Text = MixIcons[icon], Font = new Font("Segoe MDL2 Assets", t.Font.Size + 1), AutoSize = true, ForeColor = t.Accent, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(5), T.Dpi(6), 0) };
+                var name = new Label { Text = EditTracks.Label(code), Font = t.Bold, AutoSize = false, Size = new Size(T.Dpi(128), T.Dpi(24)), TextAlign = ContentAlignment.MiddleLeft, ForeColor = t.Text, BackColor = Color.Transparent, Margin = Padding.Empty };
+                _mute[i] = new TCheck("음소거") { Margin = new Padding(T.Dpi(4), T.Dpi(1), 0, 0) };
+                var head = L.Row(ic, name, _mute[i]); head.Margin = new Padding(0, T.Dpi(6), 0, 0); head.WrapContents = false;
+                _vol[i] = new TSlider(0, 200, 262) { Value = 100, Margin = new Padding(0, T.Dpi(2), 0, 0) };
+                _meter[i] = new TProgress(206) { BarColor = t.Good, Margin = new Padding(T.Dpi(6), T.Dpi(2), 0, T.Dpi(2)) };
+                _vol[i].ValueChanged += (o, e) => { if (_mute[i].Checked && _vol[i].Value > 0) _mute[i].Checked = false; MixChanged(); };
+                _mute[i].CheckedChanged += (o, e) => MixChanged();
+                _mixRows.Controls.Add(head); _mixRows.Controls.Add(_vol[i]); _mixRows.Controls.Add(_meter[i]);
+            }
+            if (_stems.Single)
+                _mixRows.Controls.Add(L.Text("이 영상은 소리가 하나로 섞여 있어 전체 크기만 바꿀 수 있습니다. 오디오 설정의 '편집용 소리 따로 담기'를 켜고 저장한 영상은 마이크 · 게임 · 디스코드를 따로 조절할 수 있습니다.", true, 262));
+            _mixRows.ResumeLayout();
+        }
+
+        float GainOf(int i) => _mute[i].Checked ? 0f : _vol[i].Value / 100f;
+
+        void MixChanged()
+        {
+            for (int i = 0; i < _vol.Length; i++) _snd.SetGain(i, GainOf(i));
+        }
+
+        /// <summary>내보낼 때 쓸 믹서 값. 아무것도 안 바꿨으면 null → 녹화된 전체 믹스를 그대로 씀</summary>
+        AudioMix CurrentMix()
+        {
+            if (_stems == null || _vol == null) return null;
+            var g = Enumerable.Range(0, _vol.Length).Select(GainOf).ToArray();
+            return g.All(x => Math.Abs(x - 1) < 0.001f) ? null : new AudioMix { Source = _stems, Gains = g };
         }
 
         void UseStill()
@@ -248,7 +296,6 @@ namespace ReplayLite.UI
             try { if (_ocx != null) { Call(Get(_ocx, "controls"), "stop"); Set(_ocx, "URL", ""); } } catch { }
             try { _wmp?.Dispose(); } catch { }
             _ocx = null; _wmp = null;
-            DeletePreviewCopy();
         }
 
         int PlayState() { try { return _ocx == null ? 0 : (int)Get(_ocx, "playState"); } catch { return 0; } }
@@ -269,8 +316,11 @@ namespace ReplayLite.UI
                 if (d > 0 || ps == 2 || ps == 3 || ps == 10) _loadChecks = 100;
                 else if (_loadChecks == 75) { Log.Write("빠른 공유: 미리 보기에서 이 영상을 열 수 없음 → 멈춘 프레임"); UseStill(); return; }
             }
-            if (!Playing) return;
+            if (_meter != null) for (int i = 0; i < _meter.Length; i++) { double v = Math.Min(1, _snd.Peak(i)); if (Math.Abs(_meter[i].Value - v) > 0.004) _meter[i].Value = v; }
+            if (_snd != null && _snd.Failed) { try { Set(Get(_ocx, "settings"), "mute", false); } catch { } }   // 소리 장치를 못 열면 Media Player 소리로
+            if (!Playing) { _snd?.Pause(); return; }
             double p = PlayerPos();
+            if (_snd != null) { _snd.Video(p); _snd.Play(); }
             // 빠진 구간은 건너뜀, 끝나면 멈춤
             var cur = _segs.FirstOrDefault(x => p >= x.A && p < x.B);
             if (cur != null && !cur.Keep)
@@ -286,6 +336,7 @@ namespace ReplayLite.UI
         void SeekPlayer(double p)
         {
             try { Set(Get(_ocx, "controls"), "currentPosition", p); } catch { }
+            _snd?.Seek(p);
         }
 
         void TogglePlay()
@@ -305,7 +356,7 @@ namespace ReplayLite.UI
                         if (next != null) { _pos = next.A; SeekPlayer(_pos); }
                     }
                     Call(c, "play");
-                    _play.Text = "일시정지"; _play.Icon = ""; _play.Invalidate();
+                    _play.Text = I18n.En ? "Pause" : "일시정지"; _play.Icon = ""; _play.Invalidate();
                 }
             }
             catch (Exception ex) { _status.Text = I18n.T("재생 실패: ") + ex.Message; }
@@ -314,6 +365,7 @@ namespace ReplayLite.UI
         void Pause()
         {
             try { if (_ocx != null) Call(Get(_ocx, "controls"), "pause"); } catch { }
+            _snd?.Pause();
             _play.Text = "재생"; _play.Icon = ""; _play.Invalidate();
         }
 
@@ -481,6 +533,7 @@ namespace ReplayLite.UI
             {
                 if (I18n.Box(this, I18n.T($"{tg.Name} 길이 한도({tg.MaxSeconds}초)를 넘습니다. 그래도 만들까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
+            spec.Mix = CurrentMix();
             Pause();
             _cts = new CancellationTokenSource();
             _make.Text = "취소"; _make.Kind = BtnKind.Danger; _make.Fit(); _make.Invalidate();
@@ -548,6 +601,15 @@ namespace ReplayLite.UI
             double p0 = _pos;
             TogglePlay(); await Task.Delay(1500);
             Log.Write($"편집 시험: 재생 상태 {PlayState()} · 위치 {p0:0.00} → {PlayerPos():0.00}");
+            // 믹서: 첫 소리 25%, 마지막 소리 끔 → 4초 재생하며 화면과 소리의 어긋남 기록
+            if (_vol != null)
+            {
+                var err = new List<double>();
+                for (int i = 0; i < 20; i++) { await Task.Delay(150); err.Add(_snd.LastErrorMs); if (i == 6) { _vol[0].Value = 25; if (_mute.Length > 1) _mute[_mute.Length - 1].Checked = true; } if (i == 12) await shot("1mix"); }
+                Seek(_dur / 2); if (!Playing) TogglePlay();
+                for (int i = 0; i < 14; i++) { await Task.Delay(150); err.Add(_snd.LastErrorMs); }
+                Log.Write("편집 시험: 믹서 " + string.Join(", ", _stems.Codes.Select((c, i) => c + "=" + GainOf(i))) + " · 소리 어긋남(ms) " + string.Join(" ", err.Select(x => x.ToString("0"))));
+            }
             Pause();
             // 1/3 지점에서 자르고, 2/3 지점에서 자르고, 가운데 구간 빼기
             Seek(_dur / 3); Split(); Seek(_dur * 2 / 3); Split();

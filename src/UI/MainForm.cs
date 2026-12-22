@@ -349,7 +349,7 @@ namespace ReplayLite.UI
             if (_s.LayoutActive) { var ls = LayoutCanvasSize(); ow = ls.Width; oh = ls.Height; }
             var enc = Encoders.Resolve(_s.Encoder, _app.Probe.Available, _s.Codec);
             int kbps = Encoders.EffectiveBitrate(_s, ow, oh, enc.Codec);
-            int audio = (_s.DesktopAudio || _s.Microphone) ? _s.AudioBitrateKbps * (_s.MultiTrack && _s.DesktopAudio && _s.Microphone ? 3 : 1) : 0;
+            int audio = (_s.DesktopAudio || _s.Microphone) ? _s.AudioBitrateKbps * ((_s.MultiTrack && _s.DesktopAudio && _s.Microphone ? 3 : 1) + (_s.NoEditTracks ? 0 : _s.DesktopAudio ? 2 : 0) + (!_s.NoEditTracks && !_s.MultiTrack && _s.DesktopAudio && _s.Microphone ? 1 : 0)) : 0;
             string rate = _s.Rate == RateMode.Quality ? "고정 품질(장면에 따라 다름)" : $"{kbps / 1000.0:0.#} Mbps";
             double mb = (kbps + audio) * (double)_s.ReplaySeconds / 8 / 1024;
             _estimate.Text = $"{ow}×{oh} · {_s.FpsLabel}fps · {Encoders.CodecName(enc.Codec)} {enc.Short} · {rate} · 예상 메모리 약 {Math.Min(mb, _s.MaxMemoryMB):0} MB ({_s.ReplaySeconds}초)" + (_dirty ? "   ● 적용하지 않은 변경 있음" : "");

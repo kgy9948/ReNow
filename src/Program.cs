@@ -145,6 +145,7 @@ namespace ReplayLite
             // 하나만 실행: 이미 실행 중이면 '열기 · 강제 종료 후 새로 시작 · 닫기' (로그온 자동 시작이 겹치면 조용히 끝)
             I18n.Init(InstanceGuard.LanguageFrom(AppSettings.SettingsPath));
             if (Profile.Length > 0 && args.Contains("--dev")) InstanceGuard.ParseDev(args);
+            int dvo = Array.IndexOf(args, "--dev-out"); if (Profile.Length > 0 && dvo >= 0 && dvo + 1 < args.Length) StemPlayer.DevDevice = args[dvo + 1];   // 개발용: 편집 미리 듣기를 낼 장치
             if (!InstanceGuard.Acquire("Local\\ReplayLite.SingleInstance" + Profile, new[] { "ReNow", "ReplayLite" }, Profile,
                     new[] { "--startup-task" }, "ReNow", I18n.T("ReNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var single))
                 return;

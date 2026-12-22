@@ -1,5 +1,17 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.8.0 (2026-12-22) — 편집 창 소리 믹서 · Sound mixer in the editor
+- **편집 창에 소리 믹서**: 저장한 영상을 '빠른 공유 · 편집' 으로 열면 오른쪽에서 **내 마이크 · 게임 · 디스코드** 소리를 따로 0~200% 로 조절하거나 끌 수 있습니다. 재생하면서 움직이면 바로 들리고, 원본은 그대로 두고 만드는 영상에만 적용됩니다.
+- **소리를 따로 담아 둡니다**: 앞으로 저장하는 영상에는 편집용 소리가 파일 안에 숨겨져 들어갑니다. 일반 재생기에서는 지금처럼 하나로 들립니다. 디스코드 소리는 게임 소리에서 자동으로 떼어 냅니다. 오디오 › 오디오 트랙 · 품질 에서 끄거나 따로 담을 앱을 바꿀 수 있습니다.
+- **전에 저장한 영상**: '트랙 분리' 를 켜고 저장한 영상은 마이크와 게임 소리를 따로 조절할 수 있습니다. 소리가 하나로 섞인 영상은 전체 크기만 바꿀 수 있습니다.
+- 클립을 잘라 낸 사본에도 편집용 소리가 따라갑니다.
+
+---
+- **Sound mixer in the editor**: open a saved video in Quick share · Edit and set **your microphone, the game and Discord** separately from 0 to 200%, or mute them. Move a slider while playing to hear it right away. Only the video you create changes, never the original.
+- **Sounds are kept apart for you**: new videos carry separate audio for editing, tucked inside the file. Normal players still play one mix as before. Discord is separated from the game sound automatically. Turn this off or pick another app in Audio › Audio tracks · quality.
+- **Videos you saved before**: if 'separate tracks' was on, you can adjust the microphone and the game separately. Videos with a single mixed sound only have an overall volume.
+- Trimmed copies of a clip keep the separate audio too.
+
 ## 1.7.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 다시 재생 화살표가 그려지고 녹화 점이 켜지며 되감깁니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 테마 › 시작 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

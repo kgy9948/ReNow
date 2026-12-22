@@ -260,7 +260,18 @@ namespace ReplayLite
                 : $"-y -ss {Inv(start)} -i \"{src}\" -t {Inv(end - start)} -map 0 -c copy -avoid_negative_ts make_zero -movflags +faststart \"{dst}\"";
             bool ok = await RunFfmpeg(s, a, end - start, progress);
             if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("자르기 실패 (로그 확인)"); }
+            // 잘라 낸 사본도 편집 창에서 마이크 · 게임 소리를 따로 조절할 수 있게
+            await Task.Run(() => EditTracks.CarryTrim(s, src, dst, precise ? start : KeyframeBefore(s, src, start), ProbeDuration(s, dst)));
             return dst;
+        }
+
+        /// <summary>다시 압축하지 않고 자를 때 실제로 시작하는 곳 (start 앞의 키프레임, 초)</summary>
+        static double KeyframeBefore(AppSettings s, string src, double start)
+        {
+            string ff = ReplayEngine.FindFfmpeg(s); if (ff == null) return start;
+            string o = Encoders.RunCapture(ff, $"-hide_banner -loglevel error -ss {Inv(start)} -i \"{src}\" -map 0:v:0 -c copy -copyts -frames:v 1 -f framecrc -", 20000, out _);
+            var tb = Regex.Match(o, @"#tb 0: (\d+)/(\d+)"); var p = Regex.Match(o, @"^0,\s*-?\d+,\s*(-?\d+)", RegexOptions.Multiline);
+            return tb.Success && p.Success ? Math.Max(0, long.Parse(p.Groups[1].Value) * double.Parse(tb.Groups[1].Value) / double.Parse(tb.Groups[2].Value)) : start;
         }
 
         /// <summary>지정 용량(MB) 이하로 압축 (디스코드 업로드용). 비트레이트가 낮으면 해상도도 낮춘다.</summary>

@@ -22,8 +22,18 @@ namespace ReplayLite
         public int TargetMB;            // 용량 제한 (디스코드 등). 0 = 없음
         public int Kbps;                // 영상 비트레이트. 0 = 품질 기준
         public bool Gif;
+        /// <summary>믹서로 바꾼 소리 (null = 원래 소리 그대로)</summary>
+        public AudioMix Mix;
         public string Suffix = "_edit";
         public double Duration => Segments.Sum(x => x.Value - x.Key);
+    }
+
+    /// <summary>편집 창 믹서: 따로 담긴 소리마다 음량 (1 = 그대로)</summary>
+    public sealed class AudioMix
+    {
+        public EditTracks.Source Source;
+        public float[] Gains;
+        public bool Silent => Gains.All(g => g <= 0);
     }
 
     /// <summary>보낼 곳: 그곳 규격에 맞춰 만들고, 다 되면 할 일(클립보드 · 업로드 페이지 · 디스코드)</summary>
@@ -179,6 +189,18 @@ namespace ReplayLite
 
         static string Inv(double d) => d.ToString("0.###", CultureInfo.InvariantCulture);
 
+        /// <summary>구간 하나의 소리: 트랙마다 음량 → 섞기 → 100% 를 넘겨 키웠으면 넘치지 않게 누름 → 구간 길이에 맞춤</summary>
+        static string MixChain(AudioMix m, int input, int i, double seconds)
+        {
+            var sb = new StringBuilder(); int k = 0;
+            for (int t = 0; t < m.Gains.Length; t++)
+                if (m.Gains[t] > 0) sb.Append($"[{input}:a:{m.Source.Tracks[t]}]aresample=48000:async=1:first_pts=0,volume={Inv(m.Gains[t])}[m{i}_{k++}];");
+            for (int t = 0; t < k; t++) sb.Append($"[m{i}_{t}]");
+            sb.Append(k > 1 ? $"amix=inputs={k}:duration=longest:dropout_transition=0:normalize=0," : "anull,");
+            if (m.Gains.Any(g => g > 1)) sb.Append("alimiter=limit=0.95:level=0:latency=1,");
+            return sb.Append($"apad,atrim=0:{Inv(seconds)}[a{i}];").ToString();
+        }
+
         /// <summary>만들기: 구간들을 이어 붙이고 · 자르고 · 크기를 맞춰 mp4(또는 gif)로</summary>
         public static async Task<string> Export(AppSettings s, string src, ExportSpec x, IProgress<double> progress, CancellationToken ct)
         {
@@ -186,18 +208,24 @@ namespace ReplayLite
             string dir = Path.GetDirectoryName(src);
             string baseName = Path.GetFileNameWithoutExtension(src) + x.Suffix;
             string dst = FileNamer.MakeUnique(dir, baseName, x.Gif ? "gif" : "mp4");
-            bool audio = !x.Gif && ClipLibrary.AudioTrackCount(s, src) > 0;
+            bool audio = !x.Gif && (x.Mix != null ? !x.Mix.Silent : ClipLibrary.AudioTrackCount(s, src) > 0);
             var srcSize = ProbeSize(s, src, out _);
             var a = new StringBuilder("-y ");
             // 구간마다 입력을 따로 열어 그 자리로 바로 이동 (처음부터 디코딩하지 않음 · 재인코딩이라 프레임 단위로 정확)
             foreach (var seg in x.Segments)
                 a.Append($"-ss {Inv(seg.Key)} -to {Inv(seg.Value)} -i \"{src}\" ");
+            // 믹서를 만졌으면: 따로 담긴 소리를 구간마다 열어 음량을 곱해 섞는다 (영상 입력 뒤에 이어지는 입력들)
+            var mix = audio ? x.Mix : null;
+            if (mix != null)
+                foreach (var seg in x.Segments)
+                    a.Append($"-ss {Inv(seg.Key)} -to {Inv(seg.Value)} -i \"{mix.Source.File}\" ");
             var fc = new StringBuilder();
             int n = x.Segments.Count;
             for (int i = 0; i < n; i++)
             {
                 fc.Append($"[{i}:v:0]setpts=PTS-STARTPTS[v{i}];");
-                if (audio) fc.Append($"[{i}:a:0]asetpts=PTS-STARTPTS[a{i}];");
+                if (mix != null) fc.Append(MixChain(mix, n + i, i, x.Segments[i].Value - x.Segments[i].Key));
+                else if (audio) fc.Append($"[{i}:a:0]asetpts=PTS-STARTPTS[a{i}];");
             }
             if (n > 1)
             {

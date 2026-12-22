@@ -36,6 +36,10 @@ namespace ReplayLite
         }
 
         public AudioSpec Spec => _spec;
+        /// <summary>편집용 게임 소리(Stem.Game)가 떼어 낸 통화 소리를 대신 써 넣는 곳. 이 소스 자신은 녹음하지 않는다</summary>
+        public AudioPipeSource Fed;
+        bool _isFed; volatile bool _connected;
+        public void FeedTo(AudioPipeSource other) { Fed = other; other._isFed = true; }
         /// <summary>영상 시간축 (null 이면 FFmpeg 가 연결한 순간이 0초)</summary>
         public VideoClock Clock;
         /// <summary>지금 캡처 중인 장치 이름 (화면 표시용)</summary>
@@ -81,6 +85,9 @@ namespace ReplayLite
             WasapiClient client = null;
             var clock = Stopwatch.StartNew();
             _start = VideoClock.Now;
+            _connected = true;
+            if (_isFed) { while (!_stop) Thread.Sleep(100); return; }
+            if (Fed != null) { RunSplit(); return; }
             long retryAt = 0, nextDeviceCheck = 2000;
 
             try
@@ -127,6 +134,68 @@ namespace ReplayLite
             catch (ObjectDisposedException) { }
             catch (Exception ex) { Log.Write("오디오 스레드 오류: " + ex); }
             finally { client?.Dispose(); }
+        }
+
+        static bool Alive(int pid) { try { using (var p = Process.GetProcessById(pid)) return !p.HasExited; } catch { return false; } }
+
+        /// <summary>장치 소리와 통화 앱 소리를 같이 받아 게임 / 통화로 나눠 두 파이프에 쓴다 (VoiceSplitter)</summary>
+        void RunSplit()
+        {
+            WasapiClient dev = null, call = null;
+            var vs = new AudioSpec { Kind = AudioKind.ProcessInclude, AppExe = "통화 앱", Label = "편집용 통화 소리" };
+            int pid = 0; vs.PidProvider = () => pid;
+            var clock = Stopwatch.StartNew();
+            long devRetry = 0, callCheck = 0, callFind = 0, lastDev = 0; bool idle = true;
+            try
+            {
+                while (!Fed._connected && !_stop && clock.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+                var split = new VoiceSplitter((game, voice, n, t) =>
+                {
+                    WritePacket(game, n, t);
+                    Fed.WritePacket(voice, n, t);
+                });
+                while (!_stop)
+                {
+                    long now = clock.ElapsedMilliseconds;
+                    if (dev == null && now >= devRetry)
+                    {
+                        try { dev = new WasapiClient(_spec); _deviceName = dev.Name; }
+                        catch (Exception ex) { Log.Write(_spec.Label + " 장치 열기 실패: " + ex.Message); devRetry = now + 3000; }
+                    }
+                    if (now >= callCheck)
+                    {
+                        callCheck = now + 1000;
+                        if (dev != null && dev.SourceChanged()) { split.Drain(true); dev.Dispose(); dev = null; }
+                        // 켜져 있으면 살아 있는지만 보고, 꺼져 있을 때만 3초마다 찾는다 (프로세스 목록을 훑는 일이 가볍지 않음)
+                        int p = pid > 0 && Alive(pid) ? pid : now >= callFind ? AudioDevices.FindVoicePid(_spec.VoiceApps) : 0;
+                        if (p == 0 && now >= callFind) callFind = now + 3000;
+                        if (p != pid) { call?.Dispose(); call = null; split.VoiceLost(); }
+                        pid = p;
+                        if (call == null && pid > 0)
+                            try { call = new WasapiClient(vs); } catch (Exception ex) { Log.Write("편집용 통화 소리 열기 실패: " + ex.Message); callCheck = now + 10000; }
+                    }
+                    // 통화 소리를 먼저 읽어 둬야 같은 때의 장치 소리와 맞춰 볼 수 있다
+                    if (call != null) try { call.Read(split.Voice); } catch (Exception ex) when (!(ex is IOException)) { call.Dispose(); call = null; split.VoiceLost(); callCheck = now + 500; }
+                    if (dev != null)
+                    {
+                        try { if (dev.Read(split.Device) > 0) { lastDev = now; idle = false; } }
+                        catch (IOException) { throw; }
+                        catch (Exception ex) { Log.Write("오디오 장치 재연결: " + ex.Message); split.Drain(true); dev.Dispose(); dev = null; devRetry = now + 500; }
+                    }
+                    if (!idle && now - lastDev > 60) { split.Drain(true); idle = true; }   // 아무 소리도 안 나는 구간
+                    if (idle)
+                    {
+                        double t = VideoClock.Now;
+                        long lack = Expected(t) - _written; if (lack > OutRate * 30 / 1000) WriteSilence(lack - OutRate / 100);
+                        lack = Fed.Expected(t) - Fed._written; if (lack > OutRate * 30 / 1000) Fed.WriteSilence(lack - OutRate / 100);
+                    }
+                    Thread.Sleep(10);
+                }
+            }
+            catch (IOException) { }
+            catch (ObjectDisposedException) { }
+            catch (Exception ex) { Log.Write("오디오 스레드 오류: " + ex); }
+            finally { dev?.Dispose(); call?.Dispose(); }
         }
 
         /// <summary>최근 소리 크기 (0~1, 음량 적용 후) · 믹서 막대용</summary>

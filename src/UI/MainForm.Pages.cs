@@ -410,6 +410,10 @@ namespace ReplayLite.UI
             Row(m, "놓은 뒤 유지", L.Row(Number(0, 2000, _s.PttTailMs, v => _s.PttTailMs = v, 110, 50), Unit("ms (키를 뗀 뒤에도 이만큼 더 녹음해 말끝이 잘리지 않게)")));
 
             var tr = Card(f, "오디오 트랙 · 품질");
+            Row(tr, "편집용 소리", L.Stack(Switch("편집용 소리 따로 담기 (마이크 · 게임 · 디스코드)", !_s.NoEditTracks, v => _s.NoEditTracks = !v),
+                                       L.Text("저장한 영상을 '빠른 공유 · 편집'에서 열면 내 마이크 · 게임 · 디스코드 소리를 따로 줄이거나 끌 수 있습니다. 파일 안에 숨겨 두므로 일반 재생기에서는 지금처럼 하나로 들립니다. 소리 용량이 2~4배가 되지만 영상에 비하면 아주 작습니다.", true)));
+            Row(tr, "통화 앱", L.Stack(Input(string.IsNullOrWhiteSpace(_s.VoiceApps) ? AppSettings.DefaultVoiceApps : _s.VoiceApps, v => _s.VoiceApps = v, 420),
+                                       L.Text("게임 소리와 따로 담을 앱 (쉼표로 구분, 켜져 있는 첫 번째 앱)", true)));
             Row(tr, "트랙 분리", L.Stack(Switch("트랙 분리 (1: 전체 믹스 · 2: 시스템/게임 · 3: 마이크)", _s.MultiTrack, v => _s.MultiTrack = v),
                                        L.Text("편집할 때 목소리만 줄이거나 뺄 수 있습니다 (OBS 멀티 트랙과 같음). 시스템 소리와 마이크를 둘 다 켰을 때만 적용.", true)));
             int[] sync = { -200, -150, -100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100, 150, 200, 300 };
