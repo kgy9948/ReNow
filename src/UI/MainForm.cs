@@ -89,6 +89,8 @@ namespace ReplayLite.UI
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
             SuspendLayout();
+            NowBoot.Load = () => !_app.Settings.NoBootAnim; NowBoot.Save = v => { _app.Settings.NoBootAnim = !v; _app.Settings.Save(); _s.NoBootAnim = !v; }; NowBoot.Quiet = () => NoActivate;
+            Shown += (s, e) => NowBoot.Play(this);
             Text = "ReNow";
             Icon = TrayApp.AppIcon(32);   // 통합 아이콘 (예전에는 동그라미 + 점을 직접 그렸음)
             // 배율을 크게 해도 화면(작업 영역)을 넘지 않게
@@ -1174,6 +1176,11 @@ namespace ReplayLite.UI
                 (_app.Settings.ThemeFollowSystem ? $"\n지금 Windows: {I18n.T(Theme.SystemDark() ? "어두움" : "밝음")} → {T.Cur.Name}" : ""), true, 760));
             Span(c2, syncOn);
             Span(c2, L.Text("켜면 DeckNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. DeckNow 의 테마 페이지에서 켜고 꺼도 같습니다.", true, 760));
+
+            var cb = Card(f, "시작 화면");
+            var boot = new TCheck("앱을 켤 때 부팅 애니메이션 보기") { Checked = NowBoot.Wanted };
+            boot.CheckedChanged += (s, e) => NowBoot.Wanted = boot.Checked;
+            Span(cb, boot);
 
             // 글꼴: Windows 에 설치된 글꼴 (바로 적용 · 저장)
             var c3 = Card(f, "글꼴", "Windows 에 설치된 글꼴로 바꿉니다 · ReNow 창 · 트레이 메뉴 · 화면 알림에 바로 적용");
