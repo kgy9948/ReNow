@@ -1,5 +1,13 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.7.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
+- **앱을 켤 때 짧은 부팅 애니메이션**: 다시 재생 화살표가 그려지고 녹화 점이 켜지며 되감깁니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
+- **끄기**: 테마 › 시작 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다
+
+---
+- **A short startup animation**: the replay arrow is drawn, the record dot lights up and it rewinds, then a circle opens from the logo onto the app (about 1.5 s)
+- **Turn it off** with the startup animation switch in Theme › Startup. Click or press a key to skip it once. It does not play when animation effects are off in Windows
+
 ## 1.6.0 — 2026-12-22
 - **홈에 녹화 단추 세 개**: **녹화 시작 · 일시정지 · 녹화 종료** 가 나란히 있습니다. 일시정지를 누르면 **이어서 녹화** 로 바뀝니다. 트레이 메뉴도 같은 세 가지입니다. 단축키 · 로컬 API · DeckNow 단추는 그대로 쓸 수 있습니다.
 - **녹화 시간이 실제 파일 길이와 같습니다**: 전에는 이어서 녹화를 누른 뒤 첫 화면을 기다리는 시간(최대 2초)도 녹화된 것처럼 세었습니다. 이제 기다리는 동안에는 '곧 이어서 녹화합니다' 라고 보이고, 멈춘 시간은 세지 않습니다.
