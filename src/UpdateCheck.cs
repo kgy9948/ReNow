@@ -24,7 +24,7 @@ namespace ReplayLite
 
         public sealed class Release
         {
-            public Version Ver; public string Tag = "", Url = RepoUrl + "/releases", Notes = "", SetupUrl, SetupName, Error;
+            public Version Ver; public string Tag = "", Url = RepoUrl + "/releases", Notes = "", SetupUrl, SetupName, PortableUrl, PortableName, Error;
             public bool Newer => Ver != null && Ver > Current;
         }
 
@@ -119,16 +119,17 @@ namespace ReplayLite
                 {
                     string u = m.Groups[1].Value, name = Uri.UnescapeDataString(u.Substring(u.LastIndexOf('/') + 1));
                     if (name.StartsWith(App + "-", StringComparison.OrdinalIgnoreCase) && name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase)) { r.SetupUrl = u; r.SetupName = name; }
+                    else if (name.StartsWith(App + "-", StringComparison.OrdinalIgnoreCase) && name.EndsWith("-Portable.zip", StringComparison.OrdinalIgnoreCase)) { r.PortableUrl = u; r.PortableName = name; }
                 }
                 if (r.Ver == null) r.Error = "릴리스 태그에서 버전을 읽지 못했습니다: " + r.Tag;
             }
             catch (WebException ex) when (ex.Response is HttpWebResponse hr && hr.StatusCode == HttpStatusCode.NotFound)
             {
-                r.Error = "GitHub 에 아직 릴리스가 없습니다";
+                r.Error = "아직 나온 버전이 없습니다";
             }
             catch (WebException ex) when (ex.Response is HttpWebResponse hr && (int)hr.StatusCode == 403)
             {
-                r.Error = "GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 확인하세요";
+                r.Error = "지금은 확인할 수 없습니다. 잠시 뒤 다시 확인하세요";
             }
             catch (Exception ex) { r.Error = ex.Message; }
             Last = r;
@@ -136,14 +137,15 @@ namespace ReplayLite
             return r;
         });
 
-        /// <summary>설치 프로그램을 %TEMP%\&lt;앱&gt;-update 에 받는다 (진행률 0~100)</summary>
+        /// <summary>설치 파일(설치판) 또는 압축 파일(포터블판)을 %TEMP%\&lt;앱&gt;-update 에 받는다 (진행률 0~100)</summary>
         public static Task<string> Download(Release r, Action<int> progress, CancellationToken ct) => Task.Run(() =>
         {
-            if (r?.SetupUrl == null) throw new InvalidOperationException("이 릴리스에는 설치 프로그램이 없습니다");
+            string url = UpdateApply.Portable ? r?.PortableUrl : r?.SetupUrl;
+            if (url == null) throw new InvalidOperationException("이 버전의 설치 파일을 찾지 못했습니다");
             string dir = Path.Combine(Path.GetTempPath(), App + "-update");
             Directory.CreateDirectory(dir);
-            string path = Path.Combine(dir, r.SetupName), part = path + ".part";
-            var req = Req(r.SetupUrl); req.Accept = "application/octet-stream";
+            string path = Path.Combine(dir, UpdateApply.Portable ? r.PortableName : r.SetupName), part = path + ".part";
+            var req = Req(url); req.Accept = "application/octet-stream";
             using (var resp = (HttpWebResponse)req.GetResponse())
             using (var src = resp.GetResponseStream())
             using (var dst = File.Create(part))

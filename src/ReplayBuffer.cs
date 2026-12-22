@@ -212,7 +212,7 @@ namespace ReplayLite
                 _chunks.AddLast(_current);
             }
 
-            if (_recOn) RecPacket(s, p, o, key);
+            if (_recOn) RecPacket(s, p, o, key, now);
             if (_current == null) return;     // 첫 키프레임 이전 데이터는 버림
 
             var c = _current;
@@ -247,6 +247,10 @@ namespace ReplayLite
         bool _recHevc;
         /// <summary>지금 조각에 쓰는 중인지 (첫 키프레임을 기다리는 동안은 false)</summary>
         public bool RecWriting { get { lock (_lock) return _recOut != null; } }
+        long _recMs, _recSegMs, _recLastMs;
+        /// <summary>지금까지 파일에 쓴 길이 (초): 멈춘 동안 · 첫 키프레임을 기다린 동안은 세지 않아 결과 파일 길이와 같다</summary>
+        public double RecSeconds { get { lock (_lock) return (_recMs + (_recOut != null ? Math.Max(0, _recLastMs - _recSegMs) : 0)) / 1000.0; } }
+        public void RecReset() { lock (_lock) { RecCloseLocked(); _recMs = 0; _recBytes = 0; _recHevc = false; } }
 
         /// <summary>녹화 시작 · 다시 시작: openSegment 가 연 새 조각에 씀.
         /// preroll = true(시작): 지금 GOP 부터 바로 / false(일시정지 뒤 다시 시작): 다음 키프레임부터 (멈춘 동안의 화면이 들어가지 않게)</summary>
@@ -262,6 +266,7 @@ namespace ReplayLite
                 {
                     _recOut = _recOpen();
                     _recSession = c.Session;
+                    _recSegMs = c.StartMs; _recLastMs = c.EndMs;
                     if (c.Session.VideoStreamType == 0x24) _recHevc = true;
                     if (c.Session.Pat != null) _recOut.Write(c.Session.Pat, 0, PacketSize);
                     if (c.Session.Pmt != null) _recOut.Write(c.Session.Pmt, 0, PacketSize);
@@ -283,11 +288,11 @@ namespace ReplayLite
 
         void RecCloseLocked()
         {
-            if (_recOut != null) { try { _recOut.Dispose(); } catch { } _recOut = null; }
+            if (_recOut != null) { try { _recOut.Dispose(); } catch { } _recOut = null; _recMs += Math.Max(0, _recLastMs - _recSegMs); }
             _recSession = null;
         }
 
-        void RecPacket(Session s, byte[] p, int o, bool key)
+        void RecPacket(Session s, byte[] p, int o, bool key, long now)
         {
             if (_recOut != null && _recSession != s) RecCloseLocked();
             if (_recOut == null)
@@ -297,13 +302,15 @@ namespace ReplayLite
                 {
                     _recOut = _recOpen();
                     _recSession = s;
+                    _recSegMs = _recLastMs = now;
                     if (s.VideoStreamType == 0x24) _recHevc = true;
                     if (s.Pat != null) _recOut.Write(s.Pat, 0, PacketSize);
                     if (s.Pmt != null) _recOut.Write(s.Pmt, 0, PacketSize);
                 }
                 catch (Exception ex) { _recError = ex.Message; _recOn = false; RecCloseLocked(); return; }
             }
-            try { _recOut.Write(p, o, PacketSize); _recBytes += PacketSize; }
+            // 키프레임마다 디스크로 내보냄: 앱이 갑자기 끝나도 마지막 2초쯤만 잃는다
+            try { if (key) _recOut.Flush(); _recOut.Write(p, o, PacketSize); _recBytes += PacketSize; _recLastMs = now; }
             catch (Exception ex) { _recError = ex.Message; _recOn = false; RecCloseLocked(); }
         }
 

@@ -126,6 +126,8 @@ namespace ReplayLite
             // 실험실 시스템 튜닝: 관리자 도우미 (허용된 HKLM 값만) · 설치 프로그램이 제거 전에 부르는 '모두 되돌리기'
             if (args.Length >= 2 && args[0] == "--lab-reg") { Environment.Exit(LabTweaks.ElevatedMain(args[1])); return; }
             if (args.Length >= 1 && args[0] == "--labs-restore") { Environment.Exit(LabTweaks.RestoreAllCli()); return; }
+            // 업데이트 도우미 (임시 폴더의 ReNow 복사본): ReNow 가 꺼지면 새 버전을 설치하고 다시 연다
+            if (args.Length >= 6 && args[0] == "--apply-update") { Environment.Exit(UpdateApply.HelperMain(args)); return; }
             // 관리자 권한 재시작 시: 이전 인스턴스가 완전히 종료될 때까지 대기
             int wi = Array.IndexOf(args, "--wait-pid");
             if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int pid))
@@ -151,6 +153,7 @@ namespace ReplayLite
                 Application.ThreadException += (s, e) => Log.Write("UI 예외: " + e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("치명적 예외: " + e.ExceptionObject);
 
+                int ui = Array.IndexOf(args, "--updated"); if (ui >= 0 && ui + 1 < args.Length) UpdateApply.UpdatedFrom = args[ui + 1];
                 bool showSettings = !args.Contains("--tray");
                 int si = Array.IndexOf(args, "--shot");   // 개발용: 모든 테마·페이지 스크린샷
                 string shotDir = si >= 0 && si + 1 < args.Length ? args[si + 1] : null;

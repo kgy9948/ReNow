@@ -3235,3 +3235,35 @@ FFmpeg 가 없어 미리 볼 수 없습니다	No preview without FFmpeg
 지금 녹화되는 화면을 홈에서 작게(초당 5장) 보여 줍니다. 같은 캡처를 나눠 쓰므로 부담은 아주 적습니다. 기본은 꺼짐.	Shows what's being recorded in a small view on Home (5 fps). It shares the same capture, so the cost is tiny. Off by default.
 직접 입력	Custom
 초기화	Reset
+녹화 종료	Stop recording
+녹화 종료 · 저장	Stop recording · save
+이어서 녹화	Resume recording
+녹화 시작/종료	Start/stop recording
+녹화 시작/종료 {0}	Start/stop recording {0}
+종료 {0} · 일시정지 {1}	Stop {0} · Pause {1}
+● 곧 이어서 녹화합니다 {0}	● Resuming in a moment {0}
+● 녹화할 화면을 기다리는 중…	● Waiting for something to record…
+녹화 파일을 쓰지 못했습니다 · 녹화 종료를 누르면 지금까지 녹화한 것을 저장합니다	Couldn't write the recording · press Stop recording to save what was recorded so far
+버퍼와 같은 화면 · 소리를 처음부터 끝까지 녹화합니다 (녹화 종료를 누르면 저장 폴더에 파일)	Records the same screen and sound as the buffer from start to finish (Stop recording saves the file to your save folder)
+ReNow 새 버전을 이 앱 안에서 받아 설치하고 다시 엽니다	Downloads and installs new ReNow versions right in the app, then reopens it
+아직 나온 버전이 없습니다	No version has been released yet
+지금은 확인할 수 없습니다. 잠시 뒤 다시 확인하세요	Can't check right now. Try again in a little while
+이 버전의 설치 파일을 찾지 못했습니다	Couldn't find the installer for this version
+ 이 나왔습니다	 is available
+설치	Install
+녹화 중에는 설치하지 않습니다. 녹화 종료를 누른 뒤 설치해 주세요.	Updates aren't installed while recording. Stop the recording first, then install.
+다 받았습니다. 설치를 누르면 ReNow 가 닫혔다가 새 버전으로 다시 열립니다.	Downloaded. Press Install: ReNow closes and reopens as the new version.
+설치를 시작합니다. ReNow 가 닫혔다가 다시 열립니다.	Starting the install. ReNow closes and reopens.
+ReNow 를 업데이트하지 못했습니다. 쓰던 버전을 다시 엽니다.	ReNow couldn't be updated. Your current version will reopen.
+ReNow 를 업데이트하는 중	Updating ReNow
+ReNow 를 닫는 중…	Closing ReNow…
+새 버전을 설치하는 중…	Installing the new version…
+끝나면 ReNow 가 다시 열립니다.	ReNow reopens when it's done.
+ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요.	ReNow didn't close. Try again in a moment.
+설치가 10분 안에 끝나지 않았습니다.	The install didn't finish within 10 minutes.
+관리자 권한 확인을 취소했습니다.	The admin prompt was cancelled.
+설치 프로그램이 끝나지 못했습니다. 코드: 	The installer didn't finish. Code: 
+받은 파일에 ReNow.exe 가 없습니다.	ReNow.exe is missing from the downloaded file.
+업데이트했습니다: v	Updated: v
+● 녹화 중 {0}	● Recording {0}
+❚❚ 녹화 일시정지 {0}	❚❚ Recording paused {0}

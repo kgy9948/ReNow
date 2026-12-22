@@ -36,7 +36,7 @@ namespace ReplayLite
         readonly HotkeyWindow _hkSave = new HotkeyWindow(0x5250), _hkShort = new HotkeyWindow(0x5251), _hkToggle = new HotkeyWindow(0x5252), _hkPanel = new HotkeyWindow(0x5253),
             _hkRec = new HotkeyWindow(0x5254), _hkRecPause = new HotkeyWindow(0x5255), _hkShot = new HotkeyWindow(0x5256);
         readonly SynchronizationContext _ui;
-        readonly ToolStripMenuItem _miStatus, _miSave, _miShort, _miToggle, _miAdmin, _miRec, _miRecPause, _miShot;
+        readonly ToolStripMenuItem _miStatus, _miSave, _miShort, _miToggle, _miAdmin, _miRec, _miRecPause, _miRecStop, _miShot;
         LoudClip _loud;
         System.Windows.Forms.Timer _idleTimer;
         bool _idlePaused, _delayPending;
@@ -89,13 +89,14 @@ namespace ReplayLite
             _miShort = new ToolStripMenuItem("짧게 저장", null, (s, e) => SaveReplay(Settings.ShortSeconds));
             _miToggle = new ToolStripMenuItem("버퍼 일시정지", null, (s, e) => ToggleBuffer());
             _miAdmin = new ToolStripMenuItem("관리자 권한으로 다시 실행", null, (s, e) => RestartAsAdmin());
-            _miRec = new ToolStripMenuItem("녹화 시작", null, (s, e) => RecordToggle());
+            _miRec = new ToolStripMenuItem("녹화 시작", null, (s, e) => RecordStart());
             _miRecPause = new ToolStripMenuItem("녹화 일시정지", null, (s, e) => RecordPause());
+            _miRecStop = new ToolStripMenuItem("녹화 종료 · 저장", null, (s, e) => RecordStop());
             _miShot = new ToolStripMenuItem("스크린샷", null, (s, e) => TakeScreenshot());
             menu.Items.AddRange(new ToolStripItem[]
             {
                 _miStatus, new ToolStripSeparator(), _miSave, _miShort, _miShot, _miToggle,
-                new ToolStripSeparator(), _miRec, _miRecPause, new ToolStripSeparator(),
+                new ToolStripSeparator(), _miRec, _miRecPause, _miRecStop, new ToolStripSeparator(),
                 new ToolStripMenuItem("열기…", null, (s, e) => ShowSettings()),
                 new ToolStripMenuItem("클립 보관함", null, (s, e) => ShowSettings("clips")),
                 new ToolStripMenuItem("저장 폴더 열기", null, (s, e) => OpenSaveFolder()),
@@ -141,6 +142,12 @@ namespace ReplayLite
             ThemeSync.Watch(st => _ui.Post(_ => ApplyThemeSync(st), null));
             var ut = new System.Windows.Forms.Timer { Interval = 20000 };
             ut.Tick += (s, e) => { ut.Stop(); ut.Dispose(); AutoCheckUpdate(); };
+            UpdateApply.CleanLater();
+            if (UpdateApply.UpdatedFrom != null)
+            {
+                Log.Write("업데이트됨: v" + UpdateApply.UpdatedFrom + " → v" + UpdateCheck.CurrentText);
+                _ui.Post(_ => Notify("ReNow", I18n.T("업데이트했습니다: v") + UpdateApply.UpdatedFrom + " → v" + UpdateCheck.CurrentText, ToolTipIcon.Info), null);
+            }
             ut.Start();
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
             _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent, (o, t) => _ui.Post(_ => ShowSettings(), null), null, -1, false);
@@ -231,6 +238,7 @@ namespace ReplayLite
             {
                 var a = Environment.GetCommandLineArgs().Skip(1).ToList();
                 for (int i = a.IndexOf("--wait-pid"); i >= 0; i = a.IndexOf("--wait-pid")) a.RemoveRange(i, Math.Min(2, a.Count - i));
+                int up = a.IndexOf("--updated"); if (up >= 0) a.RemoveRange(up, Math.Min(2, a.Count - up));
                 a.Remove("--tray");
                 a.Add("--wait-pid"); a.Add(Process.GetCurrentProcess().Id.ToString());
                 Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", a.Select(Quote))) { UseShellExecute = false });
@@ -249,6 +257,7 @@ namespace ReplayLite
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             Log.Write("강제 종료");
             try { _tray.Visible = false; } catch { }
+            try { if (Rec.Active) Rec.StopAsync(Settings).Wait(120000); } catch { }   // 녹화하던 것은 파일로 만들고 끔
             try { Engine.Dispose(); } catch { }
             ResourceLimits.Shutdown();
             Environment.Exit(0);
@@ -426,7 +435,9 @@ namespace ReplayLite
         /// <summary>업데이트 창 (확인 결과가 있으면 그대로)</summary>
         public void ShowUpdate(IWin32Window owner, UpdateCheck.Release known = null)
         {
-            using (var uf = new UpdateForm(known)) { if (owner != null) uf.ShowDialog(owner); else { uf.StartPosition = FormStartPosition.CenterScreen; uf.ShowDialog(); } }
+            bool installing;
+            using (var uf = new UpdateForm(this, known)) { if (owner != null) uf.ShowDialog(owner); else { uf.StartPosition = FormStartPosition.CenterScreen; uf.ShowDialog(); } installing = uf.Installing; }
+            if (installing) { Log.Write("업데이트 설치를 위해 끔"); ExitThread(); return; }   // 도우미가 설치하고 다시 연다
             var f = _form;
             if (f != null && !f.IsDisposed && (f.CurrentPage == "home" || f.CurrentPage == "general")) RebuildForm(f, f.CurrentPage, f.PendingSettings);
         }
@@ -490,8 +501,9 @@ namespace ReplayLite
 
         public void ToggleBuffer()
         {
-            if (Engine.Running && Rec.Active) RecordStop();   // 버퍼를 끄면 녹화도 정지 · 저장
-            if (Engine.Running) Engine.Stop();
+            bool on = Engine.Running;                         // 녹화가 켠 버퍼는 RecordStop 이 끄므로 먼저 봐 둠
+            if (on && Rec.Active) RecordStop();               // 버퍼를 끄면 녹화도 종료 · 저장
+            if (on) { if (Engine.Running) Engine.Stop(); }
             else Engine.Start(Settings);
             UpdateTooltip();
             UpdateIndicator();
@@ -675,7 +687,9 @@ namespace ReplayLite
         // ─────────────────────────────────────────────
         bool _recStartedBuffer;
         static string Clock(TimeSpan t) => t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
-        public string RecText => Rec == null ? null : Rec.State == RecState.On ? "● 녹화 중 " + Clock(Rec.Elapsed)
+        public string RecText => Rec == null ? null : Rec.Error != null ? "녹화 파일을 쓰지 못했습니다 · 녹화 종료를 누르면 지금까지 녹화한 것을 저장합니다"
+                               : Rec.Waiting ? (Rec.Elapsed > TimeSpan.Zero ? "● 곧 이어서 녹화합니다 " + Clock(Rec.Elapsed) : "● 녹화할 화면을 기다리는 중…")
+                               : Rec.State == RecState.On ? "● 녹화 중 " + Clock(Rec.Elapsed)
                                : Rec.State == RecState.Paused ? "❚❚ 녹화 일시정지 " + Clock(Rec.Elapsed)
                                : Rec.State == RecState.Finishing ? "녹화 파일 만드는 중…" : null;
 
@@ -688,7 +702,7 @@ namespace ReplayLite
             if (!Engine.Running) { Engine.Start(Settings); _recStartedBuffer = true; }
             Rec.Start();
             if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
-            string tip = "정지 " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + " · 일시정지 " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordPauseKeys);
+            string tip = "종료 " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + " · 일시정지 " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordPauseKeys);
             if (Settings.Overlay) ShowOverlay("녹화 시작", tip);
             else Notify("녹화 시작", tip, ToolTipIcon.Info);
         }
@@ -697,7 +711,7 @@ namespace ReplayLite
         {
             if (!Rec.Active) return;
             Rec.TogglePause();
-            string title = Rec.State == RecState.Paused ? "녹화 일시정지" : "녹화 다시 시작";
+            string title = Rec.State == RecState.Paused ? "녹화 일시정지" : "이어서 녹화";
             if (Settings.Overlay) ShowOverlay(title, Clock(Rec.Elapsed));
             else Notify(title, Clock(Rec.Elapsed), ToolTipIcon.Info);
         }
@@ -889,7 +903,7 @@ namespace ReplayLite
                 "bufferedSeconds", Math.Round(e.Buffer.BufferedSeconds, 1), "replaySeconds", s.ReplaySeconds, "shortSeconds", s.ShortSeconds,
                 "replayMode", s.CutAfterSave ? "cut" : "keep",
                 "bufferMB", Math.Round(e.Buffer.TotalBytes / 1048576.0, 1),
-                "recording", Rec.State.ToString().ToLowerInvariant(), "recordSeconds", Math.Round(Rec.Elapsed.TotalSeconds, 1),
+                "recording", Rec.State.ToString().ToLowerInvariant(), "recordSeconds", Math.Round(Rec.Elapsed.TotalSeconds, 1), "recordWaiting", Rec.Waiting,
                 "lastClip", _lastSavedPath != null ? Path.GetFileName(_lastSavedPath) : null,
                 "saveDir", ReplayEngine.ClipRoot(s),
                 "hotkey", HotkeyWindow.HotkeyText((Keys)s.HotkeyKeys),
@@ -1080,10 +1094,12 @@ namespace ReplayLite
             _miShort.Text = $"최근 {Settings.ShortSeconds}초만 저장  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyShortKeys) + ")";
             _miSave.Enabled = _miShort.Enabled = Engine.Buffer.TotalBytes > 0;
             _miToggle.Text = (Engine.Running ? "버퍼 일시정지" : "버퍼 시작") + "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyToggleKeys) + ")";
-            _miRec.Text = (Rec.Active ? "녹화 정지 · 저장" : "녹화 시작") + "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + ")";
-            _miRec.Enabled = Rec.State != RecState.Finishing;
+            _miRec.Text = "녹화 시작" + (Rec.Active ? "" : "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + ")");
+            _miRec.Enabled = Rec.State == RecState.Off;
+            _miRecStop.Text = "녹화 종료 · 저장" + (Rec.Active ? "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + ")" : "");
+            _miRecStop.Enabled = Rec.Active;
             _miShot.Text = "스크린샷" + (Settings.HotkeyShotKeys != 0 ? "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyShotKeys) + ")" : "");
-            _miRecPause.Text = (Rec.State == RecState.Paused ? "녹화 다시 시작" : "녹화 일시정지") + "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordPauseKeys) + ")";
+            _miRecPause.Text = (Rec.State == RecState.Paused ? "이어서 녹화" : "녹화 일시정지") + "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordPauseKeys) + ")";
             _miRecPause.Enabled = Rec.Active;
         }
 

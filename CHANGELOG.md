@@ -1,5 +1,22 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.6.0 — 2026-12-22
+- **홈에 녹화 단추 세 개**: **녹화 시작 · 일시정지 · 녹화 종료** 가 나란히 있습니다. 일시정지를 누르면 **이어서 녹화** 로 바뀝니다. 트레이 메뉴도 같은 세 가지입니다. 단축키 · 로컬 API · DeckNow 단추는 그대로 쓸 수 있습니다.
+- **녹화 시간이 실제 파일 길이와 같습니다**: 전에는 이어서 녹화를 누른 뒤 첫 화면을 기다리는 시간(최대 2초)도 녹화된 것처럼 세었습니다. 이제 기다리는 동안에는 '곧 이어서 녹화합니다' 라고 보이고, 멈춘 시간은 세지 않습니다.
+- **녹화 중에 앱이 꺼져도 파일을 살립니다**: 강제 종료 단추를 눌러도 녹화하던 것을 파일로 만들고 끕니다. 정전 등으로 갑자기 꺼지면 다음에 켤 때 영상 하나로 이어서 저장 폴더에 둡니다 (마지막 2초쯤은 빠질 수 있음).
+- **앱 안에서 끝나는 업데이트**: 업데이트 창에서 **받아서 설치** 를 누르면 받기 · 설치 · 다시 열기까지 알아서 합니다. 브라우저를 열지 않고, 창에는 ReNow 의 변경 내역만 나옵니다. 포터블 판도 같은 폴더에서 바로 바뀌고 설정은 그대로입니다.
+- 녹화 중에는 업데이트를 설치하지 않습니다. 설치하지 못하면 이유를 알려 주고 쓰던 버전을 다시 엽니다.
+- 버퍼를 끈 채 시작한 녹화 중에 '버퍼 일시정지' 를 누르면 버퍼가 다시 켜지던 문제를 고쳤습니다.
+
+---
+
+- **Three recording buttons on Home**: **Start recording · Pause · Stop recording**, side by side. Pause turns into **Resume recording**. The tray menu has the same three. Hotkeys, the local API and DeckNow buttons work as before.
+- **The recording time now matches the file length**: it used to count the wait for the first frame after resuming (up to 2 seconds) as recorded. While waiting it now says "Resuming in a moment", and paused time is never counted.
+- **Recordings survive the app closing**: Force quit now finishes the recording into a file first. After a sudden shutdown, the next start joins what was recorded into one video in your save folder (the last 2 seconds or so may be missing).
+- **Updates finish inside the app**: press **Download and install** in the update window and ReNow downloads, installs and reopens by itself. No browser, and the window shows only ReNow's own changes. The portable version is updated in place and keeps its settings.
+- Updates are never installed while recording. If an install fails, ReNow tells you why and reopens the version you had.
+- Fixed 'Pause buffer' turning the buffer back on during a recording that was started with the buffer off.
+
 ## 1.5.3 — 2026-12-22
 - **포터블 판이 설정 · 기록을 자기 폴더에 저장합니다**: `portable.txt` 가 있으면 `ReNow.exe` 옆 `data` 폴더를 씁니다. 전에는 안내와 달리 `%APPDATA%\ReNow` 에 저장했습니다. 쓰던 설정은 처음 켤 때 한 번 복사해 옵니다. 폴더에 쓸 수 없으면 예전 자리를 씁니다.
 - 포터블 판의 업데이트 창은 설치 프로그램 대신 Portable zip 을 받아 덮어쓰도록 안내합니다.

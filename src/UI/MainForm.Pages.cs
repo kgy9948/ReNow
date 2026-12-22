@@ -769,7 +769,7 @@ namespace ReplayLite.UI
             Row(h, "리플레이 저장", HotkeyInput((Keys)_s.HotkeyKeys, k => _s.HotkeyKeys = (int)k));
             Row(h, "짧게 저장", HotkeyInput((Keys)_s.HotkeyShortKeys, k => _s.HotkeyShortKeys = (int)k));
             Row(h, "버퍼 켜기/끄기", HotkeyInput((Keys)_s.HotkeyToggleKeys, k => _s.HotkeyToggleKeys = (int)k));
-            Row(h, "녹화 시작/정지", HotkeyInput((Keys)_s.HotkeyRecordKeys, k => _s.HotkeyRecordKeys = (int)k));
+            Row(h, "녹화 시작/종료", HotkeyInput((Keys)_s.HotkeyRecordKeys, k => _s.HotkeyRecordKeys = (int)k));
             Row(h, "녹화 일시정지", HotkeyInput((Keys)_s.HotkeyRecordPauseKeys, k => _s.HotkeyRecordPauseKeys = (int)k));
             Row(h, "스크린샷", L.Row(HotkeyInput((Keys)_s.HotkeyShotKeys, k => _s.HotkeyShotKeys = (int)k),
                 Combo(110, _s.ShotFormat == "jpg" ? 1 : 0, v => _s.ShotFormat = v == 1 ? "jpg" : "png", "PNG", "JPG")));

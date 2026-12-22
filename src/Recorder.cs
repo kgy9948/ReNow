@@ -10,7 +10,7 @@ namespace ReplayLite
     public enum RecState { Off, On, Paused, Finishing }
 
     /// <summary>
-    /// 녹화 (시작 · 일시정지 · 다시 시작 · 정지).
+    /// 녹화 (녹화 시작 · 일시정지 · 이어서 녹화 · 녹화 종료).
     /// 리플레이 버퍼가 받는 스트림(이미 인코딩된 MPEG-TS)을 그대로 조각 파일로 쓰고,
     /// 정지하면 조각들을 ffmpeg concat(-c copy) 으로 하나의 파일로 잇는다 → 인코더를 하나 더 돌리지 않음.
     /// 일시정지한 동안은 쓰지 않고, 다시 시작하면 새 조각을 연다 (concat 이 시간을 이어 붙여 빈 구간이 없음).
@@ -20,15 +20,17 @@ namespace ReplayLite
         readonly ReplayEngine _eng;
         readonly List<string> _segments = new List<string>();
         string _dir;
-        DateTime _segStart, _startedAt;
-        TimeSpan _acc;
+        DateTime _startedAt;
         string _target;
 
         public event Action StateChanged;
         public RecState State { get; private set; } = RecState.Off;
         public bool Active => State == RecState.On || State == RecState.Paused;
-        /// <summary>녹화된 길이 (일시정지한 시간 빼고)</summary>
-        public TimeSpan Elapsed => _acc + (State == RecState.On ? DateTime.Now - _segStart : TimeSpan.Zero);
+        /// <summary>파일에 실제로 쓴 길이 (일시정지한 시간 · 첫 화면을 기다린 시간 빼고)</summary>
+        public TimeSpan Elapsed => State == RecState.Off ? TimeSpan.Zero : TimeSpan.FromSeconds(_eng.Buffer.RecSeconds);
+        /// <summary>녹화 중인데 아직 쓰지 않는 중: 시작 · 이어서 녹화 직후 다음 키프레임(최대 2초)이나 녹화할 화면을 기다림</summary>
+        public bool Waiting => State == RecState.On && !_eng.Buffer.RecWriting;
+        public string Error => Active ? _eng.Buffer.RecError : null;
 
         public Recorder(ReplayEngine eng) { _eng = eng; }
 
@@ -41,10 +43,9 @@ namespace ReplayLite
             _dir = Path.Combine(TempRoot, DateTime.Now.ToString("yyyyMMdd_HHmmss") + "_" + Process.GetCurrentProcess().Id);
             Directory.CreateDirectory(_dir);
             _segments.Clear();
-            _acc = TimeSpan.Zero;
-            _startedAt = _segStart = DateTime.Now;
+            _startedAt = DateTime.Now;
             _target = _eng.TargetName;
-            _eng.Buffer.RecIsHevc = false;
+            _eng.Buffer.RecReset();
             _eng.Buffer.RecBegin(OpenSegment);
             State = RecState.On;
             Log.Write("녹화 시작: " + _dir);
@@ -62,7 +63,6 @@ namespace ReplayLite
         {
             if (State != RecState.On) return;
             _eng.Buffer.RecEnd();
-            _acc += DateTime.Now - _segStart;
             State = RecState.Paused;
             Log.Write("녹화 일시정지");
             Changed();
@@ -71,10 +71,9 @@ namespace ReplayLite
         public void Resume()
         {
             if (State != RecState.Paused) return;
-            _segStart = DateTime.Now;
             _eng.Buffer.RecBegin(OpenSegment, preroll: false);
             State = RecState.On;
-            Log.Write("녹화 다시 시작");
+            Log.Write("이어서 녹화");
             Changed();
         }
 
@@ -84,14 +83,13 @@ namespace ReplayLite
         public Task<SaveResult> StopAsync(AppSettings live)
         {
             if (!Active) return Task.FromResult(new SaveResult { Ok = false, Message = "녹화 중이 아닙니다" });
-            if (State == RecState.On) _acc += DateTime.Now - _segStart;
             _eng.Buffer.RecEnd();
             string err = _eng.Buffer.RecError;
             bool hevc = _eng.Buffer.RecIsHevc;
             var s = live.Clone();
             var segs = new List<string>(_segments);
             string dir = _dir, target = _target;
-            double secs = _acc.TotalSeconds;
+            double secs = _eng.Buffer.RecSeconds;
             var started = _startedAt;
             int count = ++live.SaveCounter;
             State = RecState.Finishing;
@@ -180,6 +178,30 @@ namespace ReplayLite
 
         static void TryDeleteDir(string d) { try { if (d != null && Directory.Exists(d)) Directory.Delete(d, true); } catch { } }
 
+        /// <summary>조각 폴더 이름 끝의 프로세스 번호가 아직 살아 있는 ReNow 인가</summary>
+        static bool OwnerAlive(string dir)
+        {
+            try
+            {
+                string n = Path.GetFileName(dir);
+                if (!int.TryParse(n.Substring(n.LastIndexOf('_') + 1), out int pid)) return false;
+                using (var p = Process.GetProcessById(pid)) return !p.HasExited && p.ProcessName.StartsWith("ReNow", StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return false; }
+        }
+
+        /// <summary>TS 조각 앞쪽의 PMT 를 보고 HEVC 인지 (mp4 태그용)</summary>
+        static bool IsHevc(string ts)
+        {
+            var b = new byte[ReplayBuffer.PacketSize * 2]; int n = 0, r;
+            using (var f = File.OpenRead(ts)) while (n < b.Length && (r = f.Read(b, n, b.Length - n)) > 0) n += r;
+            if (n < b.Length) return false;
+            int o = ReplayBuffer.PacketSize, sec = o + 5 + b[o + 4];   // 둘째 패킷 = PMT (RecPacket 이 PAT · PMT 순서로 씀)
+            if ((b[o + 3] & 0x20) != 0 || sec + 12 >= n || b[sec] != 0x02) return false;
+            int i = sec + 12 + (((b[sec + 10] & 0x0F) << 8) | b[sec + 11]);
+            return i < n && b[i] == 0x24;
+        }
+
         /// <summary>앱을 끄다가 남은 녹화 조각(지난번 비정상 종료 포함)을 저장 폴더로 살려 둔다</summary>
         public static void RescueLeftovers(AppSettings s)
         {
@@ -188,10 +210,22 @@ namespace ReplayLite
                 if (!Directory.Exists(TempRoot)) return;
                 foreach (var d in Directory.GetDirectories(TempRoot))
                 {
-                    if (d.EndsWith("_" + Process.GetCurrentProcess().Id)) continue;
+                    if (d.EndsWith("_" + Process.GetCurrentProcess().Id) || OwnerAlive(d)) continue;   // 지금 녹화 중인 (다른 프로필) ReNow 것은 건드리지 않음
                     var segs = Directory.GetFiles(d, "seg*.ts");
                     if (segs.Length == 0) { TryDeleteDir(d); continue; }
+                    Array.Sort(segs, StringComparer.Ordinal);
                     string keep = Path.Combine(ReplayEngine.ClipRoot(s), "ReNow_녹화_복구_" + Path.GetFileName(d));
+                    // 하나로 이어 바로 볼 수 있게. 안 되면 조각 그대로 옮긴다
+                    string ff = ReplayEngine.FindFfmpeg(s);
+                    var good = new List<string>(segs); good.RemoveAll(p => new FileInfo(p).Length < ReplayBuffer.PacketSize * 4);
+                    if (good.Count == 0) { TryDeleteDir(d); continue; }
+                    Directory.CreateDirectory(ReplayEngine.ClipRoot(s));
+                    if (ff != null && !File.Exists(keep + ".mp4") && Concat(ff, good, d, keep + ".mp4", "mp4", IsHevc(good[0])))
+                    {
+                        TryDeleteDir(d);
+                        Log.Write("지난 녹화 복구: " + keep + ".mp4");
+                        continue;
+                    }
                     Directory.CreateDirectory(keep);
                     foreach (var p in segs) try { File.Move(p, Path.Combine(keep, Path.GetFileName(p))); } catch { }
                     TryDeleteDir(d);
