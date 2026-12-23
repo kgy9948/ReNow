@@ -87,7 +87,7 @@ namespace ReplayLite
                         Id = MakeId(root, f), Path = f, Name = fi.Name, Game = game, Size = fi.Length,
                         Created = fi.LastWriteTime
                     };
-                    var m = Regex.Match(name, @"_(Kill|Death|DoubleKill|TripleKill|QuadraKill|PentaKill|Ace|FirstBlood|BaronKill|DragonKill|HeraldKill|TurretKill|InhibKill|MVP|Multi\d|RoundWin|Highlight|Manual)$");
+                    var m = Regex.Match(name, ClipTags.FilePattern);
                     if (m.Success) c.Tag = m.Groups[1].Value;
                     lock (Gate) if (_durations.TryGetValue(DurKey(fi), out double d)) c.Duration = d;
                     list.Add(c);

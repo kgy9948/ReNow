@@ -45,6 +45,9 @@ namespace ReplayLite
             "DJMAX RESPECT V.exe", "Muse Dash.exe", "Beat Saber.exe", "Etterna.exe", "Quaver.exe", "Rhythm Doctor.exe"
         };
 
+        /// <summary>자동 클립 표에 있는 게임 (이터널 리턴 · EZ2ON 등).</summary>
+        static readonly HashSet<string> AutoClipGames = new HashSet<string>(GameDef.All.Where(d => !d.AnyGame).SelectMany(d => d.Exe), StringComparer.OrdinalIgnoreCase);
+
         static readonly HashSet<string> NotGames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "chrome.exe", "msedge.exe", "firefox.exe", "whale.exe", "opera.exe", "brave.exe", "vivaldi.exe",
@@ -59,7 +62,7 @@ namespace ReplayLite
         public static bool IsKnownGame(string exe, AppSettings s)
         {
             if (string.IsNullOrEmpty(exe)) return false;
-            if (KnownGames.Contains(exe)) return true;
+            if (KnownGames.Contains(exe) || AutoClipGames.Contains(exe)) return true;
             foreach (var x in (s?.ExtraGameExes ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
                 if (string.Equals(x.Trim(), exe, StringComparison.OrdinalIgnoreCase)) return true;
             return false;

@@ -3284,3 +3284,214 @@ ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요.	ReNow didn
 게임 소리와 따로 담을 앱 (쉼표로 구분, 켜져 있는 첫 번째 앱)	App to keep apart from game sound (comma separated; the first one running is used)
 전송 후 삭제 (만든 파일을 1분 뒤 휴지통으로 · 원본 클립은 그대로)	Delete after sending (the created file goes to the Recycle Bin after 1 minute · the original clip stays)
 디스코드 (니트로)	Discord (Nitro)
+따로 할 일이 없습니다. 게임이 여는 라이브 클라이언트 API 에 게임 안에서만 연결됩니다.	Nothing to set up. Connects to the Live Client API that the game opens, only while you are in a match.
+오브젝트 스틸	Objective steal
+공허 유충	Void grubs
+[게임에 설정 파일 설치]를 누르고 게임을 다시 시작하세요 (한 번만). 게임이 이 PC 의 ReNow 로 상태를 보냅니다.	Press [Install config file into the game] and restart the game (once). The game then sends its state to ReNow on this PC.
+헤드샷	Headshot
+3킬	3 kills
+4킬	4 kills
+라운드 승리	Round won
+[게임에 설정 파일 설치]를 누르고, Steam 의 Dota 2 › 속성 › 시작 옵션에 -gamestateintegration 을 적은 뒤 게임을 다시 시작하세요. 이지스 획득은 1.8.0 까지 만든 설정 파일로는 안 되므로 다시 설치해야 합니다.	Press [Install config file into the game], add -gamestateintegration to Steam › Dota 2 › Properties › Launch options, then restart the game. Getting the Aegis does not work with config files made by version 1.8.0 or earlier, so install it again.
+울트라킬	Ultra kill
+램페이지	Rampage
+이지스 획득	Aegis taken
+[Stats API 켜기]를 누르고 게임을 다시 시작하세요 (한 번만). 게임이 이 PC 안에서만 이벤트를 보내며, 직접 플레이하는 차를 기준으로 합니다.	Press [Turn on Stats API] and restart the game (once). The game sends events only inside this PC, and ReNow follows the car you drive.
+장거리 골	Long goal
+바이시클 골	Bicycle goal
+백워드 골	Backwards goal
+터틀 골	Turtle goal
+후프 골	Hoops goal
+풀샷 골	Pool shot goal
+연장 골	Overtime goal
+세이비어	Savior
+플레이메이커	Playmaker
+자책골	Own goal
+하이파이브	High five
+로우파이브	Low five
+게임 설정 › 텔레메트리 설정: UDP 텔레메트리 켬 · IP 127.0.0.1 · 포트는 아래 값 · UDP 형식 = 게임 연도. 다른 텔레메트리 앱(SimHub 등)이 같은 포트를 쓰면 한쪽만 받을 수 있으니 그 앱의 '포워딩'으로 보내 주세요. 콘솔은 캡처 대상이 캡처보드일 때 받습니다. 충돌은 F1 24 부터 됩니다.	Game settings › Telemetry: UDP telemetry on · IP 127.0.0.1 · port as below · UDP format = the year of the game. If another telemetry app (SimHub etc.) uses the same port, only one of them gets the data, so use that app's forwarding. Consoles work when the capture target is a capture card. Collisions work from F1 24.
+게임 설정에서 리플레이 자동 저장이 켜져 있어야 합니다. 곡이 끝나면 생기는 리플레이 파일의 이름과 시각만 봅니다 (내용은 읽지 않음). 올 콤보 · ALL KOOL 은 화면 샘플이 있어야 구분할 수 있습니다.	Automatic replay saving must be on in the game settings. ReNow only looks at the names and times of the replay files that appear when a song ends (it does not read them). All combo and ALL KOOL can only be told apart once there are screen samples.
+신기록	New record
+곡 끝	Song finished
+게임 설정에서 매치 리플레이가 켜져 있어야 합니다. 라운드가 끝날 때마다 마지막 장면을 저장합니다. 킬은 게임이 알려 주지 않습니다.	Match replay must be on in the game settings. Saves the last scene each time a round ends. The game does not report kills.
+라운드 끝	Round end
+게임 설정에서 리플레이 저장이 켜져 있어야 합니다. 이 게임은 경기에서 나온 뒤에야 기록을 한꺼번에 쓰므로 킬 장면은 잡을 수 없고, 경기의 마지막 장면만 저장합니다.	Replay saving must be on in the game settings. This game writes its record all at once after you leave the match, so kills cannot be caught; only the last scene of the match is saved.
+경기 끝	Match end
+게임이 켜 두는 전투 기록(127.0.0.1:8111)을 읽습니다. 게임이 누가 나인지 알려 주지 않으므로 이름(클랜 표시 없이)을 꼭 적어야 합니다.	Reads the battle log the game serves (127.0.0.1:8111). The game does not say which player you are, so you must enter your name (without the clan tag).
+게임 안의 내 이름	Your name in the game
+Steam 의 게임 속성 › 시작 옵션에 -condebug 를 적으면 게임이 킬 기록을 파일로 남깁니다.	Add -condebug to Steam › game properties › Launch options and the game writes its kill feed to a file.
+스팀 이름	Steam name
+치명타 킬	Critical kill
+따로 할 일이 없습니다. 게임 로그에 적히는 내 골 · 어시스트만 봅니다.	Nothing to set up. Only your own goals and assists in the game log are used.
+시작 옵션에 -condebug 를 적으세요. 킬은 게임이 기록하지 않아 경기의 마지막 장면만 저장합니다.	Add -condebug to the launch options. The game does not log kills, so only the last scene of the match is saved.
+따로 할 일이 없습니다. 레이드에서 나온 순간의 앞 장면을 저장합니다. 킬 · 사망은 기록되지 않습니다.	Nothing to set up. Saves the scene just before you leave a raid. Kills and deaths are not logged.
+따로 할 일이 없습니다. 우승은 '마지막 라운드가 결승이고 통과함'으로 알아냅니다.	Nothing to set up. A win is recognized as "the last round was a final and you qualified".
+라운드 통과	Round qualified
+탈락	Eliminated
+게임 로그의 패배 기록을 읽습니다. 승리는 1:1 경기에서만 알 수 있습니다.	Reads the defeat lines in the game log. A win can only be recognized in 1v1 matches.
+패배	Defeat
+따로 할 일이 없습니다. 게임이 여는 로컬 주소(6119)에서 승패를 읽습니다. 다른 사람과 겨루면 내 이름을 적어야 합니다.	Nothing to set up. Reads wins and losses from the local address the game opens (6119). Enter your name if you play against other people.
+게임 설정의 타사 앱 연결(포트 21337)이 켜져 있어야 합니다.	Third-party app support (port 21337) must be on in the game settings.
+따로 할 일이 없습니다. 게임 로그로 경기가 끝난 때를 알아내 마지막 장면을 저장합니다. 킬 · 승리는 화면 샘플이 있어야 합니다.	Nothing to set up. The game log shows when a match ends, and the last scene is saved. Kills and wins need screen samples first.
+게임 설정 › HUD 및 게임플레이 › 데이터 출력(Data Out) 켬 · IP 127.0.0.1 · 포트는 아래 값 (5200 ~ 5300 은 게임이 쓰므로 피하세요). 모터스포츠는 형식을 '차량 대시'로 고릅니다. 결승은 게임이 따로 알려 주지 않아 마지막 랩 기록으로 짐작합니다.	Game settings › HUD and Gameplay › Data Out on · IP 127.0.0.1 · port as below (avoid 5200 – 5300, the game uses them). In Motorsport choose the "Car Dash" format. The game does not report the finish, so it is guessed from the last lap time.
+완주	Finished
+순위 상승	Position gained
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. 따로 할 일이 없습니다.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. Nothing to set up.
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. 게임 업데이트로 자료의 모양이 바뀌면 멈출 수 있습니다.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. It may stop working when a game update changes the data layout.
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. 공식 SDK 를 쓰며 따로 할 일이 없습니다.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. Uses the official SDK; nothing to set up.
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. 게임 설정 › Gameplay › Enable Plugins 를 켜고 다시 시작하세요.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. Turn on Settings › Gameplay › Enable Plugins and restart the game.
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. 게임 설정 › 시스템 › Shared Memory 를 'Project CARS 2' 로 고르세요.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. Set Options › System › Shared Memory to "Project CARS 2".
+게임 저장 폴더의 telemetry 설정 파일에서 UDP 의 enabled 를 1 로 바꾸세요 (받는 곳 127.0.0.1, 포트는 아래 값).	In the telemetry config file in the game's save folder, set enabled to 1 under UDP (send to 127.0.0.1, port as below).
+상대 대파	Wrecked an opponent
+추락 · 대파	Crash
+문서 › My Games › (게임) › hardwaresettings › hardware_settings_config.xml 의 udp 줄을 enabled="true" extradata="3" ip="127.0.0.1" port="20777" 로 바꾸세요.	In Documents › My Games › (game) › hardwaresettings › hardware_settings_config.xml, change the udp line to enabled="true" extradata="3" ip="127.0.0.1" port="20777".
+[텔레메트리 설정 추가]를 누르고 게임을 다시 시작하세요. 게임의 telemetry 설정에 ReNow 항목 하나만 더하고 원본은 .renow.bak 으로 남깁니다.	Press [Add telemetry setting] and restart the game. It only adds one ReNow entry to the game's telemetry settings and keeps the original as .renow.bak.
+텔레메트리 설정 추가	Add telemetry setting
+게임에서 /insim 29999 를 입력하세요 (포트는 아래 값과 같게).	Type /insim 29999 in the game (same port as below).
+게임 폴더의 data\\startup.cfg 에서 [KEY = system] 아래 mission_text_log = 1 로 바꾸세요.	In data\\startup.cfg in the game folder, set mission_text_log = 1 under [KEY = system].
+조종사 이름	Pilot name
+착륙	Landing
+12.1.1 이상에서 따로 할 일이 없습니다 (네트워크 설정에서 들어오는 연결을 막지 않아야 함).	Nothing to set up in 12.1.1 or later (incoming traffic must not be disabled in the network settings).
+따로 할 일이 없습니다. 격추는 알려 주지 않습니다.	Nothing to set up. The game does not report kills.
+비상 탈출	Ejection
+피격	Hit taken
+게임 로그(logs\\latest.log)의 채팅 줄을 읽습니다. 로그 폴더는 런처마다 달라 못 찾으면 직접 고르세요. 서버가 사망 문구를 바꾸면 못 잡으니 아래 규칙으로 더할 수 있습니다.	Reads the chat lines of the game log (logs\\latest.log). The log folder depends on the launcher, so choose it yourself if it is not found. If a server changes the death messages they are missed, but you can add rules below.
+로그 폴더	Log folder
+도전 완료	Challenge completed
+발전 과제	Advancement
+게임 로그에는 파티원의 사망도 적히므로 캐릭터 이름을 꼭 적으세요 (쉼표로 여러 개). 보스 처치는 기록되지 않습니다.	The game log also has the deaths of party members, so you must enter your character names (separate with commas). Boss kills are not logged.
+캐릭터 이름	Character name
+레벨 업	Level up
+게임에서 /combatlog 를 입력해 전투 기록을 켜세요 (접속할 때마다). 게임이 전투가 끝난 뒤에 한꺼번에 쓰는 경우가 있어, 리플레이 길이를 전투 시간보다 길게 두어야 합니다.	Type /combatlog in the game to start the combat log (each time you log in). The game may write it all at once after a fight, so make the replay length longer than your fights.
+보스 처치	Boss defeated
+임무 완료	Mission complete
+환경 설정 › 사용자 인터페이스 › Enable Combat Logging To File 을 켜세요.	Turn on Preferences › User Interface › Enable Combat Logging To File.
+게임에서 /encounterlog 를 입력해 전투 기록을 켜세요.	Type /encounterlog in the game to start the combat log.
+따로 할 일이 없습니다. 게임의 공식 저널을 읽습니다.	Nothing to set up. Reads the game's official journal.
+저널 폴더	Journal folder
+현상금	Bounty
+따로 할 일이 없습니다. NPC 처치(현상금)만 기록됩니다. 함선 손실 · 플레이어 격추는 기록되지 않습니다.	Nothing to set up. Only NPC kills (bounties) are logged. Losing your ship and killing players are not.
+따로 할 일이 없습니다. 게임이 기록을 늦게 쓸 때가 있어 리플레이 길이를 30초보다 길게 두세요.	Nothing to set up. The game sometimes writes its log late, so keep the replay length above 30 seconds.
+임무 실패	Mission failed
+요즘 버전은 킬을 기록하지 않고 내 사망도 일부만 기록합니다.	Recent versions do not log kills, and log only some of your own deaths.
+핸들	Handle
+따로 할 일이 없습니다. 구간을 통과한 장면만 저장합니다 (일행 전체 기준).	Nothing to set up. Only saves the moment a section is cleared (for the whole party).
+구간 통과	Section cleared
+따로 할 일이 없습니다. 맵이 상점(성공) · 아레나(전멸)로 바뀌는 때만 압니다. 더 자세한 이벤트는 모드에서 외부 이벤트로 보낼 수 있습니다.	Nothing to set up. Only knows when the map changes to the shop (success) or the arena (everyone died). Mods can send more detailed events as external events.
+따로 할 일이 없습니다. 계약이 끝나고 로비로 돌아온 때만 압니다.	Nothing to set up. Only knows when a contract ends and you return to the lobby.
+따로 할 일이 없습니다. 보스 음악이 시작된 때만 압니다.	Nothing to set up. Only knows when boss music starts.
+보스 등장	Boss appears
+[로그 켜기]를 누르고 게임을 다시 시작하세요 (덱 트래커를 쓰면 이미 켜져 있음). 관전은 무시합니다.	Press [Turn on the log] and restart the game (already on if you use a deck tracker). Spectating is ignored.
+배틀태그 이름	BattleTag name
+로그 켜기 (log.config)	Turn on the log (log.config)
+게임 설정 › 계정 › Detailed Logs (Plugin Support) 를 켜고 다시 시작하세요.	Turn on Options › Account › Detailed Logs (Plugin Support) in the game and restart it.
+따로 할 일이 없습니다. 한 판이 끝나면 생기는 기록 파일을 읽습니다.	Nothing to set up. Reads the record file that appears when a run ends.
+따로 할 일이 없습니다. 게임이 계속 갱신하는 저장 파일을 읽습니다 (바꾸지 않음).	Nothing to set up. Reads the save file the game keeps updating (never changes it).
+최고 점수 패	Best hand
+따로 할 일이 없습니다. 게임 안 카메라로 사진을 찍은 때의 앞뒤를 저장합니다.	Nothing to set up. Saves the scene around the moment you take a photo with the in-game camera.
+게임 스크린샷	In-game screenshot
+따로 할 일이 없습니다. 곡이 끝나면 생기는 기록 파일로 압니다.	Nothing to set up. Uses the record file that appears when a song ends.
+따로 할 일이 없습니다. 지금 곡 파일이 비워지는 때(곡 끝)를 봅니다.	Nothing to set up. Watches for the current-song file being emptied (the song ended).
+게임 설정에서 '현재 곡 내보내기(Export Current Song)'를 켜세요. 곡이 끝난 때만 압니다.	Turn on "Export Current Song" in the game settings. Only the end of a song is known.
+따로 할 일이 없습니다. 지금 켜진 스팀 게임의 업적 기록 파일을 봅니다. 게임에 따라 스팀이 늦게 쓰면 저장하지 못할 수 있습니다.	Nothing to set up. Watches the achievement file of the Steam game that is running. In some games Steam writes it late and the clip may be missed.
+업적 달성	Achievement unlocked
+R.E.P.O. 모드 · FiveM 리소스(서버 쪽) · Roblox · 마인크래프트 보조 프로그램 등이 이 PC 안에서 POST /api/event 로 클립을 요청할 수 있습니다. 주소 · 키는 '연동 · 공유' 페이지에, 쓰는 법은 README 에 있습니다.	R.E.P.O. mods, FiveM resources (server side), Roblox or Minecraft helper programs and so on can ask for a clip from inside this PC with POST /api/event. The address and key are on the Integrations · sharing page; see the README for how to use it.
+무료 프로그램 Overmax(github.com/orphera/overmax)를 켜고 고급 설정에서 로컬 IPC 를 켜세요. ReNow 는 게임을 건드리지 않고 Overmax 가 알려 주는 결과만 받습니다.	Run the free program Overmax (github.com/orphera/overmax) and turn on local IPC in its advanced settings. ReNow does not touch the game; it only receives the results Overmax reports.
+퍼펙트	Perfect
+풀 콤보	Full combo
+목표 정확도	Target accuracy
+클리어	Cleared
+tosu(github.com/tosuapp/tosu)를 함께 켜 두세요. 리플레이 · 관전은 이름이 달라 저장하지 않습니다.	Keep tosu (github.com/tosuapp/tosu) running. Replays and spectating are not saved because the player name differs.
+곡 실패	Song failed
+HTTP Status 또는 DataPuller 모드가 있어야 합니다.	Needs the HTTP Status or DataPuller mod.
+RuneLite 의 Screenshot 플러그인이 켜져 있어야 합니다 (기본 켜짐). 이벤트마다 생기는 그림 파일의 폴더와 이름만 봅니다.	RuneLite's Screenshot plugin must be on (it is by default). Only the folders and names of the pictures it saves are used.
+펫 획득	Pet received
+값비싼 획득	Valuable drop
+퀘스트 완료	Quest completed
+게임이 다른 프로그램용으로 공개한 자료를 읽습니다. 순위 · 랩 · 피해 값의 변화로 알아내므로 앞차가 나가서 오른 순위도 잡힐 수 있습니다. The Iron Wolf 의 공유 메모리 플러그인이 있어야 합니다.	Reads the data the game publishes for other apps. Events come from changes in position, laps and damage, so a place gained because the car ahead quit may count too. Needs The Iron Wolf's shared memory plugin.
+scs-sdk-plugin 텔레메트리 플러그인(rev 11 이상)이 있어야 합니다. 배달 완료와 벌금(충돌 등)을 압니다.	Needs the scs-sdk-plugin telemetry plugin (rev 11 or later). Knows deliveries and fines (crashes etc.).
+5킬	5 kills
+지원	Supported
+예전 버전부터 되던 게임	Games that already worked in earlier versions
+시험	Experimental
+공개된 문서와 표본으로 만들었고, 실제 게임에서 저장까지 해 보지는 못했습니다. 그래서 꺼 두었습니다. 켜서 써 보고 안 되면 알려 주세요.	Built from public documents and samples; saving a clip in the real game has not been tried yet, so these are off. Turn one on, try it, and tell us if it does not work.
+다른 프로그램이 필요한 게임	Games that need another program
+모드나 보조 프로그램이 알려 주는 것을 받습니다	Receives what a mod or helper program reports
+게임 속 이벤트(킬 · 골 · 우승 · 풀 콤보 등)가 일어나면 자동으로 저장합니다. 연속 이벤트는 하나의 클립으로 묶습니다.	Saves automatically when something happens in the game (kills, goals, wins, full combos and so on). Events close together become one clip.
+자동 클립이 안 되는 게임	Games where auto clip does not work
+발로란트 · 오버워치 · 에이펙스 · 콜 오브 듀티 · 포트나이트 등은 경기 중의 이벤트를 다른 프로그램에 알려 주지 않습니다. 이런 게임은 저장 단축키를 쓰세요 ('게임 자동 감지' 녹화 대상에는 들어 있습니다).	VALORANT, Overwatch, Apex Legends, Call of Duty, Fortnite and others do not tell other programs what happens during a match. Use the save hotkey for these (they are still found by "Detect games automatically").
+이터널 리턴의 킬 · 승리, EZ2ON 의 올 콤보 · ALL KOOL, DJMAX 의 결과창 직접 읽기는 화면을 읽어야 해서 준비 중입니다: 틀은 만들어 두었지만 실제 화면 샘플이 없어 꺼져 있습니다.	Kills and wins in Eternal Return, all combo and ALL KOOL in EZ2ON, and reading the DJMAX result screen directly need screen reading and are in preparation: the framework is there, but it is off because there are no real screen samples yet.
+ReNow 는 게임 메모리를 읽거나 게임에 끼어들지 않습니다. 게임이 스스로 내보내는 자료 · 로그 · 기록 파일만 봅니다.	ReNow never reads game memory or interferes with a game. It only looks at data, logs and record files the game itself puts out.
+게임	Games
+게임을 켜고 끄거나, [설정]을 눌러 저장할 이벤트와 연결 방법을 봅니다	Turn games on or off, or press [Settings] to see which events to save and how to connect
+켠 게임	Games turned on
+지금 켜져 있는 게임	Games running now
+다른 프로그램 필요	Needs another program
+찾기	Find
+시험 게임 모두 켜기	Turn on all experimental games
+시험 게임 모두 끄기	Turn off all experimental games
+찾는 게임이 없습니다.	No matching games.
+시험 · 이 게임이 실제로 남긴 파일로 확인했습니다 (게임을 하면서 저장까지는 아직)	Experimental · checked with files this game really left on a PC (not yet by saving clips while playing)
+시험 · 문서와 표본으로만 확인했습니다	Experimental · checked only with documents and samples
+못 알아볼 때만 (쉼표로 여러 개)	Only if it is not recognized (separate with commas)
+꼭 필요 (쉼표로 여러 개)	Required (separate with commas)
+비워 두면 알아서 찾습니다	Found automatically if left empty
+% 이상이면 '목표 정확도' 이벤트	% or higher counts as a "Target accuracy" event
+저장할 길이	Length to save
+초 (시작을 모를 때 · 끝난 때부터 거슬러)	sec (when the start is unknown · counted back from the end)
+내 규칙	My rules
+한 줄에 하나: 찾을 문구 => 이벤트 이름. 예) {나}님이 승리 => 승리   ({나} = 내 이름)	One per line: text to find => event name. Example) {me} wins => Win   ({me} = your name)
+확인하는 중…	Checking…
+만들었습니다 (게임을 다시 시작하세요):	Done (restart the game):
+지금 리플레이 길이는 {0}초라 그만큼만 저장됩니다. 다 담으려면 '저장 · 단축키'에서 {1}초 이상으로 늘리세요 (메모리 약 {2} MB).	The replay length is {0} s now, so only that much is saved. To keep all of it, set at least {1} s in Save · hotkeys (about {2} MB of memory).
+자동 클립이 꺼져 있음	Auto clip is off
+[적용]을 누르면 켜집니다	Turns on when you press [Apply]
+게임 켜짐 · 연결 중	Game running · connecting
+게임을 기다리는 중	Waiting for the game
+게임 {0}개를 켜 두었습니다. 게임을 켜면 자동으로 연결합니다.	{0} games are turned on. ReNow connects by itself when you start one.
+마지막 이벤트: {0} ({1}) · 오늘 자동 클립 {2}개	Last event: {0} ({1}) · {2} auto clips today
+로그 파일을 찾지 못했습니다	Log file not found
+로그 파일	Log file
+기록 폴더를 찾지 못했습니다	Record folder not found
+포트 {0} 를 열 수 있습니다 (게임이 자료를 보내면 '연결됨'으로 바뀝니다)	Port {0} can be opened (it changes to "Connected" when the game sends data)
+포트 {0} 를 다른 프로그램이 쓰고 있습니다 (포트를 바꾸거나 그 프로그램의 포워딩을 쓰세요)	Port {0} is used by another program (change the port or use that program's forwarding)
+응답이 왔습니다	Got a response
+응답이 없습니다 (게임 · 프로그램이 켜져 있어야 합니다)	No response (the game or program must be running)
+Steam 폴더를 찾지 못했습니다	Steam folder not found
+응답이 없습니다 (게임 안에서만 연결됩니다)	No response (connects only inside a match)
+설정 파일이 있습니다	The config file is there
+Stats API 설정 파일이 없습니다. 아래 단추로 만드세요	There is no Stats API config file. Make it with the button below
+내 이름을 적어야 구분할 수 있습니다	Enter your name so your events can be told apart
+모드(HTTP Status 또는 DataPuller)가 필요합니다	Needs a mod (HTTP Status or DataPuller)
+Overmax 의 고급 설정에서 로컬 IPC 를 켜야 합니다	Turn on local IPC in Overmax's advanced settings
+Overmax 가 응답합니다	Overmax responds
+Overmax 가 응답하지 않습니다 (켜져 있고 고급 설정의 로컬 IPC 가 켜져 있어야 합니다)	Overmax does not respond (it must be running with local IPC on in its advanced settings)
+게임에서 /insim 포트 를 입력해야 합니다	Type /insim and the port in the game
+게임의 공유 메모리 버전이 다릅니다	The game's shared memory version is different
+텔레메트리 플러그인이 필요합니다	Needs the telemetry plugin
+게임을 한 번 실행한 뒤 다시 누르세요	Run the game once, then press again
+게임 설정 파일의 모양이 예상과 달라 바꾸지 않았습니다	The game's settings file does not look as expected, so nothing was changed
+게임이 켜져 있습니다	The game is running
+게임이 꺼져 있습니다	The game is not running
+로컬 API 가 꺼져 있습니다	The local API is off
+게임을 켜면 자동으로 연결합니다	Connects by itself when the game starts
+설정 파일이 없습니다. 아래 단추로 설치하세요	There is no config file. Install it with the button below
+설정 파일이 예전 것입니다. 다시 설치하고 게임을 다시 시작하세요	The config file is an old one. Install it again and restart the game
+Steam 라이브러리에서 게임을 찾지 못했습니다	The game was not found in your Steam libraries
+포트 {0} 를 열지 못했습니다	Could not open port {0}
+Replay 폴더	Replay folder
+MatchReplay 폴더	MatchReplay folder
+Demos 폴더	Demos folder
+Logs 폴더	Logs folder
+logs 폴더	logs folder
+missionReport 폴더	missionReport folder
+CombatLogs 폴더	CombatLogs folder
+Gamelogs 폴더	Gamelogs folder
+runs 폴더	runs folder
+History 폴더	History folder
+ReplaysV2 폴더	ReplaysV2 folder
+Overmax 폴더	Overmax folder
+screenshots 폴더	screenshots folder
+기록 폴더	Record folder
+개인 최고 랩	Personal best lap
+연결 확인	Check connection

@@ -767,41 +767,7 @@ namespace ReplayLite
             return tcs.Task;
         }
 
-        public static string TagName(string tag)
-        {
-            switch (tag)
-            {
-                case "Kill": return "킬";
-                case "Death": return "데스";
-                case "DoubleKill": return "더블킬";
-                case "TripleKill": return "트리플킬";
-                case "QuadraKill": return "쿼드라킬";
-                case "PentaKill": return "펜타킬";
-                case "Ace": return "에이스";
-                case "FirstBlood": return "퍼스트 블러드";
-                case "BaronKill": return "바론";
-                case "DragonKill": return "드래곤";
-                case "HeraldKill": return "전령";
-                case "TurretKill": return "포탑 파괴";
-                case "InhibKill": return "억제기 파괴";
-                case "MVP": return "MVP";
-                case "Goal": return "골";
-                case "Assist": return "어시스트";
-                case "Save": return "세이브";
-                case "EpicSave": return "에픽 세이브";
-                case "Demolish": return "데몰리션";
-                case "HatTrick": return "해트트릭";
-                case "AerialGoal": return "공중 골";
-                case "Win": return "승리";
-                case "Shot": return "슈팅";
-                case "Overtake": return "추월";
-                case "FastestLap": return "최고 랩";
-                case "RaceWin": return "우승";
-                case "Collision": return "충돌";
-                case "Loud": return "큰 소리";
-                default: return tag != null && tag.StartsWith("Multi") ? tag.Substring(5) + "킬" : tag;
-            }
-        }
+        public static string TagName(string tag) => ClipTags.Name(tag);
 
         public void ShowOverlay(string title, string sub)
         {
@@ -908,7 +874,8 @@ namespace ReplayLite
                 "saveDir", ReplayEngine.ClipRoot(s),
                 "hotkey", HotkeyWindow.HotkeyText((Keys)s.HotkeyKeys),
                 "autoClip", MiniJson.O("enabled", s.AutoClip, "lol", Events.State.LolConnected, "gsi", Events.State.GsiListening,
-                                       "lastEvent", Events.State.LastEvent, "clipsToday", Events.State.ClipsToday));
+                                       "lastEvent", Events.State.LastEvent, "clipsToday", Events.State.ClipsToday,
+                                       "connected", GameDef.All.Where(d => Events.LinkOf(d).link == GameEvents.Link.Connected).Select(d => (object)d.Id).ToList()));
         }
 
         public Dictionary<string, object> QuickSettingsObject()

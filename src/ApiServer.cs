@@ -106,6 +106,15 @@ namespace ReplayLite
                     return;
                 }
 
+                // 외부 이벤트: 모드 · 스크립트가 자동 클립을 요청 { "game": "...", "event": "...", "name": "..." } (이 PC 안에서만 · 길이 · 글자 · 횟수 제한)
+                if (path == "/api/event" && m == "POST")
+                {
+                    if (req.RemoteEndPoint == null || !IPAddress.IsLoopback(req.RemoteEndPoint.Address)) { await Json(res, 403, MiniJson.O("error", "local only")); return; }
+                    var (code, msg) = _app.Events.FromApi(ReadLimited(req, ExternalEvents.MaxBody));
+                    await Json(res, code, code == 200 ? MiniJson.O("ok", true) : MiniJson.O("ok", false, "error", msg));
+                    return;
+                }
+
                 // 스크린샷: 버퍼의 마지막 장면 (버퍼가 꺼져 있으면 화면)
                 if (path == "/api/screenshot" && m == "POST")
                 {
@@ -223,6 +232,14 @@ namespace ReplayLite
                 Log.Write("API 오류: " + ex.Message);
                 try { await Json(res, 500, MiniJson.O("error", ex.Message)); } catch { }
             }
+        }
+
+        /// <summary>본문을 max 바이트까지만 읽는다 (넘으면 한 글자 더 길게 돌려줘 거절되게)</summary>
+        static string ReadLimited(HttpListenerRequest req, int max)
+        {
+            var b = new byte[max + 1]; int n = 0, r;
+            while (n < b.Length && (r = req.InputStream.Read(b, n, b.Length - n)) > 0) n += r;
+            return n > max ? new string('x', max + 1) : Encoding.UTF8.GetString(b, 0, n);
         }
 
         static double ParseD(string s) => double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double d) ? d : 0;

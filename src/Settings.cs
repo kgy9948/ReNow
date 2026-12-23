@@ -132,6 +132,11 @@ namespace ReplayLite
         [DataMember] public bool AutoClipF1;
         [DataMember] public string F1Events;          // Overtake,FastestLap,RaceWin,Collision
         [DataMember] public int F1Port;
+        // CS2 · Dota 2 이벤트 (1.8.0 까지는 고를 수 없었음 · null = 예전 설정에서 옮겨 오기 전)
+        [DataMember] public string Cs2Events;
+        [DataMember] public string DotaEvents;
+        /// <summary>그 밖의 게임별 설정 (src/Auto/GameDef.cs 의 표 · 손댄 게임만 들어 있음)</summary>
+        [DataMember] public System.Collections.Generic.List<GameClip> GameClips;
         [DataMember] public int ClipBeforeSec;
         [DataMember] public int ClipAfterSec;
         [DataMember] public int ClipCooldownSec;
@@ -267,13 +272,28 @@ namespace ReplayLite
         [DataMember] public string ProbeKey;
         [DataMember] public string ProbeResult;      // "h264_nvenc,hevc_nvenc,libx264|dup"
 
-        public AppSettings() { SetDefaults(); OverlayPos = 2; }
+        public AppSettings() { SetDefaults(); OverlayPos = 2; NewEvents(); }
 
         [OnDeserializing]
         void OnDeserializing(StreamingContext c) { SetDefaults(); }
 
+        /// <summary>새로 설치했을 때만 켜 두는 이벤트 (업데이트한 사람은 고른 값 그대로)</summary>
+        void NewEvents()
+        {
+            LolEvents = GameDef.Get("lol").DefaultEvents; RlEvents = GameDef.Get("rl").DefaultEvents;
+            Cs2Events = GameDef.Get("cs2").DefaultEvents; DotaEvents = GameDef.Get("dota2").DefaultEvents;
+        }
+
+        /// <summary>1.8.0 까지의 설정: CS2 의 '데스'는 LoL 의 선택을 따라갔다 → 그대로 옮긴다</summary>
+        void MigrateEvents()
+        {
+            if (Cs2Events == null) Cs2Events = GameDef.Get("cs2").DefaultEvents + (GameDef.Csv(LolEvents).Contains("Death") ? ",Death" : "");
+            if (DotaEvents == null) DotaEvents = GameDef.Get("dota2").DefaultEvents;
+            if (GameClips == null) GameClips = new System.Collections.Generic.List<GameClip>();
+        }
+
         [OnDeserialized]
-        void OnDeserialized(StreamingContext c) { ResMode = ResourceLimits.Migrate(ResMode); FfPriLevel = -1; FfGpuLevel = -1; if (StartupView != "window" && StartupView != "quiet") StartupView = "notify";
+        void OnDeserialized(StreamingContext c) { MigrateEvents(); ResMode = ResourceLimits.Migrate(ResMode); FfPriLevel = -1; FfGpuLevel = -1; if (StartupView != "window" && StartupView != "quiet") StartupView = "notify";
             if (OverlayPos < 0 || OverlayPos > 8) OverlayPos = OverlayCorner == 0 ? 0 : OverlayCorner == 2 ? 6 : OverlayCorner == 3 ? 8 : 2;
             if (OverlayStyle < 0 || OverlayStyle > 2) OverlayStyle = 0;
             if (PanelBackdrop < 0 || PanelBackdrop > 3) PanelBackdrop = 0; }
@@ -363,6 +383,8 @@ namespace ReplayLite
             AutoClipF1 = true;
             F1Events = "Overtake,FastestLap,RaceWin";
             F1Port = 20777;
+            Cs2Events = null; DotaEvents = null;
+            GameClips = new System.Collections.Generic.List<GameClip>();
             ClipBeforeSec = 15;
             ClipAfterSec = 3;
             ClipCooldownSec = 8;
@@ -536,4 +558,4 @@ namespace ReplayLite
         }
     }
 }
-
+

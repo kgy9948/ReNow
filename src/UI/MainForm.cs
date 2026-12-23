@@ -216,6 +216,7 @@ namespace ReplayLite.UI
         {
             int w = Math.Max(T.Dpi(520), host.ClientSize.Width - host.Padding.Horizontal - T.Dpi(4));
             flow.SuspendLayout();
+            if (_page == "auto") LayoutGames(w);
             foreach (Control c in flow.Controls)
             {
                 if (c is TCard card) card.SetWidth(w);
