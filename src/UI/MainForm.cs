@@ -710,7 +710,7 @@ namespace ReplayLite.UI
                     if (img != null) { var clipR = g.Clip; g.SetClip(path); g.DrawImage(img, new Rectangle(0, 0, w, h)); g.Clip = clipR; }
                     using (var pen = new Pen(hover ? t.Accent : t.Border, hover ? 2 : 1)) g.DrawPath(pen, path);
                 }
-                string dur = clip.Duration > 0 ? TimeSpan.FromSeconds(clip.Duration).ToString(@"m\:ss") : "";
+                string dur = clip.Duration > 0 ? ClipLibrary.Clock(clip.Duration) : "";
                 if (dur.Length > 0)
                 {
                     var sz = TextRenderer.MeasureText(I18n.T(dur), t.Small);
@@ -718,9 +718,9 @@ namespace ReplayLite.UI
                     using (var b = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(b, br);
                     TextRenderer.DrawText(g, I18n.T(dur), t.Small, br, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
-                if (!string.IsNullOrEmpty(clip.Tag))
+                if (!string.IsNullOrEmpty(clip.Tag) || clip.Kills > 0)
                 {
-                    string tg = TrayApp.TagName(clip.Tag);
+                    string tg = clip.Kills > 0 ? $"킬 책갈피 {clip.Kills}개" : TrayApp.TagName(clip.Tag);
                     var sz = TextRenderer.MeasureText(I18n.T(tg), t.Small);
                     var br = new Rectangle(T.Dpi(6), T.Dpi(6), sz.Width + T.Dpi(6), sz.Height + 2);
                     using (var b = new SolidBrush(t.Accent)) g.FillRectangle(b, br);
@@ -746,10 +746,10 @@ namespace ReplayLite.UI
         }
 
         /// <summary>빠른 공유 · 편집 창 (클립 보관함 · 홈 · 저장 알림에서)</summary>
-        public void OpenEditor(string path)
+        public void OpenEditor(string path, double at = 0)
         {
             if (!File.Exists(path)) return;
-            using (var d = new ClipEditor(_app.Settings, path))
+            using (var d = new ClipEditor(_app.Settings, path, at))
             {
                 d.ShowDialog(this);
                 if (d.ResultPath != null && _page == "clips") RefreshClips();

@@ -133,6 +133,8 @@ namespace ReplayLite
         [DataMember] public string F1Events;          // Overtake,FastestLap,RaceWin,Collision
         [DataMember] public int F1Port;
         // CS2 · Dota 2 이벤트 (1.8.0 까지는 고를 수 없었음 · null = 예전 설정에서 옮겨 오기 전)
+        /// <summary>전체 녹화의 킬 책갈피: null = 킬만 · all = 킬과 기절 · off = 끔</summary>
+        [DataMember] public string RecMarks;
         [DataMember] public string Cs2Events;
         [DataMember] public string DotaEvents;
         /// <summary>그 밖의 게임별 설정 (src/Auto/GameDef.cs 의 표 · 손댄 게임만 들어 있음)</summary>

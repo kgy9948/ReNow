@@ -3315,7 +3315,7 @@ ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요.	ReNow didn
 곡 끝	Song finished
 게임 설정에서 매치 리플레이가 켜져 있어야 합니다. 라운드가 끝날 때마다 마지막 장면을 저장합니다. 킬은 게임이 알려 주지 않습니다.	Match replay must be on in the game settings. Saves the last scene each time a round ends. The game does not report kills.
 라운드 끝	Round end
-게임 설정에서 리플레이 저장이 켜져 있어야 합니다. 이 게임은 경기에서 나온 뒤에야 기록을 한꺼번에 쓰므로 킬 장면은 잡을 수 없고, 경기의 마지막 장면만 저장합니다.	Replay saving must be on in the game settings. This game writes its record all at once after you leave the match, so kills cannot be caught; only the last scene of the match is saved.
+게임 설정에서 리플레이 저장이 켜져 있어야 합니다. 이 게임은 경기에서 나온 뒤에야 기록을 한꺼번에 쓰므로 킬 클립은 만들 수 없고, 경기의 마지막 장면만 저장합니다. 킬 장면을 남기려면 녹화 시작 단축키로 전체 녹화를 하세요. 경기에서 나오면 녹화에 킬 책갈피가 달립니다 (자동 클립을 꺼 두어도 됩니다).	Replay saving must be on in the game settings. This game writes its record all at once after you leave the match, so kill clips cannot be made; only the last scene of the match is saved. To keep your kills, record the whole match with the recording hotkey. Kill bookmarks are added to the recording after you leave the match, even with auto clips turned off.
 경기 끝	Match end
 게임이 켜 두는 전투 기록(127.0.0.1:8111)을 읽습니다. 게임이 누가 나인지 알려 주지 않으므로 이름(클랜 표시 없이)을 꼭 적어야 합니다.	Reads the battle log the game serves (127.0.0.1:8111). The game does not say which player you are, so you must enter your name (without the clan tag).
 게임 안의 내 이름	Your name in the game
@@ -3495,3 +3495,16 @@ screenshots 폴더	screenshots folder
 기록 폴더	Record folder
 개인 최고 랩	Personal best lap
 연결 확인	Check connection
+기절	Knockdown
+킬과 기절	Kills and knockdowns
+킬 책갈피	Kill bookmarks
+킬 책갈피 {0}개	Kill bookmarks: {0}
+수류탄	Grenade
+화염병	Molotov
+차량	Vehicle
+주먹	Fists
+이전 킬 (,)	Previous kill (,)
+다음 킬 (.)	Next kill (.)
+킬 장면만 남기기	Keep only the kills
+킬 앞뒤만 남겼습니다. 되돌리려면 Ctrl+Z 를 누르세요.	Only the scenes around your kills are kept. Press Ctrl+Z to undo.
+배틀그라운드를 녹화하면 내 킬 자리에 책갈피를 답니다. 게임 설정에서 리플레이 저장이 켜져 있어야 하고, 경기에서 나온 뒤에 달립니다. 책갈피는 클립 보관함과 편집 창에서 보입니다.	When you record PUBG, your kills are bookmarked. Replay saving must be on in the game settings, and bookmarks are added after you leave the match. They show in the clip library and the editor.

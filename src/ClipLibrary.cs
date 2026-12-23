@@ -21,6 +21,7 @@ namespace ReplayLite
         public long Size;
         public DateTime Created;
         public double Duration;    // 초 (알 수 없으면 0)
+        public int Kills;          // 전체 녹화의 킬 책갈피 수
         public string Tag;         // 자동 클립 이벤트 (파일명 뒤 _PentaKill 등)
     }
 
@@ -90,6 +91,7 @@ namespace ReplayLite
                     var m = Regex.Match(name, ClipTags.FilePattern);
                     if (m.Success) c.Tag = m.Groups[1].Value;
                     lock (Gate) if (_durations.TryGetValue(DurKey(fi), out double d)) c.Duration = d;
+                    c.Kills = RecMarks.Kills(s, fi);
                     list.Add(c);
                 }
                 catch { }
@@ -97,6 +99,9 @@ namespace ReplayLite
             var sorted = list.OrderByDescending(c => c.Created);
             return (limit > 0 ? sorted.Take(limit) : sorted).ToList();
         }
+
+        /// <summary>길이 표시: 1시간이 넘으면 시간까지</summary>
+        public static string Clock(double sec) => TimeSpan.FromSeconds(Math.Max(0, sec)).ToString(sec >= 3600 ? @"h\:mm\:ss" : @"m\:ss");
 
         static string DurKey(FileInfo fi) => fi.FullName.ToLowerInvariant() + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks;
 

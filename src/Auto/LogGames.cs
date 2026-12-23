@@ -527,10 +527,10 @@ namespace ReplayLite
         public override void Changed(string dir, List<string> names) => C.Emit("RoundEnd", C.Whole());
     }
 
-    /// <summary>배틀그라운드: 경기에서 나오면 Demos 에 경기 폴더가 한꺼번에 생긴다 (킬은 경기 중에 알 수 없음)</summary>
+    /// <summary>배틀그라운드: 경기에서 나오면 Demos 에 경기 폴더가 한꺼번에 생긴다 (킬은 경기 중에 알 수 없음 → 전체 녹화의 책갈피는 RecMarks)</summary>
     sealed class PubgFeed : DirFeed
     {
-        protected override string Dir() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"TslGame\Saved\Demos");
+        protected override string Dir() => PubgReplay.DefaultDir;
         protected override string Pattern => "match.*"; protected override bool Folders => true;
         public override void Changed(string dir, List<string> names) => C.Emit("MatchEnd", C.Whole());
     }

@@ -61,9 +61,14 @@ namespace ReplayLite.UI
         TSlider[] _vol; TCheck[] _mute; TProgress[] _meter;
         public string ResultPath => _result;
 
-        public ClipEditor(AppSettings s, string path)
+        readonly List<RecMark> _marks;
+        double _openAt;
+        Label _markText;
+
+        public ClipEditor(AppSettings s, string path, double at = 0)
         {
-            _s = s; _path = path;
+            _s = s; _path = path; _openAt = at;
+            _marks = RecMarks.For(s, path);
             var t = T.Cur;
             T.DpiScale = T.FormScale(this);
             Text = "빠른 공유 · 편집";
@@ -92,6 +97,17 @@ namespace ReplayLite.UI
             tr.Controls.Add(Btn("여기까지 (O)", "", BtnKind.Normal, () => InOut(false)));
             tr.Controls.Add(Btn("되돌리기", "", BtnKind.Ghost, Undo));
             bottom.Controls.Add(tr);
+
+            if (_marks.Count > 0)
+            {
+                var mr = L.Row();
+                mr.Controls.Add(Btn("이전 킬 (,)", "\uE892", BtnKind.Normal, () => JumpMark(false)));
+                mr.Controls.Add(Btn("다음 킬 (.)", "\uE893", BtnKind.Normal, () => JumpMark(true)));
+                mr.Controls.Add(Btn("킬 장면만 남기기", "\uE8A4", BtnKind.Normal, KeepMarks));
+                _markText = L.Color_("", t.SubText, false); _markText.Margin = new Padding(T.Dpi(6), T.Dpi(8), 0, 0);
+                mr.Controls.Add(_markText);
+                bottom.Controls.Add(mr);
+            }
 
             _tl = new TimelineBar(this) { Height = T.Dpi(86), Margin = new Padding(0, T.Dpi(8), 0, T.Dpi(4)) };
             bottom.Controls.Add(_tl);
@@ -153,7 +169,7 @@ namespace ReplayLite.UI
             _view.BringToFront();
 
             _tick.Tick += (o, e) => OnTick();
-            Shown += (o, e) => { CreatePlayer(); LoadStems(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); };
+            Shown += (o, e) => { CreatePlayer(); LoadStems(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); if (_openAt > 0) { _pos = Math.Min(_dur - 0.01, _openAt); if (_wmpFailed) Seek(_openAt); UpdateTime(); _tl.Invalidate(); } };
             FormClosing += (o, e) => { _cts?.Cancel(); };
             FormClosed += (o, e) => { _tick.Dispose(); ClosePlayer(); _snd?.Dispose(); _stems?.Dispose(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
             Resize += (o, e) => { _tl.Width = Math.Max(T.Dpi(400), ClientSize.Width - T.Dpi(36)); };
@@ -313,7 +329,7 @@ namespace ReplayLite.UI
                 _loadChecks++;
                 double d = 0; try { var m = Get(_ocx, "currentMedia"); if (m != null) d = (double)Get(m, "duration"); } catch { }
                 int ps = PlayState();
-                if (d > 0 || ps == 2 || ps == 3 || ps == 10) _loadChecks = 100;
+                if (d > 0 || ps == 2 || ps == 3 || ps == 10) { _loadChecks = 100; if (_openAt > 0) { Seek(_openAt); _openAt = 0; } }
                 else if (_loadChecks == 75) { Log.Write("빠른 공유: 미리 보기에서 이 영상을 열 수 없음 → 멈춘 프레임"); UseStill(); return; }
             }
             if (_meter != null) for (int i = 0; i < _meter.Length; i++) { double v = Math.Min(1, _snd.Peak(i)); if (Math.Abs(_meter[i].Value - v) > 0.004) _meter[i].Value = v; }
@@ -492,6 +508,43 @@ namespace ReplayLite.UI
             _tl.Invalidate();
         }
 
+        // ═════════════ 킬 책갈피 ═════════════
+        void JumpMark(bool next)
+        {
+            var m = next ? _marks.FirstOrDefault(x => x.Jump > _pos + 0.3) : _marks.LastOrDefault(x => x.Jump < _pos - 1.5);
+            if (m != null) GoMark(m);
+        }
+
+        void GoMark(RecMark m) { _openAt = 0; Seek(m.Jump); _markText.Text = $"{_marks.IndexOf(m) + 1} / {_marks.Count}  ·  {ClipLibrary.Clock(m.T)}  ·  {m.Label}"; }
+
+        /// <summary>책갈피 앞뒤(자동 클립의 이벤트 전 · 후 길이)만 남기고 모두 뺀다</summary>
+        void KeepMarks()
+        {
+            PushUndo();
+            _segs = KeepAround(_marks.Select(m => m.T), _s.ClipBeforeSec, _s.ClipAfterSec, _dur).Select(x => new Seg { A = x.a, B = x.b, Keep = x.keep }).ToList();
+            _sel = -1;
+            UpdateAll();
+            var first = _segs.First(x => x.Keep); Seek(first.A);
+            _status.ForeColor = T.Cur.SubText;
+            _status.Text = I18n.T("킬 앞뒤만 남겼습니다. 되돌리려면 Ctrl+Z 를 누르세요.");
+        }
+
+        /// <summary>시점들의 앞뒤만 남긴 구간 (겹치면 하나로). 처음부터 끝까지 빈틈없이 이어진다</summary>
+        internal static List<(double a, double b, bool keep)> KeepAround(IEnumerable<double> at, double before, double after, double dur)
+        {
+            var r = new List<(double a, double b, bool keep)>(); double end = 0;
+            foreach (var t in at.Where(x => x < dur).OrderBy(x => x))
+            {
+                double a = Math.Max(0, t - before), b = Math.Min(dur, t + after);
+                if (r.Count > 0 && a <= end + 0.5) { r[r.Count - 1] = (r[r.Count - 1].a, b, true); end = b; continue; }
+                if (a > 0.5) r.Add((end, a, false)); else a = 0;
+                r.Add((a, b, true)); end = b;
+            }
+            if (r.Count == 0) r.Add((0, dur, true));
+            else if (dur - end > 0.5) r.Add((end, dur, false)); else r[r.Count - 1] = (r[r.Count - 1].a, dur, true);
+            return r;
+        }
+
         List<KeyValuePair<double, double>> Kept() => _segs.Where(x => x.Keep).Select(x => new KeyValuePair<double, double>(x.A, x.B)).ToList();
 
         // ═════════════ 보내기 ═════════════
@@ -505,7 +558,7 @@ namespace ReplayLite.UI
 
         void UpdateAll() { UpdateTime(); UpdateInfo(); _tl.Invalidate(); }
 
-        static string Fmt(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"m\:ss\.f");
+        static string Fmt(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(s >= 3600 ? @"h\:mm\:ss\.f" : @"m\:ss\.f");
 
         void UpdateTime() => _time.Text = $"{Fmt(_pos)} / {Fmt(_dur)}";
 
@@ -611,6 +664,13 @@ namespace ReplayLite.UI
                 Log.Write("편집 시험: 믹서 " + string.Join(", ", _stems.Codes.Select((c, i) => c + "=" + GainOf(i))) + " · 소리 어긋남(ms) " + string.Join(" ", err.Select(x => x.ToString("0"))));
             }
             Pause();
+            if (_marks.Count > 0)
+            {
+                Seek(0); JumpMark(true); double p1 = _pos; JumpMark(true); await Task.Delay(300);
+                Log.Write($"편집 시험: 책갈피 {_marks.Count}개 · 이동 {p1:0.0} → {_pos:0.0} (재생기 {PlayerPos():0.0}) · {_markText.Text}");
+                await shot("1marks");
+                KeepMarks(); await shot("1keep"); Log.Write("편집 시험: 킬만 " + string.Join(" ", _segs.Select(x => $"[{x.A:0.0}-{x.B:0.0}{(x.Keep ? "" : " 뺌")}]"))); Undo();
+            }
             // 1/3 지점에서 자르고, 2/3 지점에서 자르고, 가운데 구간 빼기
             Seek(_dur / 3); Split(); Seek(_dur * 2 / 3); Split();
             _sel = 1; ToggleSel();
@@ -643,6 +703,8 @@ namespace ReplayLite.UI
                 case Keys.Right: Seek(_pos + step); return true;
                 case Keys.I: InOut(true); return true;
                 case Keys.O: InOut(false); return true;
+                case Keys.Oemcomma: if (_marks.Count > 0) JumpMark(false); return true;
+                case Keys.OemPeriod: if (_marks.Count > 0) JumpMark(true); return true;
                 case Keys.Control | Keys.Z: Undo(); return true;
             }
             return base.ProcessCmdKey(ref msg, k);
@@ -687,12 +749,24 @@ namespace ReplayLite.UI
             protected override void OnMouseDown(MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left) return;
+                var m = MarkAt(e.Location);
+                if (m != null) { _e.GoMark(m); return; }
                 _drag = true;
                 double s = S(e.X);
                 _e.SelectAt(s, e.Clicks >= 2);
                 _e.Seek(s);
             }
-            protected override void OnMouseMove(MouseEventArgs e) { if (_drag && e.Button == MouseButtons.Left) _e.Seek(S(e.X)); }
+            /// <summary>누른 자리의 책갈피 (위쪽 표식 부분만 · 가장 가까운 것)</summary>
+            RecMark MarkAt(Point p) => p.Y > T.Dpi(20) ? null : _e._marks.Where(m => Math.Abs(X(m.T) - p.X) <= T.Dpi(7)).OrderBy(m => Math.Abs(X(m.T) - p.X)).FirstOrDefault();
+            readonly ToolTip _tip = new ToolTip(); RecMark _hover;
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                if (_drag && e.Button == MouseButtons.Left) { _e.Seek(S(e.X)); return; }
+                var m = MarkAt(e.Location); if (m == _hover) return;
+                _hover = m; if (m == null) _tip.Hide(this); else _tip.Show(ClipLibrary.Clock(m.T) + "  " + m.Label, this, (int)X(m.T) + T.Dpi(8), T.Dpi(22));
+            }
+            protected override void OnMouseLeave(EventArgs e) { base.OnMouseLeave(e); if (_hover != null) { _hover = null; _tip.Hide(this); } }
+            protected override void Dispose(bool d) { if (d) _tip.Dispose(); base.Dispose(d); }
             protected override void OnMouseUp(MouseEventArgs e) { _drag = false; }
 
             protected override void OnPaint(PaintEventArgs e)
@@ -735,10 +809,18 @@ namespace ReplayLite.UI
                     {
                         double s = _e._dur * i / ticks;
                         float x = X(s);
-                        string lab = TimeSpan.FromSeconds(s).ToString(@"m\:ss");
+                        string lab = ClipLibrary.Clock(s);
                         var sz = g.MeasureString(lab, f);
                         g.DrawString(lab, f, br, Math.Max(0, Math.Min(Width - sz.Width, x - sz.Width / 2)), track.Bottom + T.Dpi(3));
                     }
+                // 책갈피: 킬은 채운 마름모, 기절은 빈 마름모
+                foreach (var m in _e._marks)
+                {
+                    float x = X(m.T), y = T.Dpi(12), h = T.Dpi(7);
+                    var d = new[] { new PointF(x, y - h), new PointF(x + h, y), new PointF(x, y + h), new PointF(x - h, y) };
+                    using (var p = new Pen(Color.FromArgb(200, 0, 0, 0), T.Dpi(3))) { g.DrawLine(p, x, y, x, track.Bottom); g.DrawPolygon(p, d); }
+                    using (var p = new Pen(m.Knock ? Color.White : t.Accent, Math.Max(1, T.Dpi(2) - 1))) { g.DrawLine(p, x, y + h, x, track.Bottom); if (m.Knock) { using (var b = new SolidBrush(Color.FromArgb(24, 24, 28))) g.FillPolygon(b, d); } else using (var b = new SolidBrush(t.Accent)) g.FillPolygon(b, d); g.DrawPolygon(m.Knock ? p : Pens.White, d); }
+                }
                 // 재생 위치
                 float px = X(_e._pos);
                 using (var p = new Pen(t.Rec, T.Dpi(2))) g.DrawLine(p, px, 0, px, track.Bottom + T.Dpi(2));

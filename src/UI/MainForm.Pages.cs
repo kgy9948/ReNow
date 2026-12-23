@@ -775,6 +775,8 @@ namespace ReplayLite.UI
             Row(h, "버퍼 켜기/끄기", HotkeyInput((Keys)_s.HotkeyToggleKeys, k => _s.HotkeyToggleKeys = (int)k));
             Row(h, "녹화 시작/종료", HotkeyInput((Keys)_s.HotkeyRecordKeys, k => _s.HotkeyRecordKeys = (int)k));
             Row(h, "녹화 일시정지", HotkeyInput((Keys)_s.HotkeyRecordPauseKeys, k => _s.HotkeyRecordPauseKeys = (int)k));
+            Row(h, "킬 책갈피", L.Stack(Combo(200, _s.RecMarks == "off" ? 2 : _s.RecMarks == "all" ? 1 : 0, v => _s.RecMarks = v == 2 ? "off" : v == 1 ? "all" : null, "킬", "킬과 기절", "끔"),
+                L.Text("배틀그라운드를 녹화하면 내 킬 자리에 책갈피를 답니다. 게임 설정에서 리플레이 저장이 켜져 있어야 하고, 경기에서 나온 뒤에 달립니다. 책갈피는 클립 보관함과 편집 창에서 보입니다.", true, 560)));
             Row(h, "스크린샷", L.Row(HotkeyInput((Keys)_s.HotkeyShotKeys, k => _s.HotkeyShotKeys = (int)k),
                 Combo(110, _s.ShotFormat == "jpg" ? 1 : 0, v => _s.ShotFormat = v == 1 ? "jpg" : "png", "PNG", "JPG")));
             Span(h, L.Text("스크린샷은 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 그림으로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다.", true, 760));

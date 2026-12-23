@@ -143,7 +143,7 @@ namespace ReplayLite
             new GameDef { Id = "r6", Ko = "레인보우 식스 시즈", En = "Rainbow Six Siege", Exe = new[] { "RainbowSix.exe", "RainbowSix_Vulkan.exe" }, Proof = Proof.Files, Make = () => new SiegeFeed(), Length = 45, PathLabel = "MatchReplay 폴더",
                 Setup = "게임 설정에서 매치 리플레이가 켜져 있어야 합니다. 라운드가 끝날 때마다 마지막 장면을 저장합니다. 킬은 게임이 알려 주지 않습니다.", Events = E("RoundEnd") },
             new GameDef { Id = "pubg", Ko = "배틀그라운드", En = "PUBG: BATTLEGROUNDS", Exe = new[] { "TslGame.exe" }, Proof = Proof.Files, Make = () => new PubgFeed(), Length = 40, PathLabel = "Demos 폴더",
-                Setup = "게임 설정에서 리플레이 저장이 켜져 있어야 합니다. 이 게임은 경기에서 나온 뒤에야 기록을 한꺼번에 쓰므로 킬 장면은 잡을 수 없고, 경기의 마지막 장면만 저장합니다.", Events = E("MatchEnd") },
+                Setup = "게임 설정에서 리플레이 저장이 켜져 있어야 합니다. 이 게임은 경기에서 나온 뒤에야 기록을 한꺼번에 쓰므로 킬 클립은 만들 수 없고, 경기의 마지막 장면만 저장합니다. 킬 장면을 남기려면 녹화 시작 단축키로 전체 녹화를 하세요. 경기에서 나오면 녹화에 킬 책갈피가 달립니다 (자동 클립을 꺼 두어도 됩니다).", Events = E("MatchEnd") },
 
             // ── 시험: 슈팅 · 대전 · 스포츠 ──
             new GameDef { Id = "warthunder", Ko = "워 썬더", En = "War Thunder", Exe = new[] { "aces.exe" }, Make = () => new WarThunderFeed(), NameLabel = "게임 안의 내 이름",

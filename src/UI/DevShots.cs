@@ -194,6 +194,7 @@ namespace ReplayLite.UI
                         }
                         f.ShowPage(p);
                         await Task.Delay(p == "clips" || p == "capture" ? 1500 : 700);
+                        if (p == "clips" && f is MainForm mf) { mf.DevPickMarked(); await Task.Delay(300); }
                         Capture(f, Path.Combine(dir, $"{i}_{p}.png"));
                         if (Dump) File.WriteAllText(Path.Combine(dir, $"{i}_{p}.txt"), Tree(f, 0));
                         if (Dump)

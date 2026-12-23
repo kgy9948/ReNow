@@ -20,6 +20,8 @@ namespace ReplayLite
         public double Seconds;
         public string Tag;
         public string Target;
+        /// <summary>녹화: 달린 킬 책갈피 수</summary>
+        public int Marks;
     }
 
     /// <summary>

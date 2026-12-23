@@ -1,5 +1,23 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.10.0 (2026-12-23) — 배틀그라운드 킬 책갈피 · PUBG kill bookmarks
+- **전체 녹화에 킬 책갈피**: 배틀그라운드를 녹화(`Ctrl + Alt + F11`)하면 내 킬 자리에 책갈피가 달립니다. 게임이 남기는 리플레이 기록의 시각만 읽으므로, 게임 설정에서 리플레이 저장이 켜져 있어야 합니다.
+- 이 게임은 경기에서 나온 뒤에 기록을 쓰기 때문에 책갈피도 그때 달립니다. 녹화를 먼저 끝냈어도 경기가 끝나면 달리고 알려 줍니다. 일시정지한 시간은 빼고 맞춥니다.
+- **편집 창에서 바로 이동**: 타임라인의 마름모를 누르거나 이전 킬 `,` · 다음 킬 `.` 로 킬 조금 앞으로 갑니다. 무기와 헤드샷도 보입니다. **[킬 장면만 남기기]** 를 누르면 킬 앞뒤만 이어 붙인 영상을 만들 수 있습니다.
+- **클립 보관함**에 킬 책갈피 수가 보이고, [킬 책갈피] 목록에서 고르면 그 장면에서 편집 창이 열립니다.
+- 기절시킨 장면까지 표시하거나 끄려면 저장 · 단축키 › 킬 책갈피 에서 바꿉니다. 영상 파일은 고치지 않고, 이름을 바꾸거나 옮겨도 책갈피가 따라갑니다. 다른 사람의 이름은 저장하지 않습니다.
+- 책갈피는 이 버전부터 녹화한 영상에 달립니다. 실제 경기 기록의 킬 시각을 읽는 것과 녹화 위치에 맞추는 것은 확인했고, 경기를 하면서 녹화해 보는 것은 아직 못 했습니다.
+- 1시간이 넘는 영상의 길이와 위치가 분 · 초만 보이던 문제를 고쳤습니다.
+
+---
+- **Kill bookmarks in full recordings**: record PUBG (`Ctrl + Alt + F11`) and your kills are bookmarked. ReNow only reads the times in the replay files the game leaves behind, so replay saving must be on in the game settings.
+- The game writes those files after you leave the match, so that is when the bookmarks appear. If you stopped recording earlier, they are added when the match ends and ReNow tells you. Paused time is left out.
+- **Jump to them in the editor**: click a diamond on the timeline, or press `,` for the previous kill and `.` for the next one, to go to just before the kill. The weapon and headshots are shown. **[Keep only the kills]** makes one video from the scenes around your kills.
+- The **clip library** shows how many kills are bookmarked, and picking one from the [Kill bookmarks] list opens the editor at that scene.
+- To mark knockdowns too, or to turn bookmarks off, use Save · hotkeys › Kill bookmarks. The video file is not changed, and bookmarks stay with it when you rename or move it. Other players' names are not stored.
+- Bookmarks work for videos recorded with this version or later. Reading kill times from real match files and matching them to a recording were checked; recording during a live match has not been tried yet.
+- Fixed the length and position of videos over an hour showing only minutes and seconds.
+
 ## 1.9.0 (2026-12-23) — 자동 클립 확장 · More auto clips
 - **더 많은 게임에서 자동 클립**: 레이싱 · 리듬 · 슈팅 · RPG · 카드 게임 등 50개 넘는 게임을 새로 넣었습니다. 모두 **시험 단계**이고 기본으로 꺼져 있습니다. 공개된 문서와 표본으로 만들었고, 실제 게임에서 저장되는지는 아직 확인하지 못했습니다. 켜서 써 보고 안 되면 알려 주세요.
 - **게임 목록**: 자동 클립 페이지에서 게임을 찾아 하나씩 켜고 끌 수 있습니다. [설정]을 누르면 저장할 이벤트와 할 일이 나오고, [연결 확인]으로 바로 확인합니다.

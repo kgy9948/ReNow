@@ -25,6 +25,7 @@ namespace ReplayLite.UI
         int _clipShown = 48;
         Panel _selTile;
         FlowLayoutPanel _clipActions;
+        TButton _marksBtn;
 
         void BuildClips(FlowLayoutPanel f)
         {
@@ -46,7 +47,7 @@ namespace ReplayLite.UI
             // 선택한 클립 작업
             var act = Card(f, "선택한 클립");
             _clipActions = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty };
-            void A(string text, string icon, Func<ClipInfo, Task> op, BtnKind kind = BtnKind.Normal)
+            TButton A(string text, string icon, Func<ClipInfo, Task> op, BtnKind kind = BtnKind.Normal)
             {
                 var b = new TButton(text, kind, icon) { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(6)) };
                 b.Click += async (s, e) =>
@@ -56,9 +57,12 @@ namespace ReplayLite.UI
                     catch (Exception ex) { _clipOpStatus.Text = "실패: " + ex.Message; _clipOpStatus.ForeColor = T.Cur.Danger; _clipProgress.Value = 0; }
                 };
                 _clipActions.Controls.Add(b);
+                return b;
             }
             A("재생", "", c => { OpenClip(c.Path); return Task.CompletedTask; }, BtnKind.Primary);
             A("빠른 공유 · 편집", "\uE72D", c => { OpenEditor(c.Path); return Task.CompletedTask; }, BtnKind.Primary);
+            _marksBtn = A("킬 책갈피", "\uE8A4", c => { MarksMenu(c); return Task.CompletedTask; });
+            _marksBtn.Visible = false;   // 책갈피가 있는 녹화를 골랐을 때만
             A("다듬기 · GIF", "", c => { using (var d = new TrimDialog(_app.Settings, c.Path)) if (d.ShowDialog(this) == DialogResult.OK && d.ResultPath != null) Done("저장됨: " + Path.GetFileName(d.ResultPath)); return Task.CompletedTask; });
             A($"{_app.Settings.ShareTargetMB}MB로 압축", "", async c => Done("압축 완료: " + Path.GetFileName(await ClipLibrary.Compress(_app.Settings, c.Path, _app.Settings.ShareTargetMB, Prog("압축 중")))));
             A("세로 영상 (쇼츠)", "", async c => Done("변환 완료: " + Path.GetFileName(await ClipLibrary.Vertical(_app.Settings, c.Path, Prog("세로 영상으로 변환 중")))));
@@ -110,6 +114,14 @@ namespace ReplayLite.UI
             _clipOpStatus.ForeColor = T.Cur.Good;
             _clipOpStatus.Text = "✓ " + msg;
             RefreshClips();
+        }
+
+        /// <summary>책갈피 목록: 고르면 그 장면에서 편집 창을 연다</summary>
+        void MarksMenu(ClipInfo c)
+        {
+            var menu = new ContextMenuStrip { Renderer = new TMenuRenderer(), ShowImageMargin = false };
+            foreach (var m in RecMarks.For(_app.Settings, c.Path)) { double at = m.Jump; menu.Items.Add(ClipLibrary.Clock(m.T) + "   " + m.Label, null, (s, e) => OpenEditor(c.Path, at)); }
+            menu.Show(Cursor.Position);
         }
 
         void AudioTrackMenu(ClipInfo c)
@@ -173,16 +185,20 @@ namespace ReplayLite.UI
             _clipGrid.ResumeLayout(true);
         }
 
+        /// <summary>개발용 화면 찍기: 책갈피가 있는 녹화를 고른다</summary>
+        internal void DevPickMarked() { var t = _clipGrid?.Controls.OfType<Panel>().FirstOrDefault(p => p.Tag is ClipInfo c && c.Kills > 0); if (t != null) SelectTile(t, (ClipInfo)t.Tag); }
+
         void SelectTile(Panel tile, ClipInfo clip)
         {
             if (_selTile != null && !_selTile.IsDisposed) { _selTile.Padding = Padding.Empty; _selTile.Invalidate(); _selTile.Paint -= PaintSel; }
             _selTile = tile; _selClip = clip;
             tile.Paint += PaintSel;
             tile.Invalidate();
+            if (_marksBtn != null && !_marksBtn.IsDisposed) _marksBtn.Visible = clip.Kills > 0;
             if (_clipOpStatus != null)
             {
                 _clipOpStatus.ForeColor = T.Cur.SubText;
-                _clipOpStatus.Text = $"{clip.Name}  ·  {(clip.Duration > 0 ? TimeSpan.FromSeconds(clip.Duration).ToString(@"m\:ss") + " · " : "")}{clip.Size / 1048576.0:0.0} MB  ·  {clip.Created:yyyy-MM-dd HH:mm:ss}";
+                _clipOpStatus.Text = $"{clip.Name}  ·  {(clip.Duration > 0 ? ClipLibrary.Clock(clip.Duration) + " · " : "")}{clip.Size / 1048576.0:0.0} MB  ·  {clip.Created:yyyy-MM-dd HH:mm:ss}" + (clip.Kills > 0 ? "  ·  " + I18n.T($"킬 책갈피 {clip.Kills}개") : "");
             }
         }
 

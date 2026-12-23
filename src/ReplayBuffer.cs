@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 
 namespace ReplayLite
 {
@@ -250,7 +251,12 @@ namespace ReplayLite
         long _recMs, _recSegMs, _recLastMs;
         /// <summary>지금까지 파일에 쓴 길이 (초): 멈춘 동안 · 첫 키프레임을 기다린 동안은 세지 않아 결과 파일 길이와 같다</summary>
         public double RecSeconds { get { lock (_lock) return (_recMs + (_recOut != null ? Math.Max(0, _recLastMs - _recSegMs) : 0)) / 1000.0; } }
-        public void RecReset() { lock (_lock) { RecCloseLocked(); _recMs = 0; _recBytes = 0; _recHevc = false; } }
+        readonly List<RecSpan> _recSpans = new List<RecSpan>();
+        /// <summary>지금 여는 조각이 실제로 언제 시작했는지 적어 둔다 (경기가 끝난 뒤에 책갈피를 맞출 때 씀)</summary>
+        void RecSpanLocked(long now) => _recSpans.Add(new RecSpan { Utc = RecMarks.UtcNow().AddMilliseconds(-Math.Max(0, now - _recSegMs)), At = _recMs / 1000.0 });
+        /// <summary>파일의 각 구간이 실제로 언제였는지 (RecEnd 뒤에 부름)</summary>
+        public List<RecSpan> RecSpans { get { lock (_lock) return _recSpans.Where(x => x.Len > 0).ToList(); } }
+        public void RecReset() { lock (_lock) { RecCloseLocked(); _recSpans.Clear(); _recMs = 0; _recBytes = 0; _recHevc = false; } }
 
         /// <summary>녹화 시작 · 다시 시작: openSegment 가 연 새 조각에 씀.
         /// preroll = true(시작): 지금 GOP 부터 바로 / false(일시정지 뒤 다시 시작): 다음 키프레임부터 (멈춘 동안의 화면이 들어가지 않게)</summary>
@@ -266,7 +272,7 @@ namespace ReplayLite
                 {
                     _recOut = _recOpen();
                     _recSession = c.Session;
-                    _recSegMs = c.StartMs; _recLastMs = c.EndMs;
+                    _recSegMs = c.StartMs; _recLastMs = c.EndMs; RecSpanLocked(_clock());
                     if (c.Session.VideoStreamType == 0x24) _recHevc = true;
                     if (c.Session.Pat != null) _recOut.Write(c.Session.Pat, 0, PacketSize);
                     if (c.Session.Pmt != null) _recOut.Write(c.Session.Pmt, 0, PacketSize);
@@ -288,7 +294,7 @@ namespace ReplayLite
 
         void RecCloseLocked()
         {
-            if (_recOut != null) { try { _recOut.Dispose(); } catch { } _recOut = null; _recMs += Math.Max(0, _recLastMs - _recSegMs); }
+            if (_recOut != null) { try { _recOut.Dispose(); } catch { } _recOut = null; long ms = Math.Max(0, _recLastMs - _recSegMs); _recMs += ms; if (_recSpans.Count > 0) _recSpans[_recSpans.Count - 1].Len = ms / 1000.0; }
             _recSession = null;
         }
 
@@ -302,7 +308,7 @@ namespace ReplayLite
                 {
                     _recOut = _recOpen();
                     _recSession = s;
-                    _recSegMs = _recLastMs = now;
+                    _recSegMs = _recLastMs = now; RecSpanLocked(now);
                     if (s.VideoStreamType == 0x24) _recHevc = true;
                     if (s.Pat != null) _recOut.Write(s.Pat, 0, PacketSize);
                     if (s.Pmt != null) _recOut.Write(s.Pmt, 0, PacketSize);

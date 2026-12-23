@@ -90,6 +90,7 @@ namespace ReplayLite
             var segs = new List<string>(_segments);
             string dir = _dir, target = _target;
             double secs = _eng.Buffer.RecSeconds;
+            var spans = _eng.Buffer.RecSpans;
             var started = _startedAt;
             int count = ++live.SaveCounter;
             State = RecState.Finishing;
@@ -101,6 +102,7 @@ namespace ReplayLite
                 catch (Exception ex) { Log.Write("녹화 저장 실패: " + ex); r = new SaveResult { Ok = false, Message = "녹화 저장 실패: " + ex.Message }; }
                 if (!string.IsNullOrEmpty(err)) r.Message = (r.Message ?? "") + (string.IsNullOrEmpty(r.Message) ? "" : "\n") + "녹화 중 쓰기 오류: " + err;
                 r.Tag = "record"; r.Target = target;
+                if (r.Ok) r.Marks = RecMarks.Register(s, r.Path, spans);
                 State = RecState.Off;
                 Changed();
                 return r;

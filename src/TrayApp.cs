@@ -157,6 +157,8 @@ namespace ReplayLite
             Events = new GameEvents(() => Settings, (sec, tag) => _ui.Post(_ => SaveReplay(sec, tag), null));
             Engine.ScreenEvent += (t, sp) => Events.Trigger(t, sp);   // 화면 인식
             Events.Restart();
+            RecMarks.Added += (path, n) => _ui.Post(_ => { if (!_exiting) Notify($"킬 책갈피 {n}개", Path.GetFileName(path), ToolTipIcon.Info); }, null);
+            RecMarks.Begin(() => Settings);
             MicPtt.Update(() => Settings);
             _loud = new LoudClip(() => Settings, (sec, tag) => _ui.Post(_ => { if (!_exiting) SaveReplay(sec, tag); }, null));
             UpdateLabs();
@@ -732,8 +734,9 @@ namespace ReplayLite
                 _lastSavedPath = r.Path;
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
                 string title = "녹화 저장됨 · " + Clock(TimeSpan.FromSeconds(r.Seconds));
-                if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path));
-                else Notify(title, Path.GetFileName(r.Path) + (string.IsNullOrEmpty(r.Message) ? "" : "\n" + r.Message), ToolTipIcon.Info);
+                string marks = r.Marks > 0 ? "\n" + I18n.T($"킬 책갈피 {r.Marks}개") : "";
+                if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path) + marks);
+                else Notify(title, Path.GetFileName(r.Path) + marks + (string.IsNullOrEmpty(r.Message) ? "" : "\n" + r.Message), ToolTipIcon.Info);
                 Log.Write($"녹화 저장: {r.Path} ({r.Seconds:0.0}s)");
                 ClipSaved?.Invoke(r);
                 AfterSave(r, false);
