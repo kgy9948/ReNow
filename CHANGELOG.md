@@ -1,5 +1,17 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## 1.10.1 (2026-12-23) — 편집 창에서 내 목소리가 두 번 들리던 문제 · Fixed doubled voice in the editor
+- **내 목소리가 두 번 들리던 문제를 고쳤습니다**: 편집 창에서 재생하면 내 마이크 소리가 0.07초쯤 늦게 한 번 더 겹쳐 들렸고, 마이크를 음소거해도 들렸습니다. 이제 소리마다 한 번만 나옵니다.
+- **소리 믹서를 단순하게**: **2채널 녹화**로 저장한 영상에서만 **내 마이크 / 게임 · 시스템(디스코드 포함)** 둘로 나눠 조절합니다. 소리가 하나로 섞인 1채널 영상에서는 믹서가 꺼집니다.
+- 디스코드 소리를 자동으로 떼어 내던 기능은 실제 통화에서 소리가 어색해져 없앴습니다. 저장한 영상에 편집용 소리를 숨겨 넣지도 않습니다.
+- 오디오 설정의 '트랙 분리' 이름을 **2채널 녹화**로 바꿨습니다. 저장되는 파일의 트랙은 그대로입니다.
+
+---
+- **Fixed your voice playing twice**: in the editor your microphone was heard a second time about 0.07 seconds late, even when muted. Every sound now plays exactly once.
+- **Simpler sound mixer**: videos saved with **2-channel recording** let you adjust **your microphone / game · system (Discord included)**. For 1-channel videos, where everything is already mixed, the mixer is off.
+- Removed the automatic Discord separation, which made real calls sound odd. Saved videos no longer carry hidden audio for editing.
+- 'Separate tracks' in Audio settings is now called **2-channel recording**. The tracks in saved files are the same.
+
 ## 1.10.0 (2026-12-23) — 배틀그라운드 킬 책갈피 · PUBG kill bookmarks
 - **전체 녹화에 킬 책갈피**: 배틀그라운드를 녹화(`Ctrl + Alt + F11`)하면 내 킬 자리에 책갈피가 달립니다. 게임이 남기는 리플레이 기록의 시각만 읽으므로, 게임 설정에서 리플레이 저장이 켜져 있어야 합니다.
 - 이 게임은 경기에서 나온 뒤에 기록을 쓰기 때문에 책갈피도 그때 달립니다. 녹화를 먼저 끝냈어도 경기가 끝나면 달리고 알려 줍니다. 일시정지한 시간은 빼고 맞춥니다.

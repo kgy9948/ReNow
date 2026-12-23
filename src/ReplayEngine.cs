@@ -257,7 +257,7 @@ namespace ReplayLite
                 bool zero = _s.ZeroCopy && variant == 0 && _encoder.Family != EncoderFamily.Amf;
                 ActiveEncoder = _encoder.Display + (lay ? " · 레이아웃" : zero ? " · GPU 직결" : (_encoder.Hardware ? " · 호환 모드" : ""))
                                 + (Encoders.Wants10Bit(_s, _encoder) ? (_s.Hdr ? " · HDR" : " · 10bit") : "");
-                ActiveAudio = string.Join(" + ", audio.Where(a => a.Spec.Stem == StemKind.None).Select(a => a.Spec.Label));
+                ActiveAudio = string.Join(" + ", audio.Select(a => a.Spec.Label));
                 Log.Write("FFmpeg 시작: " + args);
 
                 SetState(EngineState.Starting, "시작 중… (" + TargetName + ")");
@@ -485,18 +485,6 @@ namespace ReplayLite
                         break;
                 }
             }
-            // 편집용: 장치 소리를 통화 앱(디스코드)과 나머지로 나눠 두 소리로 더 받는다 (전체 믹스에는 넣지 않음)
-            if (!_s.NoEditTracks && _s.DesktopAudio && AudioDevices.ProcessLoopbackSupported && (_s.DesktopMode == DesktopAudioMode.DefaultDevice || _s.DesktopMode == DesktopAudioMode.Device))
-            {
-                var game = new AudioPipeSource(runName + "_sg", new AudioSpec
-                {
-                    Kind = AudioKind.Loopback, DeviceId = _s.DesktopMode == DesktopAudioMode.Device ? _s.DesktopDeviceId ?? "" : "", Stem = StemKind.Game, Label = "편집용 게임 소리", Gain = dg,
-                    VoiceApps = string.IsNullOrWhiteSpace(_s.VoiceApps) ? AppSettings.DefaultVoiceApps : _s.VoiceApps
-                });
-                var call = new AudioPipeSource(runName + "_sv", new AudioSpec { Kind = AudioKind.ProcessInclude, Stem = StemKind.Voice, Label = "편집용 통화 소리", Gain = dg });
-                game.FeedTo(call);
-                list.Add(game); list.Add(call);
-            }
             if (_s.LayoutActive && !string.IsNullOrEmpty(_s.LayoutCam) && !string.IsNullOrEmpty(_s.LayoutCamAudioId) && _s.Layout.Get(LayoutItem.Cam)?.Hidden == false
                 && !(_s.Target == TargetKind.Device && _s.DeviceAudioId == _s.LayoutCamAudioId))
                 list.Add(new AudioPipeSource(runName + "_cam", new AudioSpec { Kind = AudioKind.Input, DeviceId = _s.LayoutCamAudioId, Label = "캡처보드 소리", Gain = dg }));
@@ -511,12 +499,6 @@ namespace ReplayLite
         {
             var lines = s.Split('\n').Where(l => l.Trim().Length > 0).ToArray();
             return string.Join("\n", lines.Skip(Math.Max(0, lines.Length - n)));
-        }
-
-        bool IsVoiceApp(string exe)
-        {
-            string n = Path.GetFileNameWithoutExtension(exe ?? "");
-            return (string.IsNullOrWhiteSpace(_s.VoiceApps) ? AppSettings.DefaultVoiceApps : _s.VoiceApps).Split(',', ';').Any(x => string.Equals(Path.GetFileNameWithoutExtension(x.Trim()), n, StringComparison.OrdinalIgnoreCase));
         }
 
         string _clockFilter = "";
@@ -585,68 +567,52 @@ namespace ReplayLite
             var fc = new StringBuilder();
 
             // ── 오디오 그래프 ──
-            // 같은 소리를 믹스 · 분리 트랙 · 편집용에 나눠 쓰므로 쓸 때마다 갈래를 하나씩 만든다 (Use)
-            var parts = new List<string>(); var uses = new Dictionary<string, int>();
-            string Use(string l) { uses.TryGetValue(l, out int n); uses[l] = n + 1; return "[" + l + "_" + n + "]"; }
-            string MixOf(string name, params string[] ls)
+            var desk = new List<int>(); int mic = -1;
+            for (int i = 0; i < audio.Count; i++) { if (audio[i].Spec.IsMic) mic = i; else desk.Add(i); }
+            for (int i = 0; i < audio.Count; i++) fc.Append(i == 0 ? "" : ";").Append($"[{i}:a]aresample=async=1000[r{i}]");
+            string deskLabel = null;
+            if (desk.Count == 1) deskLabel = "r" + desk[0];
+            else if (desk.Count > 1)
             {
-                if (ls.Length == 1) return ls[0];
-                parts.Add(string.Concat(ls.Select(Use)) + "amix=inputs=" + ls.Length + ":duration=longest:dropout_transition=0:normalize=0[" + name + "]");
-                return name;
+                fc.Append(";");
+                foreach (var i in desk) fc.Append($"[r{i}]");
+                fc.Append($"amix=inputs={desk.Count}:duration=longest:dropout_transition=0:normalize=0[dmix]");
+                deskLabel = "dmix";
             }
-            var desk = new List<int>(); var voice = new List<int>(); int mic = -1, sGame = -1, sVoice = -1;
-            for (int i = 0; i < audio.Count; i++)
+            string micLabel = mic >= 0 ? "r" + mic : null;
+            var tracks = new List<KeyValuePair<string, string>>();   // (label, title)
+            bool multi = _s.MultiTrack && deskLabel != null && micLabel != null;
+            if (deskLabel != null && micLabel != null)
             {
-                var sp = audio[i].Spec;
-                parts.Add($"[{i}:a]aresample=async=1000[r{i}]");
-                if (sp.IsMic) mic = i;
-                else if (sp.Stem == StemKind.Game) sGame = i;
-                else if (sp.Stem == StemKind.Voice) sVoice = i;
-                else { desk.Add(i); if (_s.DesktopMode == DesktopAudioMode.SelectedApps && sp.Kind == AudioKind.ProcessInclude && IsVoiceApp(sp.AppExe)) voice.Add(i); }
-            }
-            string R(int i) => "r" + i;
-            string deskL = desk.Count > 0 ? MixOf("dmix", desk.Select(R).ToArray()) : null, micL = mic >= 0 ? R(mic) : null;
-            var tracks = new List<KeyValuePair<string, string>>();   // (소리, 이름표)
-            void Track(string l, string code) { if (l != null) tracks.Add(new KeyValuePair<string, string>(l, code)); }
-            if (deskL != null || micL != null)
-            {
-                Track(deskL != null && micL != null ? MixOf("amix", deskL, micL) : deskL ?? micL, EditTracks.Mix);
-                bool multi = _s.MultiTrack && deskL != null && micL != null;
-                if (multi) { Track(deskL, EditTracks.Desk); Track(micL, EditTracks.Mic); }
-                if (!_s.NoEditTracks)
+                if (multi)
                 {
-                    // 게임 = 통화 앱을 뺀 나머지, 통화 = 통화 앱. 나눌 수 없는 방식이면 게임 쪽 하나로
-                    string game = deskL, call = null;
-                    if (sGame >= 0 && sVoice >= 0)
-                    {
-                        var g2 = new List<string> { R(sGame) };
-                        g2.AddRange(desk.Where(i => audio[i].Spec.Kind == AudioKind.Input).Select(R));   // 캡처보드 소리
-                        game = MixOf("gmix", g2.ToArray()); call = R(sVoice);
-                    }
-                    else if (voice.Count > 0 && voice.Count < desk.Count) { game = MixOf("gmix", desk.Except(voice).Select(R).ToArray()); call = MixOf("vmix", voice.Select(R).ToArray()); }
-                    if (call != null || (!multi && game != null && micL != null))
-                    {
-                        Track(game, EditTracks.Game); Track(call, EditTracks.Voice);
-                        if (!multi) Track(micL, EditTracks.Mic);
-                    }
+                    fc.Append($";[{deskLabel}]asplit=2[d1][d2];[{micLabel}]asplit=2[m1][m2]");
+                    fc.Append(";[d1][m1]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[amix]");
+                    tracks.Add(new KeyValuePair<string, string>("amix", "전체 믹스"));
+                    tracks.Add(new KeyValuePair<string, string>("d2", "시스템/게임"));
+                    tracks.Add(new KeyValuePair<string, string>("m2", "마이크"));
+                }
+                else
+                {
+                    fc.Append($";[{deskLabel}][{micLabel}]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[amix]");
+                    tracks.Add(new KeyValuePair<string, string>("amix", "전체 믹스"));
                 }
             }
-            var maps = tracks.Select(x => Use(x.Key)).ToList();
-            foreach (var u in uses) parts.Add("[" + u.Key + "]asplit=" + u.Value + string.Concat(Enumerable.Range(0, u.Value).Select(n => "[" + u.Key + "_" + n + "]")));
-            fc.Append(string.Join(";", parts));
+            else if (deskLabel != null) tracks.Add(new KeyValuePair<string, string>(deskLabel, "시스템/게임"));
+            else if (micLabel != null) tracks.Add(new KeyValuePair<string, string>(micLabel, "마이크"));
 
             sb.Append("-filter_complex_threads 1 -filter_complex \"").Append(vgraph).Append("\" ");
             if (fc.Length > 0) sb.Append("-filter_complex \"").Append(fc).Append("\" ");
             sb.Append("-map \"[v]\" ");
             // PAL·NTSC 규격 프레임(25 · 29.97 · 59.94 …)을 고르면 편집 프로그램과 맞도록 고정 프레임으로 저장
             if (_s.BroadcastFps) sb.Append("-fps_mode cfr -r ").Append(_s.FpsRational).Append(' ');
-            foreach (var m in maps) sb.Append("-map \"").Append(m).Append("\" ");
+            foreach (var t in tracks) sb.Append("-map \"[").Append(t.Key).Append("]\" ");
             sb.Append(Encoders.EncoderArgs(_encoder, _s, ActiveBitrateKbps));
             if (tracks.Count > 0)
             {
                 sb.Append("-c:a aac -b:a ").Append(Math.Max(64, _s.AudioBitrateKbps).ToString(inv)).Append("k -ar 48000 -ac 2 ");
                 for (int i = 0; i < tracks.Count; i++)
-                    sb.Append($"-metadata:s:a:{i} language={tracks[i].Value} ");   // TS 에는 언어 칸만 남는다 → 이름표로 씀 (EditTracks)
+                    sb.Append($"-metadata:s:a:{i} title=\"{tracks[i].Value}\" ");
             }
             sb.Append("-max_interleave_delta 500000 -flush_packets 1 -muxdelay 0 -muxpreload 0 -f mpegts pipe:1");
             if (_preview != null) sb.Append(" -map \"[pvo]\" -c:v mjpeg -q:v 7 -f image2pipe \"").Append(_preview.Path).Append('"');
@@ -710,29 +676,33 @@ namespace ReplayLite
             string name = Path.GetFileName(rel);
             string path = FileNamer.MakeUnique(dir, name, ext);
 
+            if (ext == "ts")
+            {
+                using (var fs = File.Create(path)) snap.WriteTo(fs);
+                return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
+            }
+
             string ffmpeg = FindFfmpeg(s);
             if (ffmpeg != null && Remux(ffmpeg, snap, path, ext))
                 return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
 
             // 리먹스 실패 시에도 영상은 잃지 않도록 .ts 로 저장
-            string fallback = ext == "ts" ? path : FileNamer.MakeUnique(dir, name, "ts");
+            string fallback = FileNamer.MakeUnique(dir, name, "ts");
             using (var fs = File.Create(fallback)) snap.WriteTo(fs);
-            return new SaveResult { Ok = true, Path = fallback, Seconds = snap.Seconds, Message = ext == "ts" ? null : "변환 실패로 .ts 형식으로 저장했습니다" };
+            return new SaveResult { Ok = true, Path = fallback, Seconds = snap.Seconds, Message = "변환 실패로 .ts 형식으로 저장했습니다" };
         }
 
         static bool Remux(string ffmpeg, ReplayBuffer.Snapshot snap, string path, string ext)
         {
-            string fmt = ext == "mkv" ? "matroska" : ext == "ts" ? "mpegts" : ext;
-            string tmp = path + ".part", stems = path + ".audio.part";
-            var codes = EditTracks.Codes(snap.Header, ReplayBuffer.PacketSize);
-            var a = new StringBuilder("-hide_banner -loglevel error -y -f mpegts -i pipe:0 ").Append(EditTracks.MapVisible(codes)).Append("-c copy ");
+            string fmt = ext == "mkv" ? "matroska" : ext;
+            string tmp = path + ".part";
+            var a = new StringBuilder("-hide_banner -loglevel error -y -f mpegts -i pipe:0 -map 0:v:0 -map 0:a? -c copy ");
             if (ext == "mp4" || ext == "mov")
             {
                 a.Append("-movflags +faststart ");
                 if (snap.IsHevc) a.Append("-tag:v hvc1 ");
             }
             a.Append("-avoid_negative_ts make_zero -f ").Append(fmt).Append(" \"").Append(tmp).Append('"');
-            if (ext != "ts") a.Append(EditTracks.HiddenOutput(codes, stems));
 
             try
             {
@@ -755,11 +725,10 @@ namespace ReplayLite
                     if (p.ExitCode != 0 || !File.Exists(tmp))
                     {
                         Log.Write("리먹스 실패: " + err.Result);
-                        try { File.Delete(tmp); File.Delete(stems); } catch { }
+                        try { File.Delete(tmp); } catch { }
                         return false;
                     }
                 }
-                if (File.Exists(stems)) EditTracks.Append(tmp, ext, stems, codes);
                 File.Move(tmp, path);
                 return true;
             }

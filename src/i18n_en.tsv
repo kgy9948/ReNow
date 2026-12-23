@@ -3276,12 +3276,6 @@ ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요.	ReNow didn
 재생하면서 움직이면 바로 들립니다. 원본은 그대로 두고 만드는 영상에만 적용됩니다.	Move a slider while playing to hear it right away. Only the video you create changes, never the original.
 게임 · 시스템	Game · system
 전체 소리	All sound
-이 영상은 소리가 하나로 섞여 있어 전체 크기만 바꿀 수 있습니다. 오디오 설정의 '편집용 소리 따로 담기'를 켜고 저장한 영상은 마이크 · 게임 · 디스코드를 따로 조절할 수 있습니다.	The sound in this video is already mixed into one, so only the overall volume can be changed. Videos saved with 'Keep separate audio for editing' on (Audio settings) let you adjust your microphone, game and Discord separately.
-편집용 소리	Audio for editing
-편집용 소리 따로 담기 (마이크 · 게임 · 디스코드)	Keep separate audio for editing (microphone · game · Discord)
-저장한 영상을 '빠른 공유 · 편집'에서 열면 내 마이크 · 게임 · 디스코드 소리를 따로 줄이거나 끌 수 있습니다. 파일 안에 숨겨 두므로 일반 재생기에서는 지금처럼 하나로 들립니다. 소리 용량이 2~4배가 되지만 영상에 비하면 아주 작습니다.	Open a saved video in 'Quick share · Edit' to turn your microphone, game or Discord down or off separately. The separate audio is tucked inside the file, so normal players still play one mix as before. Audio takes 2-4 times the space, which is tiny next to the video.
-통화 앱	Voice chat app
-게임 소리와 따로 담을 앱 (쉼표로 구분, 켜져 있는 첫 번째 앱)	App to keep apart from game sound (comma separated; the first one running is used)
 전송 후 삭제 (만든 파일을 1분 뒤 휴지통으로 · 원본 클립은 그대로)	Delete after sending (the created file goes to the Recycle Bin after 1 minute · the original clip stays)
 디스코드 (니트로)	Discord (Nitro)
 따로 할 일이 없습니다. 게임이 여는 라이브 클라이언트 API 에 게임 안에서만 연결됩니다.	Nothing to set up. Connects to the Live Client API that the game opens, only while you are in a match.
@@ -3508,3 +3502,7 @@ screenshots 폴더	screenshots folder
 킬 장면만 남기기	Keep only the kills
 킬 앞뒤만 남겼습니다. 되돌리려면 Ctrl+Z 를 누르세요.	Only the scenes around your kills are kept. Press Ctrl+Z to undo.
 배틀그라운드를 녹화하면 내 킬 자리에 책갈피를 답니다. 게임 설정에서 리플레이 저장이 켜져 있어야 하고, 경기에서 나온 뒤에 달립니다. 책갈피는 클립 보관함과 편집 창에서 보입니다.	When you record PUBG, your kills are bookmarked. Replay saving must be on in the game settings, and bookmarks are added after you leave the match. They show in the clip library and the editor.
+2채널 녹화	2-channel recording
+2채널 녹화 (내 마이크 / 게임 · 시스템 · 디스코드를 따로 담기)	2-channel recording (keep my microphone apart from game · system · Discord)
+켜고 저장한 영상은 편집 창의 소리 믹서에서 내 마이크와 게임 소리를 따로 조절할 수 있습니다. 시스템 소리와 마이크를 둘 다 켰을 때만 적용됩니다. 파일에는 오디오 트랙이 셋 들어갑니다 (1: 전체 · 2: 게임 · 시스템 · 3: 마이크).	Videos saved with this on let you adjust your microphone and the game separately in the editor's sound mixer. Only applies when both system sound and the microphone are on. The file gets three audio tracks (1: everything · 2: game · system · 3: microphone).
+2채널 녹화로 저장한 영상에서만 쓸 수 있습니다. 설정 › 오디오에서 '2채널 녹화'를 켜면, 그 뒤에 저장하는 영상부터 내 마이크와 게임 소리를 따로 조절할 수 있습니다.	Only available for videos saved with 2-channel recording. Turn on '2-channel recording' in Settings › Audio, and videos you save from then on let you adjust your microphone and the game separately.

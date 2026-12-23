@@ -9,9 +9,6 @@ using System.Threading;
 namespace ReplayLite
 {
     /// <remarks>Input = 마이크가 아닌 녹음 장치(캡처보드 소리 등): 마이크 트랙이 아니라 게임 소리 쪽에 섞는다</remarks>
-    /// <summary>전체 믹스에 넣는 소리 / 편집용으로만 따로 담는 소리 (통화 앱 · 장치 소리에서 통화 앱을 뺀 나머지)</summary>
-    public enum StemKind { None, Voice, Game }
-
     public enum AudioKind { Loopback, Microphone, ProcessInclude, ProcessExclude, Input }
 
     /// <summary>캡처할 오디오 하나 (장치 루프백 / 마이크 / 특정 앱만 / 특정 앱 제외)</summary>
@@ -25,8 +22,6 @@ namespace ReplayLite
         /// <summary>음량 배율. 녹음 믹서가 녹화 중에도 바꾼다</summary>
         public volatile float Gain = 1f;
         public bool IsMic => Kind == AudioKind.Microphone;
-        public StemKind Stem;
-        public string VoiceApps;          // Stem.Game: 장치 소리에서 떼어 낼 통화 앱들
 
         public int ResolvePid()
         {
@@ -179,14 +174,6 @@ namespace ReplayLite
             catch (Exception ex) { Log.Write("오디오 앱 목록 오류: " + ex.Message); }
             finally { if (enObj != null) try { Marshal.ReleaseComObject(enObj); } catch { } }
             return result.Values.OrderByDescending(a => a.Active).ThenBy(a => a.Exe).ToList();
-        }
-
-        /// <summary>목록(쉼표 구분)에서 지금 켜져 있는 첫 앱의 프로세스 번호 (없으면 0)</summary>
-        public static int FindVoicePid(string apps)
-        {
-            foreach (var a in (apps ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries))
-            { int pid = FindRootPid(a); if (pid > 0) return pid; }
-            return 0;
         }
 
         public static bool ProcessLoopbackSupported => Environment.OSVersion.Version.Build >= 19041;

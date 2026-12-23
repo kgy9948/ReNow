@@ -85,9 +85,6 @@ namespace ReplayLite
         [DataMember] public bool DesktopMuted;
         [DataMember] public bool MicMuted;
         [DataMember] public string AppVolumes;
-        [DataMember] public bool NoEditTracks;        // 편집용 소리(마이크 · 게임 · 디스코드) 따로 담기 끔
-        [DataMember] public string VoiceApps;         // 따로 담을 통화 앱 (빈 값 = 기본: 디스코드)
-        public const string DefaultVoiceApps = "Discord, DiscordPTB, DiscordCanary, Vesktop";
         [DataMember] public bool MultiTrack;          // 트랙1=믹스, 2=시스템/앱, 3=마이크
 
         // ── 2.0: 녹화 프리셋 / 고급 인코딩 ─────────

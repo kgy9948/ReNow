@@ -154,18 +154,14 @@ namespace ReplayLite
             foreach (var p in segs) sb.Append("file '").Append(p.Replace("\\", "/").Replace("'", "'\\''")).Append("'\n");
             File.WriteAllText(list, sb.ToString(), new UTF8Encoding(false));
             string fmt = ext == "mkv" ? "matroska" : ext == "ts" ? "mpegts" : ext;
-            string tmp = path + ".part", stems = path + ".audio.part";
-            // 녹화 도중 소리 설정이 바뀌어 조각마다 트랙 구성이 다르면 모두에 있는 첫 트랙(전체 믹스)만 잇는다
-            var codes = EditTracks.CodesOf(segs[0]);
-            bool same = segs.TrueForAll(p => string.Join(",", EditTracks.CodesOf(p)) == string.Join(",", codes));
-            var a = new StringBuilder("-hide_banner -loglevel error -y -f concat -safe 0 -i \"").Append(list).Append("\" ").Append(same ? EditTracks.MapVisible(codes) : "-map 0:v:0 -map 0:a:0? ").Append("-c copy ");
+            string tmp = path + ".part";
+            var a = new StringBuilder("-hide_banner -loglevel error -y -f concat -safe 0 -i \"").Append(list).Append("\" -map 0:v:0 -map 0:a? -c copy ");
             if (ext == "mp4" || ext == "mov")
             {
                 a.Append("-movflags +faststart ");
                 if (hevc) a.Append("-tag:v hvc1 ");
             }
             a.Append("-avoid_negative_ts make_zero -f ").Append(fmt).Append(" \"").Append(tmp).Append('"');
-            if (same && ext != "ts") a.Append(EditTracks.HiddenOutput(codes, stems));
             try
             {
                 var psi = new ProcessStartInfo(ffmpeg, a.ToString()) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
@@ -174,9 +170,8 @@ namespace ReplayLite
                     Native.AttachToKillJob(p.Handle);
                     var err = p.StandardError.ReadToEndAsync();
                     if (!p.WaitForExit(30 * 60 * 1000)) { try { p.Kill(); } catch { } return false; }
-                    if (p.ExitCode != 0 || !File.Exists(tmp)) { Log.Write("녹화 잇기 실패: " + err.Result); try { File.Delete(tmp); File.Delete(stems); } catch { } return false; }
+                    if (p.ExitCode != 0 || !File.Exists(tmp)) { Log.Write("녹화 잇기 실패: " + err.Result); try { File.Delete(tmp); } catch { } return false; }
                 }
-                if (File.Exists(stems)) EditTracks.Append(tmp, ext, stems, codes);
                 File.Move(tmp, path);
                 return true;
             }

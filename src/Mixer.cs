@@ -27,7 +27,7 @@ namespace ReplayLite
         static string AppKey(string exe) => "app:" + Path.GetFileNameWithoutExtension(exe ?? "").ToLowerInvariant();
         /// <summary>소스 → 믹서 채널 (desktop · mic · app:이름)</summary>
         public static string KeyOf(AudioSpec sp) =>
-            sp.IsMic ? "mic" : sp.Stem != StemKind.None ? "desktop" : sp.Kind == AudioKind.ProcessInclude && sp.PidProvider == null && !string.IsNullOrEmpty(sp.AppExe) ? AppKey(sp.AppExe) : "desktop";
+            sp.IsMic ? "mic" : sp.Kind == AudioKind.ProcessInclude && sp.PidProvider == null && !string.IsNullOrEmpty(sp.AppExe) ? AppKey(sp.AppExe) : "desktop";
 
         static int Clamp(int v) => Math.Max(0, Math.Min(200, v));
 
@@ -67,7 +67,7 @@ namespace ReplayLite
         public static List<Dictionary<string, object>> Channels()
         {
             var s = Settings?.Invoke() ?? new AppSettings();
-            List<AudioPipeSource> live; lock (_lock) live = _live.Where(a => a.Spec.Stem == StemKind.None).ToList();
+            List<AudioPipeSource> live; lock (_lock) live = _live.ToList();
             double Peak(Func<string, bool> match) { double p = 0; foreach (var a in live) if (match(KeyOf(a.Spec))) p = Math.Max(p, a.Peak); return Math.Round(Math.Min(1, p), 3); }
             var list = new List<Dictionary<string, object>>
             {

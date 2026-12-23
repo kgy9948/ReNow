@@ -26,7 +26,7 @@ namespace ReplayLite
         Decoder _dec;
         double _videoPos, _videoAt; int _videoSeq;
         int _bad;
-        /// <summary>소리 장치를 열지 못함 → 편집 창은 Media Player 의 소리를 그대로 씀</summary>
+        /// <summary>소리 장치를 열지 못함 (미리 듣기만 안 되고 만들기는 됨)</summary>
         public bool Failed { get; private set; }
         /// <summary>화면과 소리의 어긋남(ms, + = 소리가 앞섬) · 시험 기록용</summary>
         public double LastErrorMs { get; private set; }
