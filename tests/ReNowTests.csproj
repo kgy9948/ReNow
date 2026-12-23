@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 게임 없이 돌리는 시험: dotnet run - -project tests (또는 tests\bin\Release\net48\ReNowTests.exe) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ReNowTests</AssemblyName>
+    <RootNamespace>ReplayLite.Tests</RootNamespace>
+    <StartupObject>ReplayLite.Tests.Runner</StartupObject>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DebugType>none</DebugType>
+    <NoWarn>CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\src\**\*.cs" />
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="..\src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="..\src\Auto\screens.json" LogicalName="screens.json" />
+    <EmbeddedResource Include="..\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+</Project>
