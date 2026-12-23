@@ -42,6 +42,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="src\i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="src\Auto\screens.json" LogicalName="screens.json" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="CHANGELOG.md" LogicalName="CHANGELOG.md" />
   </ItemGroup>

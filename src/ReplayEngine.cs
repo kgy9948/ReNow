@@ -150,6 +150,7 @@ namespace ReplayLite
                 string src; int srcW, srcH;
                 IntPtr watchHwnd = IntPtr.Zero;      // 자동 감지 모드: 이 창이 바뀌면 재시작
                 bool autoMonitor = false;
+                string targetExe = null;             // 화면 인식용: 녹화하는 게임의 실행 파일
                 if (_s.Target == TargetKind.AutoGame)
                 {
                     var g = GameDetector.FindGame(_s);
@@ -164,7 +165,7 @@ namespace ReplayLite
                     {
                         src = "hwnd=" + g.Hwnd.ToInt64().ToString(CultureInfo.InvariantCulture);
                         WindowEnumerator.GetClientSize(g.Hwnd, out srcW, out srcH);
-                        TargetName = g.DisplayName; TargetPid = g.Pid; TargetIsGame = true;
+                        TargetName = g.DisplayName; TargetPid = g.Pid; TargetIsGame = true; targetExe = g.ExeName;
                         TargetNeedsAdmin = g.NeedsAdmin;
                         watchHwnd = g.Hwnd;
                     }
@@ -209,7 +210,7 @@ namespace ReplayLite
                     WindowEnumerator.GetClientSize(w.Hwnd, out srcW, out srcH);
                     TargetName = _s.Match == MatchMode.Exe ? w.DisplayName : w.Title;
                     TargetPid = w.Pid;
-                    TargetIsGame = GameDetector.IsGame(w, _s);
+                    TargetIsGame = GameDetector.IsGame(w, _s); targetExe = w.ExeName;
                     TargetNeedsAdmin = w.NeedsAdmin;
                 }
 
@@ -228,6 +229,9 @@ namespace ReplayLite
                 foreach (var a in audio) a.Clock = vclock;
                 _clockFilter = vclock?.Filter ?? "";
                 _preview = _s.Preview ? new PreviewPipe(runName + "_prev") : null;
+                // 화면 인식: 정의가 완성된 게임을 녹화할 때만 (정의가 없으면 갈래도 만들지 않음)
+                _screen = _s.LayoutActive ? null : ScreenDef.For(_s, targetExe, srcW, srcH);
+                if (_screen != null) { var rd = new ScreenReader(_screen, (t, sp) => ScreenEvent?.Invoke(t, sp), null, GameDef.Get(_screen.Id)?.Clip(_s).Length ?? 0); _screenPipe = new PreviewPipe(runName + "_scr", rd.Jpeg); }
 
                 // 레이아웃: 화면 · 카메라를 따로 받아 합성기가 한 화면으로 만들고, 인코더에는 그 결과만 보낸다
                 bool lay = _s.LayoutActive;
@@ -263,7 +267,7 @@ namespace ReplayLite
                 {
                     if (comp != null) { comp.Open(() => _stop); if (_stop) break; }
                     else vclock?.Start();
-                    _preview?.Start();
+                    _preview?.Start(); _screenPipe?.Start();
                     foreach (var a in audio) a.Start();
                     comp?.Start(vclock);
                     RecMixer.Attach(audio);
@@ -361,6 +365,7 @@ namespace ReplayLite
                     foreach (var a in audio) a.Dispose();
                     vclock?.Dispose();
                     _preview?.Dispose(); _preview = null;
+                    _screenPipe?.Dispose(); _screenPipe = null; _screen = null;
                     lock (_procLock) { try { _proc?.Dispose(); } catch { } _proc = null; }
                 }
 
@@ -513,7 +518,10 @@ namespace ReplayLite
         }
 
         string _clockFilter = "";
-        PreviewPipe _preview;
+        PreviewPipe _preview, _screenPipe;
+        ScreenDef _screen;
+        /// <summary>녹화 화면에서 알아낸 이벤트 (태그, 저장할 구간)</summary>
+        public event Action<string, ClipSpan> ScreenEvent;
         string BuildArgs(string src, int srcW, int srcH, int variant, List<AudioPipeSource> audio, Compositor comp = null)
         {
             var inv = CultureInfo.InvariantCulture;
@@ -550,7 +558,7 @@ namespace ReplayLite
             // 영상과 오디오는 서로 다른 필터 그래프(= 서로 다른 스레드)로: 한 그래프에 두면 늦게 오는 오디오 파이프를 기다리는 동안
             // gfxcapture 프레임을 못 꺼내 캡처가 프레임을 버렸다 (실측: 소리를 켜면 60fps 창이 23fps 로 녹화됨, 끄면 45fps 그대로)
             // 미리 보기: 같은 캡처를 둘로 갈라 한쪽을 작게 · 초당 5장 JPEG 로
-            string split = _preview != null ? ",split=2[pv][vs];[vs]null" : "";
+            string split = _preview == null && _screen == null ? "" : ",split=" + (1 + (_preview != null ? 1 : 0) + (_screen != null ? 1 : 0)) + (_preview != null ? "[pv]" : "") + (_screen != null ? "[sr]" : "") + "[vs];[vs]null";
             string vgraph;
             if (comp != null)
             {
@@ -569,6 +577,7 @@ namespace ReplayLite
             if (_preview != null)
                 vgraph += ";[pv]fps=5," + (dev ? "" : "hwdownload,format=" + (ten ? "x2bgr10le" : "bgra") + ",")
                         + "scale=480:-2:flags=fast_bilinear,format=yuvj420p[pvo]";
+            if (_screen != null) vgraph += ";[sr]" + _screen.Filter(!dev, ten ? "x2bgr10le" : "bgra") + "[sro]";
             if (comp != null) sb.Append(comp.InputArgs);
             else if (dev) sb.Append(VideoDevices.InputArgs(_s));
             var fc = new StringBuilder();
@@ -639,6 +648,7 @@ namespace ReplayLite
             }
             sb.Append("-max_interleave_delta 500000 -flush_packets 1 -muxdelay 0 -muxpreload 0 -f mpegts pipe:1");
             if (_preview != null) sb.Append(" -map \"[pvo]\" -c:v mjpeg -q:v 7 -f image2pipe \"").Append(_preview.Path).Append('"');
+            if (_screen != null) sb.Append(" -map \"[sro]\" -c:v mjpeg -q:v 4 -f image2pipe \"").Append(_screenPipe.Path).Append('"');
             return sb.ToString();
         }
 

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "about": "화면 인식 정의. 위치는 화면에 대한 비율(0~1), 16:9 만. on=false 이거나 screens 가 비어 있으면 아무것도 하지 않는다. 실제 게임 화면 샘플이 생기면 marks 에 견본(gray, base64)을 채운다. 설정 폴더에 같은 이름의 파일을 두면 그 파일을 쓴다.",
+  "games": [
+    { "id": "eternalreturn", "name": "이터널 리턴", "exe": "EternalReturn.exe", "on": false, "need": "실제 화면 샘플", "want": ["Kill", "Death", "Win"], "screens": [], "counters": [] },
+    { "id": "djmax", "name": "DJMAX RESPECT V", "exe": "DJMAX RESPECT V.exe", "on": false, "need": "실제 화면 샘플", "want": ["Perfect", "FullCombo", "NewRecord", "SongClear"], "length": 150, "screens": [], "counters": [] },
+    { "id": "ez2on", "name": "EZ2ON REBOOT : R", "exe": "EZ2ON.exe", "on": false, "need": "실제 화면 샘플", "want": ["Perfect", "FullCombo", "NewRecord", "SongClear"], "length": 150, "screens": [], "counters": [] }
+  ]
+}

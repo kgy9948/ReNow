@@ -155,6 +155,7 @@ namespace ReplayLite
             Api = new ApiServer(this);
             Api.Restart();
             Events = new GameEvents(() => Settings, (sec, tag) => _ui.Post(_ => SaveReplay(sec, tag), null));
+            Engine.ScreenEvent += (t, sp) => Events.Trigger(t, sp);   // 화면 인식
             Events.Restart();
             MicPtt.Update(() => Settings);
             _loud = new LoudClip(() => Settings, (sec, tag) => _ui.Post(_ => { if (!_exiting) SaveReplay(sec, tag); }, null));
