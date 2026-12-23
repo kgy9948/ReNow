@@ -49,7 +49,7 @@
 | 🚀 **GPU 직결** | Windows.Graphics.Capture → NVENC / AMF / QSV, CPU 복사 0회. 실패하면 호환 모드로 자동 전환 |
 | 🔊 **오디오** | WASAPI 루프백(시스템 소리) + 마이크, 녹음 믹서, **실시간 마이크 막대 · 지금 듣는 장치 표시**. 소리를 영상 첫 프레임 시각에 맞춰 놓아 밀리지 않음 |
 | 🎚️ **녹화 프리셋** | 일반 · 빠른 녹화 · 빠른 공유 · 고화질 · 부드럽게 · 4K 를 누르면 해상도 · 프레임 · 비트레이트를 한 번에. 지금 설정을 **내 프리셋**으로 저장 |
-| ⚡ **자동 클립** | League of Legends 라이브 클라이언트 API 이벤트(킬 · 멀티킬 · 에이스 · 드래곤 …)에서 자동 저장 |
+| ⚡ **자동 클립** | 리그 오브 레전드 · CS2 · Dota 2 · 로켓 리그 · F1 의 이벤트(킬 · 멀티킬 · 골 · 추월 …)에서 자동 저장. 그 밖의 게임은 **시험 단계**로 넣어 두었습니다 (기본 꺼짐, [목록](#-자동-클립)) |
 | 🗂️ **클립 보관함** | 재생 · 다듬기 · 디스코드 웹훅으로 보내기(용량 초과 시 자동 압축) |
 | 📤 **빠른 공유 · 편집** | 여러 구간 자르기 · 빼기, 화면 일부만 자르기(16:9 · 9:16 · 1:1 · 4:5), **소리 믹서**(내 마이크 · 게임 · 디스코드를 따로 0~200%), 소리 있는 미리 보기 → 파일 · 디스코드(무료 · 니트로) · 카카오톡 · 유튜브 · 쇼츠 · 릴스 · 틱톡 · X · GIF 에 맞춰 만들고, 클립보드에 넣거나 업로드 페이지를 엶. '전송 후 삭제'를 켜면 만든 파일을 1분 뒤 휴지통으로 |
 | 🕹️ **ReNow 오버레이** | 단축키(기본 `Ctrl + Alt + O`)로 게임 위에 여는 패널: 상태 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료/다시 시작. 보일 칸과 바꿀 설정을 고르고, 뒤 화면은 블러 · 어둡게 · 까맣게 · 그대로 (기본 꺼짐) |
@@ -58,6 +58,38 @@
 | 🎨 **테마 12종** | Windows 11 Fluent · Windows 10 · Aero · Luna · macOS 풍 등 |
 | 🪶 **가벼움** | 실행 파일 약 640KB, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리 반환 |
 | 🐞 **버그 리포트 · 문의 · 후원** | 일반 › 정보에서 개인정보를 가린 로그 ZIP 과 요약 메일을 만들고, 이메일 · X · 후원으로 바로 갑니다 |
+
+---
+
+## ⚡ 자동 클립
+
+게임이 **스스로 내보내는 자료**(로컬 API · 로그 · 기록 파일)만 읽습니다. 게임 메모리를 읽거나 게임에 끼어들지 않습니다.
+설정 › **자동 클립**에서 게임을 찾아 켜고, **설정**을 누르면 저장할 이벤트와 할 일, **연결 확인** 단추가 나옵니다.
+
+| 구분 | 게임 |
+|---|---|
+| **지원** (예전 버전부터) | 리그 오브 레전드 · 카운터 스트라이크 2 · Dota 2 · 로켓 리그 · F1 22 ~ F1 25 |
+| **시험** — 게임이 실제로 남긴 파일로 확인 | EZ2ON REBOOT : R (신기록 · 곡 끝) · 레인보우 식스 시즈 (라운드 끝) · 배틀그라운드 (경기 끝) |
+| **시험** — 공개 문서와 표본으로만 확인 | 워 썬더 · 팀 포트리스 2 · 리매치 · 데드락 · 타르코프 · 폴 가이즈 · 에이지 오브 엠파이어 4 · 스타크래프트 II · 룬테라 · 이터널 리턴 (경기 끝) · F1 2019 ~ 2021 · 포르자 · 아세토 코르사 / 컴페티치오네 / EVO · iRacing · 르망 얼티밋 · 오토모빌리스타 2 / 프로젝트 카스 · 레이스룸 · 렉페스트 2 · 더트 랠리 / 더트 4 · EA SPORTS WRC · 라이브 포 스피드 · IL-2 · X-Plane 12 · 팰컨 BMS · 마인크래프트(자바) · 패스 오브 엑자일 1 · 2 · 월드 오브 워크래프트 · 스타워즈: 구 공화국 · 엘더스크롤 온라인 · 엘리트 데인저러스 · 이브 온라인 · 워프레임 · 스타 시티즌 · PEAK · R.E.P.O. · 파스모포비아 · 발헤임 · 하스스톤 · 매직 아레나 · 슬레이 더 스파이어 1 · 2 · 리스크 오브 레인 2 · 발라트로 · VRChat · 에테르나 · YARG · 클론 히어로 · 스팀 업적(모든 스팀 게임) |
+| **다른 프로그램이 필요** (시험) | DJMAX RESPECT V ([Overmax](https://github.com/orphera/overmax)) · osu! ([tosu](https://github.com/tosuapp/tosu)) · 비트 세이버 (HTTP Status · DataPuller 모드) · 올드스쿨 룬스케이프 (RuneLite) · rFactor 2 · 유로 트럭 2 (플러그인) |
+
+> [!IMPORTANT]
+> **시험**은 아직 실제 게임에서 클립이 저장되는 것까지 확인하지 못했다는 뜻이고, 그래서 기본으로 꺼져 있습니다. 게임마다 알 수 있는 이벤트가 다릅니다 (경기가 끝난 때만 아는 게임도 있음).
+> 발로란트 · 오버워치 · 에이펙스 · 포트나이트처럼 경기 중의 일을 밖에 알려 주지 않는 게임은 안 됩니다. 저장 단축키를 쓰세요.
+
+### 외부 이벤트 (모드 · 스크립트)
+
+모드나 스크립트가 이 PC 안에서 클립을 요청할 수 있습니다. 포트와 키는 설정 › 연동 · 공유, 또는 `%APPDATA%\ReNow\api.json` 에 있습니다.
+
+```powershell
+$a = Get-Content "$env:APPDATA\ReNow\api.json" -Raw | ConvertFrom-Json
+$b = [Text.Encoding]::UTF8.GetBytes('{ "game": "R.E.P.O.", "event": "Extracted", "name": "탈출 성공" }')
+Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers @{ 'X-Api-Key' = $a.key } -ContentType 'application/json' -Body $b
+```
+
+- `event` 는 꼭 필요하고 24자까지(글자 · 숫자 · 띄어쓰기 · `-` `_`), 파일 이름 뒤에 붙습니다. `Kill` · `Win` · `BossKill` 처럼 ReNow 가 아는 이름이면 그 이름으로 보입니다. `game` 은 60자, `name` 은 40자까지.
+- 10초에 10번까지 받습니다. 자동 클립이 꺼져 있으면 `409`, 너무 잦으면 `429` 를 돌려줍니다.
+- FiveM 은 서버 쪽 리소스가 있어야 합니다.
 
 ---
 
@@ -173,6 +205,15 @@ dotnet build -c Release
 - 설정 파일: `%APPDATA%\ReNow\settings.json` · 로그: `%LOCALAPPDATA%\ReNow\renow.log` (exe 옆에 `portable.txt`를 두면 둘 다 exe 옆 `data` 폴더)
 - 프로젝트 파일 이름(`ReplayLite.csproj`)은 옛 이름 그대로지만 결과물 이름은 `ReNow.exe`입니다.
 
+### 자동 클립 시험
+
+게임 없이 돌릴 수 있습니다. 게임별 메시지 표본과 출처는 [tests/samples.md](tests/samples.md) 에 있습니다.
+
+```
+dotnet build tests -c Release
+tests\bin\Release\net48\ReNowTests.exe
+```
+
 ## ❓ 문제 해결
 
 - **검은 화면 / 캡처 시작 실패** → 관리자 권한으로 재시작. 일부 안티치트 게임은 캡처 자체를 막습니다.
@@ -194,7 +235,7 @@ dotnet build -c Release
 **ReNow** is an instant-replay recorder for Windows 10/11, the OBS *replay buffer* on its own.
 It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
 using `ffmpeg -c copy` (no re-encode). It can also record from start to finish with pause and resume (`Ctrl+Alt+F11` / `Ctrl+Alt+F12`), reusing the same encoded stream. Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
-to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, League of Legends auto clips,
+to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, auto clips for League of Legends, CS2, Dota 2, Rocket League and F1 (many more games are included as experimental and are off by default; mods can request clips through `POST /api/event`),
 a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the DeckNow tablet companion, 12 window themes.
 Since 1.2.0: a screenshot hotkey (last frame of the buffer), save delay, mic push-to-talk / push-to-mute, storage management (old clips to the Recycle Bin) and a Labs page with experimental features (all off by default). Since 1.3.0 Labs also has opt-in system tuning (FFmpeg on the high-performance GPU, 1 ms timer for background apps on Windows 11, MMCSS priority for recording audio) with a warning dialog, an exact backup/restore of the original registry values and an 'Undo all' button.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).

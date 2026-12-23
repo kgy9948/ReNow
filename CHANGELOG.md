@@ -1,5 +1,29 @@
 # ReNow 변경 내역 (옛 이름 ReplayLite)
 
+## Unreleased — 자동 클립 확장 · More auto clips
+- **더 많은 게임에서 자동 클립**: 레이싱 · 리듬 · 슈팅 · RPG · 카드 게임 등 50개 넘는 게임을 새로 넣었습니다. 모두 **시험 단계**이고 기본으로 꺼져 있습니다. 공개된 문서와 표본으로 만들었고, 실제 게임에서 저장되는지는 아직 확인하지 못했습니다. 켜서 써 보고 안 되면 알려 주세요.
+- **게임 목록**: 자동 클립 페이지에서 게임을 찾아 하나씩 켜고 끌 수 있습니다. [설정]을 누르면 저장할 이벤트와 할 일이 나오고, [연결 확인]으로 바로 확인합니다.
+- **국내 리듬 게임**: EZ2ON REBOOT : R 은 신기록 · 곡 끝을, DJMAX RESPECT V 는 Overmax 를 함께 켜면 퍼펙트 · 맥스 콤보 · 신기록 · 목표 정확도를 압니다. 곡 처음부터 결과창까지 저장하고, 리플레이 길이가 짧으면 얼마나 늘려야 하는지 알려 줍니다.
+- **이미 되던 게임도 더 많이**: 리그 오브 레전드 어시스트 · 오브젝트 스틸 · 공허 유충 · 승리, CS2 헤드샷 · 더블킬 · 어시스트 · 라운드 승리, Dota 2 데스 · 어시스트 · 이지스 획득 · 승리, 로켓 리그 장거리 · 바이시클 · 백워드 · 터틀 · 후프 · 풀샷 · 연장 골 등
+- CS2 와 Dota 2 도 저장할 이벤트를 고를 수 있습니다. 전에는 CS2 의 데스 저장이 리그 오브 레전드 설정을 따라갔습니다. 쓰던 선택은 그대로 옮겨집니다.
+- Dota 2 의 더블킬 ~ 램페이지는 이제 짧은 시간 안에 이어진 킬만 셉니다. 이지스 획득을 쓰려면 [게임에 설정 파일 설치]를 다시 누르세요.
+- 로켓 리그에서 골 장면 다시 보기 때문에 같은 골이 한 번 더 저장될 수 있던 문제를 고쳤습니다. F1 22 이하에서는 추월을 순위 변화로 알아냅니다.
+- **모드 · 스크립트에서 클립 요청**: 이 PC 안의 프로그램이 이벤트를 보내면 클립으로 저장합니다. 쓰는 법은 README 에 있습니다.
+- 게임이 꺼져 있을 때는 프로그램 목록만 가끔 보고, 게임을 켜야 연결합니다.
+- 자동 클립의 이벤트 이름표가 클립 보관함에서도 모두 보입니다.
+
+---
+- **Auto clips in many more games**: over 50 racing, rhythm, shooter, RPG, card and other games were added. All of them are **experimental** and off by default. They were built from public documents and samples, and saving a clip in the real games has not been confirmed yet. Turn one on, try it, and tell us if it does not work.
+- **A list of games**: find a game on the Auto clips page and turn it on or off. [Settings] shows which events to save and what to do, and [Check connection] checks it right away.
+- **Korean rhythm games**: EZ2ON REBOOT : R knows new records and finished songs. DJMAX RESPECT V, together with Overmax, knows perfect play, max combo, new records and a target accuracy. Clips run from the start of the song to the result screen, and ReNow tells you how much longer the replay length needs to be.
+- **More from the games that already worked**: assists, objective steals, void grubs and wins in League of Legends; headshots, double kills, assists and round wins in CS2; deaths, assists, the Aegis and wins in Dota 2; long, bicycle, backwards, turtle, hoops, pool shot and overtime goals in Rocket League, and more
+- You can now pick the events for CS2 and Dota 2. Saving deaths in CS2 used to follow the League of Legends setting. Your current choice is carried over.
+- Double kill to Rampage in Dota 2 now only count kills made shortly after each other. To use the Aegis event, press [Install config file into the game] again.
+- Fixed the same Rocket League goal possibly being saved again during its replay. In F1 22 and earlier, overtakes are found from position changes.
+- **Clips from mods and scripts**: a program on this PC can send an event and ReNow saves a clip. See the README for how to use it.
+- With no game running, ReNow only looks at the list of programs now and then, and connects when a game starts.
+- All auto clip event labels now show in the clip library too.
+
 ## 1.8.0 (2026-12-22) — 편집 창 소리 믹서 · Sound mixer in the editor
 - **편집 창에 소리 믹서**: 저장한 영상을 '빠른 공유 · 편집' 으로 열면 오른쪽에서 **내 마이크 · 게임 · 디스코드** 소리를 따로 0~200% 로 조절하거나 끌 수 있습니다. 재생하면서 움직이면 바로 들리고, 원본은 그대로 두고 만드는 영상에만 적용됩니다.
 - **소리를 따로 담아 둡니다**: 앞으로 저장하는 영상에는 편집용 소리가 파일 안에 숨겨져 들어갑니다. 일반 재생기에서는 지금처럼 하나로 들립니다. 디스코드 소리는 게임 소리에서 자동으로 떼어 냅니다. 오디오 › 오디오 트랙 · 품질 에서 끄거나 따로 담을 앱을 바꿀 수 있습니다.
