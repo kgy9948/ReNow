@@ -379,7 +379,7 @@ namespace ReplayLite
                 void W(byte[] b) => ms.Write(b, 0, b.Length);
                 W(El(0x1A45DFA3, El(0x4286, U(1)), El(0x42F7, U(1)), El(0x42F2, U(4)), El(0x42F3, U(8)), El(0x4282, S("matroska")), El(0x4287, U(4)), El(0x4285, U(2))));
                 Id(ms, 0x18538067); W(new byte[] { 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF });   // 길이 모름 (실시간)
-                W(El(0x1549A966, El(0x2AD7B1, U(1000)), El(0x4D80, S("ReNow")), El(0x5741, S("ReNow"))));
+                W(El(0x1549A966, El(0x2AD7B1, U(1000)), El(0x4D80, S("Rewynd")), El(0x5741, S("Rewynd"))));
                 W(El(0x1654AE6B, El(0xAE, El(0xD7, U(1)), El(0x73C5, U(1)), El(0x83, U(1)), El(0x9C, U(0)), El(0x86, S("V_UNCOMPRESSED")),
                     El(0x23E383, U((long)Math.Round(1e9 / fps))), El(0xE0, El(0xB0, U(w)), El(0xBA, U(h)), El(0x2EB524, S("NV12"))))));
                 return ms.ToArray();

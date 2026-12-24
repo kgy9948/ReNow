@@ -90,7 +90,7 @@ namespace NamuLabs
                 Button Btn(string s, bool primary)
                 {
                     var b = new Button { Text = s, AutoSize = true, MinimumSize = new Size(88, 34), FlatStyle = FlatStyle.Flat, Margin = new Padding(8, 0, 0, 0), Padding = new Padding(10, 0, 10, 0),
-                        BackColor = primary ? info.Accent : field, ForeColor = primary ? Color.White : text, UseVisualStyleBackColor = false };
+                        BackColor = primary ? info.Accent : field, ForeColor = primary ? (info.Dark ? Color.FromArgb(16, 17, 20) : Color.White) : text, UseVisualStyleBackColor = false };
                     b.FlatAppearance.BorderColor = primary ? info.Accent : (info.Dark ? Color.FromArgb(70, 70, 74) : Color.FromArgb(205, 205, 210));
                     return b;
                 }

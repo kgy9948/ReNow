@@ -70,7 +70,7 @@ namespace ReplayLite
     public static class AutoStart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        const string Name = "ReNow";
+        const string Name = "Rewynd";
 
         public static void Apply(bool enable)
         {
@@ -109,7 +109,7 @@ namespace ReplayLite
             string zip = Path.Combine(Path.GetTempPath(), "renow_ffmpeg.zip");
             using (var wc = new WebClient())
             {
-                wc.Headers.Add("User-Agent", "ReNow");
+                wc.Headers.Add("User-Agent", "Rewynd");
                 wc.DownloadProgressChanged += (o, e) => progress?.Report(e.ProgressPercentage);
                 await wc.DownloadFileTaskAsync(new Uri(Url), zip);
             }

@@ -78,7 +78,7 @@ namespace ReplayLite.UI
             A("폴더에서 보기", "", c => { Process.Start("explorer.exe", "/select,\"" + c.Path + "\""); return Task.CompletedTask; });
             A("휴지통으로", "", c =>
             {
-                if (I18n.Box(this, Path.GetFileName(c.Path) + "\n\n이 클립을 휴지통으로 옮길까요?", "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return Task.CompletedTask;
+                if (I18n.Box(this, Path.GetFileName(c.Path) + "\n\n이 클립을 휴지통으로 옮길까요?", "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return Task.CompletedTask;
                 ClipLibrary.Recycle(c.Path); _selClip = null; RefreshClips(); Done("휴지통으로 옮겼습니다.");
                 return Task.CompletedTask;
             }, BtnKind.Danger);

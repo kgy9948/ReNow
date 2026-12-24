@@ -1,6 +1,8 @@
 <div align="center">
 
-# ⏺️ ReNow
+# ⏺️ Rewynd
+
+(옛 이름: ReNow · formerly ReNow)
 
 **OBS 리플레이 버퍼만 떼어 낸 초경량 "방금 그 장면" 녹화기**
 *A tiny instant-replay recorder for Windows: keep the last N seconds in RAM, save them with one hotkey*
@@ -12,11 +14,11 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
 ![Encoders](https://img.shields.io/badge/HW-NVENC%20%7C%20AMF%20%7C%20QSV-76B900)
-![Version](https://img.shields.io/badge/version-1.3.0-orange)
+![Version](https://img.shields.io/badge/version-1.11.0-orange)
 
-<img src="docs/images/home.png" width="85%" alt="ReNow 홈">
+<img src="docs/images/home.png" width="85%" alt="Rewynd 홈">
 
-**[🌐 웹사이트](https://kgy9948.github.io/ReNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/ReNow/releases/latest)**
+**[🌐 웹사이트](https://kgy9948.github.io/Rewynd/)** · **[⬇ 다운로드](https://github.com/kgy9948/Rewynd/releases/latest)**
 
 [기능](#-기능) · [스크린샷](#-스크린샷) · [설치](#-설치) · [사용법](#%EF%B8%8F-사용법) · [직접 빌드](#%EF%B8%8F-직접-빌드) · [변경 사항](CHANGELOG.md) · [English](#-english)
 
@@ -37,12 +39,12 @@
 |---|---|
 | ⏪ **리플레이 버퍼** | 15초–5분, 단축키 한 번(기본 `Ctrl + Alt + F10`)으로 저장. 재인코딩 없이 보통 1초 이내 |
 | ✂️ **짧게 저장** | 별도 단축키로 최근 15초만 (`Ctrl + Alt + F9`) |
-| ⏺️ **녹화** | 홈의 **녹화 시작 · 일시정지(이어서 녹화) · 녹화 종료** 단추로 처음부터 끝까지 녹화 (`Ctrl + Alt + F11` 시작/종료, `Ctrl + Alt + F12` 일시정지). 버퍼와 같은 인코딩을 그대로 파일로 써서 인코더를 하나 더 돌리지 않음. 홈 · 트레이 · DeckNow 에서도 |
+| ⏺️ **녹화** | 홈의 **녹화 시작 · 일시정지(이어서 녹화) · 녹화 종료** 단추로 처음부터 끝까지 녹화 (`Ctrl + Alt + F11` 시작/종료, `Ctrl + Alt + F12` 일시정지). 버퍼와 같은 인코딩을 그대로 파일로 써서 인코더를 하나 더 돌리지 않음. 홈 · 트레이 · TapDeck 에서도 |
 | 🔖 **킬 책갈피** | 배틀그라운드를 처음부터 끝까지 녹화하면 내 킬 자리에 책갈피가 달립니다 (경기에서 나온 뒤 · 게임 설정의 리플레이 저장 필요). 편집 창에서 이전 킬 `,` · 다음 킬 `.` 로 이동하고, **킬 장면만 남기기** 로 한 영상을 만듭니다 |
 | 📸 **스크린샷** | 지금 녹화되는 화면(버퍼의 마지막 장면)을 PNG · JPG 로 (`Ctrl + Alt + F7`). 버퍼가 꺼져 있으면 앞 창의 모니터 |
 | ⏳ **저장 지연** | 단축키를 누른 뒤 N초를 더 담고 저장 (방금 장면의 결말까지) |
 | 🎙️ **푸시 투 토크** | 키를 누르는 동안만 마이크 녹음 · 또는 누르는 동안 음소거 |
-| 🧹 **저장 공간 관리** | 최대 용량 · 보관 기간을 넘으면 ReNow 가 저장한 오래된 클립부터 휴지통으로, 여유 공간 부족 알림 |
+| 🧹 **저장 공간 관리** | 최대 용량 · 보관 기간을 넘으면 Rewynd 가 저장한 오래된 클립부터 휴지통으로, 여유 공간 부족 알림 |
 | 🧪 **실험실** | 큰 소리 자동 클립 · 자리 비움 시 버퍼 멈춤 · 슬로 모션 사본 · 저장하면 클립보드에 · **시스템 튜닝**(FFmpeg 고성능 GPU · 백그라운드 1ms 타이머 · MMCSS 녹음 우선 — 켤 때 경고, 원래 값 백업 · 정확히 복원, '모두 되돌리기') (모두 기본 꺼짐) |
 | 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) · **캡처보드 · 웹캠** (콘솔 · 카메라 리플레이) |
 | 🧩 **녹화 레이아웃** | 게임 · 모니터 화면과 카메라 · 캡처보드를 끌어서 옮기고 손잡이로 크기를 바꿔 한 영상으로. 결과 비율 16:9 · 9:16 · 1:1 · 4:5 · 직접 입력, 맞춤선 · 앞뒤 순서 · 되돌리기 · 배치 저장 (기본 꺼짐) |
@@ -53,9 +55,9 @@
 | ⚡ **자동 클립** | 리그 오브 레전드 · CS2 · Dota 2 · 로켓 리그 · F1 의 이벤트(킬 · 멀티킬 · 골 · 추월 …)에서 자동 저장. 그 밖의 게임은 **시험 단계**로 넣어 두었습니다 (기본 꺼짐, [목록](#-자동-클립)) |
 | 🗂️ **클립 보관함** | 재생 · 다듬기 · 디스코드 웹훅으로 보내기(용량 초과 시 자동 압축) |
 | 📤 **빠른 공유 · 편집** | 여러 구간 자르기 · 빼기, 화면 일부만 자르기(16:9 · 9:16 · 1:1 · 4:5), **소리 믹서**(2채널 녹화로 저장한 영상의 내 마이크 / 게임 소리를 따로 0~200%), 소리 있는 미리 보기 → 파일 · 디스코드(무료 · 니트로) · 카카오톡 · 유튜브 · 쇼츠 · 릴스 · 틱톡 · X · GIF 에 맞춰 만들고, 클립보드에 넣거나 업로드 페이지를 엶. '전송 후 삭제'를 켜면 만든 파일을 1분 뒤 휴지통으로 |
-| 🕹️ **ReNow 오버레이** | 단축키(기본 `Ctrl + Alt + O`)로 게임 위에 여는 패널: 상태 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료/다시 시작. 보일 칸과 바꿀 설정을 고르고, 뒤 화면은 블러 · 어둡게 · 까맣게 · 그대로 (기본 꺼짐) |
+| 🕹️ **Rewynd 오버레이** | 단축키(기본 `Ctrl + Alt + O`)로 게임 위에 여는 패널: 상태 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료/다시 시작. 보일 칸과 바꿀 설정을 고르고, 뒤 화면은 블러 · 어둡게 · 까맣게 · 그대로 (기본 꺼짐) |
 | 🔔 **저장 알림** | 화면 9곳 중 원하는 위치에, 알림 카드 · '클립 완료!' · 아이콘만 · 표시 안 함. 알림 · 오버레이는 녹화에 찍히지 않음 |
-| 📱 **DeckNow 연동** | 로컬 API로 태블릿 컴패니언 앱에서 저장 · 재생 · 믹서 조절 |
+| 📱 **TapDeck 연동** | 로컬 API로 태블릿 컴패니언 앱에서 저장 · 재생 · 믹서 조절 |
 | 🎨 **테마 12종** | Windows 11 Fluent · Windows 10 · Aero · Luna · macOS 풍 등 |
 | 🪶 **가벼움** | 실행 파일 약 640KB, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리 반환 |
 | 🐞 **버그 리포트 · 문의 · 후원** | 일반 › 정보에서 개인정보를 가린 로그 ZIP 과 요약 메일을 만들고, 이메일 · X · 후원으로 바로 갑니다 |
@@ -80,15 +82,15 @@
 
 ### 외부 이벤트 (모드 · 스크립트)
 
-모드나 스크립트가 이 PC 안에서 클립을 요청할 수 있습니다. 포트와 키는 설정 › 연동 · 공유, 또는 `%APPDATA%\ReNow\api.json` 에 있습니다.
+모드나 스크립트가 이 PC 안에서 클립을 요청할 수 있습니다. 포트와 키는 설정 › 연동 · 공유, 또는 `%APPDATA%\Rewynd\api.json` 에 있습니다.
 
 ```powershell
-$a = Get-Content "$env:APPDATA\ReNow\api.json" -Raw | ConvertFrom-Json
+$a = Get-Content "$env:APPDATA\Rewynd\api.json" -Raw | ConvertFrom-Json
 $b = [Text.Encoding]::UTF8.GetBytes('{ "game": "R.E.P.O.", "event": "Extracted", "name": "탈출 성공" }')
 Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers @{ 'X-Api-Key' = $a.key } -ContentType 'application/json' -Body $b
 ```
 
-- `event` 는 꼭 필요하고 24자까지(글자 · 숫자 · 띄어쓰기 · `-` `_`), 파일 이름 뒤에 붙습니다. `Kill` · `Win` · `BossKill` 처럼 ReNow 가 아는 이름이면 그 이름으로 보입니다. `game` 은 60자, `name` 은 40자까지.
+- `event` 는 꼭 필요하고 24자까지(글자 · 숫자 · 띄어쓰기 · `-` `_`), 파일 이름 뒤에 붙습니다. `Kill` · `Win` · `BossKill` 처럼 Rewynd 가 아는 이름이면 그 이름으로 보입니다. `game` 은 60자, `name` 은 40자까지.
 - 10초에 10번까지 받습니다. 자동 클립이 꺼져 있으면 `409`, 너무 잦으면 `429` 를 돌려줍니다.
 - FiveM 은 서버 쪽 리소스가 있어야 합니다.
 
@@ -112,12 +114,12 @@ Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers 
 
 ## 📥 설치
 
-1. [Releases](https://github.com/kgy9948/ReNow/releases/latest)에서 둘 중 하나를 받습니다.
-   - **`ReNow-<버전>-Setup.exe`** (권장): '나만'(관리자 권한 없이) 또는 '모든 사용자'로 설치, 시작 메뉴 · Windows 설정 › 앱 목록에 등록. 지울 때는 Windows 설정 › 앱 › ReNow › 제거.
-   - **`ReNow-<버전>-Portable.zip`**: 원하는 폴더에 풀고 바로 실행. 설정 · 기록은 그 폴더의 `data` 에 저장 (`portable.txt` 가 있을 때).
+1. [Releases](https://github.com/kgy9948/Rewynd/releases/latest)에서 둘 중 하나를 받습니다.
+   - **`Rewynd-<버전>-Setup.exe`** (권장): '나만'(관리자 권한 없이) 또는 '모든 사용자'로 설치, 시작 메뉴 · Windows 설정 › 앱 목록에 등록. 지울 때는 Windows 설정 › 앱 › Rewynd › 제거.
+   - **`Rewynd-<버전>-Portable.zip`**: 원하는 폴더에 풀고 바로 실행. 설정 · 기록은 그 폴더의 `data` 에 저장 (`portable.txt` 가 있을 때).
    - 다음부터는 홈의 **업데이트 확인** 에서 받기 · 설치 · 다시 열기까지 앱 안에서 끝납니다 (설치판 · 포터블판 모두, 녹화 중에는 설치하지 않음).
-2. `ReNow.exe`를 실행합니다. 처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg → 단축키 → 캡처 대상을 차례로 안내합니다. FFmpeg가 없으면 설정 › 일반 › **자동 다운로드**를 누르세요 (`%LOCALAPPDATA%\ReNow\ffmpeg`에 설치).
-3. 게임을 하다가 `Ctrl + Alt + F10` → `동영상\ReNow`에 저장됩니다.
+2. `Rewynd.exe`를 실행합니다. 처음 켜면 초기 설정이 언어 → 저장 폴더 → FFmpeg → 단축키 → 캡처 대상을 차례로 안내합니다. FFmpeg가 없으면 설정 › 일반 › **자동 다운로드**를 누르세요 (`%LOCALAPPDATA%\Rewynd\ffmpeg`에 설치).
+3. 게임을 하다가 `Ctrl + Alt + F10` → `동영상\Rewynd`에 저장됩니다.
 
 > [!NOTE]
 > Windows SmartScreen이 "알 수 없는 게시자"로 막으면 **추가 정보 → 실행**을 누르세요 (코드 서명 인증서가 없는 개인 프로젝트입니다).
@@ -131,7 +133,7 @@ Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers 
 [하드웨어 인코더 NVENC / AMF / QSV]  ← GPU 직결: CPU 복사 0회
    │  (또는 x264 소프트웨어 인코딩)
    ▼  MPEG-TS (stdout 파이프)
-[ReNow 메모리 링 버퍼] ─ 키프레임(2초) 단위로 보관, 오래된 것부터 버림. 디스크 쓰기 없음
+[Rewynd 메모리 링 버퍼] ─ 키프레임(2초) 단위로 보관, 오래된 것부터 버림. 디스크 쓰기 없음
    │  단축키
    ▼
 [ffmpeg -c copy] → mp4 / mkv / mov  (재인코딩 없음, 보통 1초 이내)
@@ -150,17 +152,17 @@ Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers 
 
 - Windows 10 (1903 이상) / Windows 11
 - **FFmpeg 8.1 이상** (`gfxcapture` 필터 포함 빌드)
-  - 설정 › 일반 › **자동 다운로드**를 누르면 BtbN 빌드를 받아 `%LOCALAPPDATA%\ReNow\ffmpeg`에 설치합니다.
-  - 직접 넣으려면 `ffmpeg.exe`를 `ReNow.exe`와 같은 폴더에 두세요.
+  - 설정 › 일반 › **자동 다운로드**를 누르면 BtbN 빌드를 받아 `%LOCALAPPDATA%\Rewynd\ffmpeg`에 설치합니다.
+  - 직접 넣으려면 `ffmpeg.exe`를 `Rewynd.exe`와 같은 폴더에 두세요.
 
 ## 🕹️ 사용법
 
-1. `ReNow.exe` 실행 → 설정 창이 열립니다.
+1. `Rewynd.exe` 실행 → 설정 창이 열립니다.
 2. **캡처** 탭에서 *모니터 전체* 또는 *특정 창 / 게임*을 고릅니다.
    - 실행 중인 창 목록과 **실시간 미리보기**가 표시됩니다. ★ 표시는 게임으로 추정되는 창입니다.
    - *프로그램(exe) 기준*으로 연결하면 게임을 껐다 켜도 자동으로 다시 연결됩니다.
 3. **저장 및 적용** → 창을 닫아도 트레이에서 계속 동작합니다.
-4. 기본 단축키 **Ctrl + Alt + F10** → 최근 30초가 `동영상\ReNow`에 저장됩니다.
+4. 기본 단축키 **Ctrl + Alt + F10** → 최근 30초가 `동영상\Rewynd`에 저장됩니다.
 5. 처음부터 끝까지 남기려면 **Ctrl + Alt + F11** 로 녹화 시작, **Ctrl + Alt + F12** 로 일시정지/이어서 녹화, 다시 **Ctrl + Alt + F11** 로 종료하면 같은 폴더에 `…_녹화.mp4` 로 저장됩니다.
 
 트레이 아이콘 색: 🔴 버퍼링 중 · 🟠 대상 대기/시작 중 · ⚪ 일시정지 · 진한 빨강+! 오류
@@ -192,19 +194,19 @@ Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers 
 **필요한 것**: .NET SDK 6 이상 (대상은 .NET Framework 4.8, 참조 어셈블리는 NuGet으로 자동으로 받음)
 
 ```powershell
-git clone https://github.com/kgy9948/ReNow.git
+git clone https://github.com/kgy9948/Rewynd.git
 ```
 ```powershell
-cd ReNow
+cd Rewynd
 ```
 ```powershell
 dotnet build -c Release
 ```
 
-- 결과물: `bin\Release\net48\ReNow.exe` (+ `.exe.config`). Windows에서는 `build.bat`도 됩니다.
+- 결과물: `bin\Release\net48\Rewynd.exe` (+ `.exe.config`). Windows에서는 `build.bat`도 됩니다.
 - 실행하려면 같은 폴더에 `ffmpeg.exe`(8.1 이상, `gfxcapture` 포함)를 두거나 설정 › 일반 › **자동 다운로드**를 누르세요.
-- 설정 파일: `%APPDATA%\ReNow\settings.json` · 로그: `%LOCALAPPDATA%\ReNow\renow.log` (exe 옆에 `portable.txt`를 두면 둘 다 exe 옆 `data` 폴더)
-- 프로젝트 파일 이름(`ReplayLite.csproj`)은 옛 이름 그대로지만 결과물 이름은 `ReNow.exe`입니다.
+- 설정 파일: `%APPDATA%\Rewynd\settings.json` · 로그: `%LOCALAPPDATA%\Rewynd\renow.log` (exe 옆에 `portable.txt`를 두면 둘 다 exe 옆 `data` 폴더)
+- 프로젝트 파일 이름(`ReplayLite.csproj`)은 옛 이름 그대로지만 결과물 이름은 `Rewynd.exe`입니다.
 
 ### 자동 클립 시험
 
@@ -233,15 +235,15 @@ tests\bin\Release\net48\ReNowTests.exe
 
 ## 🌐 English
 
-**ReNow** is an instant-replay recorder for Windows 10/11, the OBS *replay buffer* on its own.
+**Rewynd** is an instant-replay recorder for Windows 10/11, the OBS *replay buffer* on its own.
 It sits in the tray, keeps the last N seconds of encoded video in a RAM ring buffer (no disk writes), and saves them with a hotkey
 using `ffmpeg -c copy` (no re-encode). It can also record from start to finish with pause and resume (`Ctrl+Alt+F11` / `Ctrl+Alt+F12`), reusing the same encoded stream. Capture uses Windows.Graphics.Capture through FFmpeg's `gfxcapture`, encoding goes straight
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, auto clips for League of Legends, CS2, Dota 2, Rocket League and F1 (many more games are included as experimental and are off by default; mods can request clips through `POST /api/event`),
-a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the DeckNow tablet companion, 12 window themes.
+a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the TapDeck tablet companion, 12 window themes.
 Since 1.2.0: a screenshot hotkey (last frame of the buffer), save delay, mic push-to-talk / push-to-mute, storage management (old clips to the Recycle Bin) and a Labs page with experimental features (all off by default). Since 1.3.0 Labs also has opt-in system tuning (FFmpeg on the high-performance GPU, 1 ms timer for background apps on Windows 11, MMCSS priority for recording audio) with a warning dialog, an exact backup/restore of the original registry values and an 'Undo all' button.
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).
 
-Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\ReNow.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.
+Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\Rewynd.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.
 
 ---
 

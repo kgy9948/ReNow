@@ -191,6 +191,8 @@ namespace ReplayLite
         [DataMember] public string GitHubRepo;
         /// <summary>시작할 때 GitHub 에서 새 버전 확인 끄기 (기본: 켜짐 · 하루 한 번)</summary>
         [DataMember] public bool NoAutoUpdateCheck;
+        /// <summary>업데이트를 설치한 뒤 ReNow 를 다시 켜지 않음 (기본: 다시 켬)</summary>
+        [DataMember] public bool NoRelaunch;
         /// <summary>앱을 켤 때 부팅 애니메이션을 보지 않음</summary>
         [DataMember] public bool NoBootAnim;
         [DataMember] public long LastUpdateCheckTicks;   // UTC ticks (DateTime 은 JSON 직렬화가 시간대에 따라 깨질 수 있어 숫자로)

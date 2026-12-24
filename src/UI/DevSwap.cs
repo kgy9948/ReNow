@@ -37,7 +37,7 @@ namespace ReplayLite.UI
             EnumWindows((h, l) =>
             {
                 GetWindowThreadProcessId(h, out int p); if (p != Pid || !IsWindowVisible(h)) return true;
-                var sb = new StringBuilder(16); GetWindowText(h, sb, 16); if (sb.ToString() != "ReNow") return true;
+                var sb = new StringBuilder(16); GetWindowText(h, sb, 16); if (sb.ToString() != "Rewynd") return true;
                 if (DwmGetWindowAttribute(h, 14, out int c, 4) == 0 && c != 0) return true;
                 n++; return true;
             }, IntPtr.Zero);

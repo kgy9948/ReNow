@@ -51,6 +51,7 @@ namespace ReplayLite
                 try { _http.Prefixes.Add($"http://127.0.0.1:{Port}/"); } catch { }
                 _http.BeginGetContext(OnContext, _http);
                 File.WriteAllText(ApiFilePath, MiniJson.Write(MiniJson.O("port", Port, "key", s.ApiKey, "pid", System.Diagnostics.Process.GetCurrentProcess().Id, "version", Version)), Encoding.UTF8);
+                OldApiFile(s);
                 Error = "";
                 Log.Write("API 시작: http://localhost:" + Port);
             }
@@ -63,7 +64,24 @@ namespace ReplayLite
             }
         }
 
-        static void TryDeleteApiFile() { try { File.Delete(ApiFilePath); } catch { } }
+        static void TryDeleteApiFile() { foreach (var f in new[] { ApiFilePath, OldApiPath }) try { if (File.Exists(f)) File.Delete(f); } catch { } }
+        /// <summary>아직 새 이름을 모르는 버전의 TapDeck(DeckNow) · GripOn(ControlNow) 이 읽는 옛 자리. 옛 설정 폴더 정리(30초)가 끝난 뒤에 씀</summary>
+        static string OldApiPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Brand.Was + Program.Profile, "api.json");
+        void OldApiFile(AppSettings s)
+        {
+            int port = Port; string key = s.ApiKey; var mine = _http;
+            System.Threading.Tasks.Task.Delay(45000).ContinueWith(_ =>
+            {
+                try
+                {
+                    if (!ReferenceEquals(mine, _http) || string.Equals(OldApiPath, ApiFilePath, StringComparison.OrdinalIgnoreCase)) return;
+                    if (File.Exists(Path.Combine(Path.GetDirectoryName(ApiFilePath), ".takeover"))) return;   // 옛 설정 폴더를 아직 정리하지 못함: 건드리지 않음 (다음에 켤 때)
+                    Directory.CreateDirectory(Path.GetDirectoryName(OldApiPath));
+                    File.WriteAllText(OldApiPath, MiniJson.Write(MiniJson.O("port", port, "key", key, "pid", System.Diagnostics.Process.GetCurrentProcess().Id, "version", Version)), Encoding.UTF8);
+                }
+                catch { }
+            });
+        }
 
         public void Stop()
         {

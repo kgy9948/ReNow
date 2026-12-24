@@ -97,8 +97,8 @@ namespace ReplayLite.UI
             {
                 Name = "심플 라이트", Description = "깔끔한 평면 · 라이트 (기본)", Chrome = Chrome.Modern,
                 Window = C(0xF5F6FA), Surface = C(0xFFFFFF), Surface2 = C(0xF0F1F6), Border = C(0xE3E5EC),
-                Text = C(0x15171C), SubText = C(0x6A6F7E), Accent = C(0x5B5BF0), AccentText = Color.White, AccentHover = C(0x6D6DF4),
-                Sidebar = C(0xFFFFFF), Sidebar2 = C(0xFFFFFF), SidebarText = C(0x4B5060), SidebarSel = C(0xEEEEFD), SidebarSelText = C(0x3F3FD8),
+                Text = C(0x15171C), SubText = C(0x6A6F7E), Accent = C(0xCF2B4E), AccentText = Color.White, AccentHover = C(0xD9486A),
+                Sidebar = C(0xFFFFFF), Sidebar2 = C(0xFFFFFF), SidebarText = C(0x4B5060), SidebarSel = C(0xFCEBEF), SidebarSelText = C(0xB52443),
                 TitleBar = C(0xFFFFFF), TitleBar2 = C(0xFFFFFF), TitleText = C(0x15171C),
                 Input = C(0xFFFFFF), InputBorder = C(0xDADDE6), InputText = C(0x15171C), Hover = C(0xF0F1F6), Pressed = C(0xE6E8EF),
                 Radius = 8, CardRadius = 12, TitleHeight = 38, FontName = "Segoe UI", FontSize = 9.5f, Switches = true
@@ -107,7 +107,7 @@ namespace ReplayLite.UI
             {
                 Name = "심플 다크", Description = "깔끔한 평면 · 다크 (기본)", Chrome = Chrome.Modern, Dark = true,
                 Window = C(0x111215), Surface = C(0x1B1C21), Surface2 = C(0x24262D), Border = C(0x2E3038),
-                Text = C(0xECECF1), SubText = C(0x9A9CAA), Accent = C(0x7C5CFF), AccentText = Color.White, AccentHover = C(0x8F74FF),
+                Text = C(0xECECF1), SubText = C(0x9A9CAA), Accent = C(0xE2748B), AccentText = C(0x101114), AccentHover = C(0xE98BA0),
                 Sidebar = C(0x0C0D10), Sidebar2 = C(0x0C0D10), SidebarText = C(0xA9ABB8), SidebarSel = C(0x1F2027), SidebarSelText = C(0xFFFFFF),
                 TitleBar = C(0x0C0D10), TitleBar2 = C(0x0C0D10), TitleText = C(0xECECF1),
                 Input = C(0x24262D), InputBorder = C(0x363945), InputText = C(0xECECF1), Hover = C(0x2A2C34), Pressed = C(0x32343D),

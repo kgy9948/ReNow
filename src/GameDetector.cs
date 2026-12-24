@@ -54,7 +54,7 @@ namespace ReplayLite
             "discord.exe", "kakaotalk.exe", "slack.exe", "teams.exe", "ms-teams.exe", "zoom.exe", "obs64.exe",
             "vlc.exe", "mpc-hc64.exe", "potplayermini64.exe", "potplayer.exe", "spotify.exe", "code.exe",
             "devenv.exe", "explorer.exe", "notepad.exe", "powerpnt.exe", "winword.exe", "excel.exe",
-            "replaylite.exe", "renow.exe", "pclinkhost.exe", "decknow.exe", "steamwebhelper.exe", "steam.exe", "epicgameslauncher.exe",
+            "replaylite.exe", "renow.exe", "rewynd.exe", "pclinkhost.exe", "decknow.exe", "tapdeck.exe", "steamwebhelper.exe", "steam.exe", "epicgameslauncher.exe",
             "riotclientux.exe", "riotclientservices.exe", "battle.net.exe", "leagueclientux.exe", "leagueclient.exe",
             "claude.exe", "vrchat.exe_"
         };

@@ -237,7 +237,7 @@ namespace ReplayLite.UI
                     src = EditTracks.Open(_s, _path);
                     if (src == null || src.Plain || _ocx == null) return;
                     url = null;
-                    string dir = Path.Combine(Path.GetTempPath(), "ReNow-preview");
+                    string dir = Path.Combine(Path.GetTempPath(), "Rewynd-preview");
                     Directory.CreateDirectory(dir);
                     foreach (var old in Directory.GetFiles(dir)) try { if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddHours(-12)) File.Delete(old); } catch { }
                     string dst = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(_path));
@@ -612,7 +612,7 @@ namespace ReplayLite.UI
             var spec = QuickShare.SpecFor(tg, Kept(), _crop, _src);
             if (tg.MaxSeconds > 0 && spec.Duration > tg.MaxSeconds)
             {
-                if (I18n.Box(this, I18n.T($"{tg.Name} 길이 한도({tg.MaxSeconds}초)를 넘습니다. 그래도 만들까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (I18n.Box(this, I18n.T($"{tg.Name} 길이 한도({tg.MaxSeconds}초)를 넘습니다. 그래도 만들까요?"), "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
             spec.Mix = CurrentMix();
             Pause();

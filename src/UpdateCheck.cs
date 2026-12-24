@@ -18,9 +18,9 @@ namespace ReplayLite
     /// </summary>
     public static class UpdateCheck
     {
-        public const string Repo = "kgy9948/ReNow";
+        public const string Repo = "kgy9948/Rewynd";
         public const string RepoUrl = "https://github.com/" + Repo;
-        public const string App = "ReNow";
+        public const string App = "Rewynd";
 
         public sealed class Release
         {

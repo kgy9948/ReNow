@@ -433,7 +433,7 @@ namespace ReplayLite.UI
         {
             if (_appList == null || _appList.IsDisposed) return;
             _appList.Controls.Clear();
-            var apps = AudioDevices.ListAudioApps().Where(a => !a.Exe.Equals("ReplayLite.exe", StringComparison.OrdinalIgnoreCase) && !a.Exe.Equals("ReNow.exe", StringComparison.OrdinalIgnoreCase)).Take(24).ToList();
+            var apps = AudioDevices.ListAudioApps().Where(a => !a.Exe.Equals("ReplayLite.exe", StringComparison.OrdinalIgnoreCase) && !a.Exe.Equals("Rewynd.exe", StringComparison.OrdinalIgnoreCase)).Take(24).ToList();
             if (apps.Count == 0) { _appList.Controls.Add(L.Text("소리를 내는 앱이 없습니다.", true)); return; }
             var cur = new HashSet<string>((_s.AudioApps ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
             foreach (var a in apps)
@@ -617,11 +617,11 @@ namespace ReplayLite.UI
                 Row(rl, "녹화 CPU 우선순위", Combo(200, _s.ResFfPriority, v => _s.ResFfPriority = v, pri.Cast<object>().ToArray()));
                 Row(rl, "녹화 GPU 우선순위", L.Stack(Combo(200, _s.ResGpuPriority, v => _s.ResGpuPriority = v, pri.Cast<object>().ToArray()),
                     L.Text("게임이 GPU 를 다 써도 녹화 인코더가 밀리지 않게 합니다 (Windows GPU 스케줄러).", true)));
-                Row(rl, "ReNow 우선순위", Combo(200, _s.ResSelfPriority, v => _s.ResSelfPriority = v, pri.Cast<object>().ToArray()));
+                Row(rl, "Rewynd 우선순위", Combo(200, _s.ResSelfPriority, v => _s.ResSelfPriority = v, pri.Cast<object>().ToArray()));
                 Row(rl, "CPU 코어", L.Stack(Combo(260, Math.Max(0, Array.IndexOf(SystemTuning.CoreModes, _s.ResCores)), v => _s.ResCores = SystemTuning.CoreModes[v], SystemTuning.CoreNames.Cast<object>().ToArray()),
                     L.Text(SystemTuning.IsHybrid ? SystemTuning.CoreSummary() : "이 CPU 는 코어 종류가 하나라 바뀌지 않습니다 (" + SystemTuning.CoreSummary() + ")", true)));
                 Row(rl, "전원 관리 (녹화 중)", L.Stack(Combo(260, Math.Max(0, Array.IndexOf(SystemTuning.PowerModes, _s.ResPower)), v => _s.ResPower = SystemTuning.PowerModes[v], SystemTuning.PowerNames.Cast<object>().ToArray()),
-                    L.Text("버퍼가 켜져 있는 동안만 바꾸고, 버퍼를 끄거나 ReNow 를 끄면 원래대로 되돌립니다.", true)));
+                    L.Text("버퍼가 켜져 있는 동안만 바꾸고, 버퍼를 끄거나 Rewynd 를 끄면 원래대로 되돌립니다.", true)));
                 Row(rl, "그 밖에", L.Stack(
                     Switch("CBR 강제 (메모리 사용량 일정)", _s.ResCbr, v => _s.ResCbr = v),
                     Switch("쉬는 동안 Windows 효율 모드", _s.ResEco, v => _s.ResEco = v),
@@ -634,9 +634,9 @@ namespace ReplayLite.UI
             dvr.CheckedChanged += (o, e) =>
             {
                 try { SystemTuning.SetGameDvr(dvr.Checked); Log.Write("Windows 게임 바 녹화: " + (dvr.Checked ? "켬" : "끔")); }
-                catch (Exception ex) { MessageBox.Show(this, ex.Message, "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             };
-            Row(rl, "게임 바", L.Stack(dvr, L.Text("켜져 있으면 Windows 도 같이 녹화해 GPU 를 두 번 씁니다. ReNow 를 쓴다면 끄는 것을 권장 (바로 적용 · 언제든 다시 켤 수 있음).", true)));
+            Row(rl, "게임 바", L.Stack(dvr, L.Text("켜져 있으면 Windows 도 같이 녹화해 GPU 를 두 번 씁니다. Rewynd 를 쓴다면 끄는 것을 권장 (바로 적용 · 언제든 다시 켤 수 있음).", true)));
             Row(rl, "지금", L.Text((string.IsNullOrEmpty(ResourceLimits.LastNote) ? "버퍼를 켜면 여기에 적용된 내용이 표시됩니다" : ResourceLimits.LastNote)
                 + " · 전원: " + SystemTuning.PowerNow() + (string.IsNullOrEmpty(ResourceLimits.PowerNote) ? "" : " (" + ResourceLimits.PowerNote + ")"), true));
         }
@@ -684,7 +684,7 @@ namespace ReplayLite.UI
                 var name = p.Name;
                 del.Click += (s, e) =>
                 {
-                    if (I18n.Box(this, I18n.T("'" + name + "' 프리셋을 지울까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                    if (I18n.Box(this, I18n.T("'" + name + "' 프리셋을 지울까요?"), "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                     QualityPresets.Delete(_s, name); MarkDirty(); ShowPage("record");
                 };
                 mine.Controls.Add(del);
@@ -776,7 +776,7 @@ namespace ReplayLite.UI
             Row(h, "스크린샷", L.Row(HotkeyInput((Keys)_s.HotkeyShotKeys, k => _s.HotkeyShotKeys = (int)k),
                 Combo(110, _s.ShotFormat == "jpg" ? 1 : 0, v => _s.ShotFormat = v == 1 ? "jpg" : "png", "PNG", "JPG")));
             Span(h, L.Text("스크린샷은 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 그림으로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다.", true, 760));
-            Row(h, "오버레이 열기", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("ReNow 오버레이를 켰을 때만 (오버레이 · 알림 페이지)")));
+            Row(h, "오버레이 열기", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("Rewynd 오버레이를 켰을 때만 (오버레이 · 알림 페이지)")));
 
             var fl = Card(f, "파일");
             var dir = Input(_s.SaveDirectory, v => { _s.SaveDirectory = v.Trim(); UpdateNamePreview(); }, 380);
@@ -805,7 +805,7 @@ namespace ReplayLite.UI
             UpdateNamePreview();
 
             var st = Card(f, "저장 공간 관리");
-            Span(st, L.Text("ReNow 가 저장한 클립 · 녹화 · 스크린샷만 정리합니다 (같은 폴더의 다른 파일은 건드리지 않음). 지우지 않고 휴지통으로 옮깁니다.", true, 760));
+            Span(st, L.Text("Rewynd 가 저장한 클립 · 녹화 · 스크린샷만 정리합니다 (같은 폴더의 다른 파일은 건드리지 않음). 지우지 않고 휴지통으로 옮깁니다.", true, 760));
             Row(st, "최대 용량", L.Row(Number(0, 10000, _s.StorageMaxGB, v => _s.StorageMaxGB = v, 110, 10), Unit("GB (넘으면 오래된 클립부터 휴지통으로 · 0 = 끔)")));
             Row(st, "보관 기간", L.Row(Number(0, 3650, _s.StorageMaxDays, v => _s.StorageMaxDays = v, 110, 1), Unit("일 (이보다 오래된 클립은 휴지통으로 · 0 = 끔)")));
             Row(st, "녹화 파일", Switch("녹화 파일(…_녹화)은 정리하지 않고 남겨 두기", _s.StorageKeepRecordings, v => _s.StorageKeepRecordings = v));
@@ -815,11 +815,11 @@ namespace ReplayLite.UI
             check.Click += (s, e) =>
             {
                 var rm = Storage.Plan(_s, out long total, out int tracked);
-                plan.Text = I18n.T($"ReNow 가 저장한 파일 {tracked}개 · {Storage.Gb(total)}") + "\n" +
+                plan.Text = I18n.T($"Rewynd 가 저장한 파일 {tracked}개 · {Storage.Gb(total)}") + "\n" +
                             (Storage.Enabled(_s) ? I18n.T($"지금 설정이면 {rm.Count}개 ({Storage.Gb(rm.Sum(x => x.Length))})를 휴지통으로 옮깁니다.") : I18n.T("정리가 꺼져 있습니다 (최대 용량 · 보관 기간이 0)."));
             };
             Row(st, "", L.Stack(check, plan));
-            Span(st, L.Text("ReNow 1.2.0 부터 저장한 파일만 기록되어 정리 대상이 됩니다. 만든 지 10분이 안 된 파일은 정리하지 않습니다.", true, 760));
+            Span(st, L.Text("Rewynd 1.2.0 부터 저장한 파일만 기록되어 정리 대상이 됩니다. 만든 지 10분이 안 된 파일은 정리하지 않습니다.", true, 760));
         }
 
         Control HotkeyInput(Keys value, Action<Keys> set)

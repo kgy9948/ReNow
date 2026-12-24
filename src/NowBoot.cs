@@ -205,7 +205,8 @@ internal sealed class BootCover : Control
                 if (_app != null) { g.CompositingMode = CompositingMode.SourceCopy; g.DrawImageUnscaled(_app, 0, 0); g.CompositingMode = CompositingMode.SourceOver; }
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 using (var p = new GraphicsPath(FillMode.Alternate)) { p.AddRectangle(new RectangleF(-2, -2, Width + 4, Height + 4)); p.AddEllipse(cx - hole, cy - hole, hole * 2, hole * 2); g.FillPath(back, p); }
-                using (var p = new Pen(BootLogo.A(_logo.Light, 0.95f * (1 - open)), Math.Max(1, u * 5 * (1 - open)))) g.DrawEllipse(p, cx - hole, cy - hole, hole * 2, hole * 2);
+                using (var p = new Pen(BootLogo.A(_logo.Light, 0.95f * (1 - open)), Math.Max(1, u * 5 * (1 - open)))) 
+                    for (int i = 0; i < (_logo.Rings ? 3 : 1); i++) { float h = hole + i * u * 9; p.Color = BootLogo.A(i == 0 ? _logo.Light : _logo.Dark, (0.95f - 0.28f * i) * (1 - open)); g.DrawEllipse(p, cx - h, cy - h, h * 2, h * 2); }   // 나이테처럼 퍼짐
             }
         }
         // 작은 로고: 톡 나타나고, 화면이 열릴 때 살짝 커지며 사라짐
@@ -247,13 +248,15 @@ internal sealed class BootCover : Control
 
 /// <summary>로고 움직임. 부품 한 줄 = "종류|도형(SVG path, 아이콘 격자 108)|움직임;움직임…"
 /// 종류: S 선 · F 채움 · W 뒤로 퍼지는 물결(도형 자리에 시작 시각).
+/// 나이테 아이콘: T#RRGGBB 타일 모양과 바탕색 · #RRGGBB 그 색으로 채운 조각(짝수-홀수 채움). T 가 있으면 그러데이션 타일과 0.88 축소를 쓰지 않음.
 /// 움직임: "속성 시작ms 끝ms 처음값 끝값 [빠르기]" — x y 이동 · r 회전 · s sx sy 크기 · a 투명도 · tr 선이 그려짐, "p x y" 중심점, "sh 시작 끝 세기" 따르릉, "bo 시작 끝 높이" 통통.
 /// 빠르기: o(기본, 느려짐) · i · io · b(살짝 넘침) · l(일정). 끝나면 언제나 아이콘 그대로가 되게 만듦</summary>
 internal sealed class BootLogo
 {
-    public Color Light, Dark; public float LogoMs; Part[] _parts;
+    public Color Light, Dark; public float LogoMs; Part[] _parts; Part _tile;
+    public bool Rings => _tile != null;
     sealed class Anim { public string K; public float A, B, From, To; public string Ease = "o"; }
-    sealed class Part { public char Kind; public GraphicsPath Path; public float Px = 54, Py = 54, At; public List<Anim> Anims = new List<Anim>(); }
+    sealed class Part { public char Kind; public Color Col = Color.White; public GraphicsPath Path; public float Px = 54, Py = 54, At; public List<Anim> Anims = new List<Anim>(); }
 
     public static float Seg(float ms, float a, float b) => Math.Max(0, Math.Min(1, (ms - a) / (b - a)));
     public static float Out(float t) => 1 - (1 - t) * (1 - t) * (1 - t);
@@ -281,6 +284,9 @@ internal sealed class BootLogo
             var c = line.Split('|'); var p = new Part { Kind = c[0][0] };
             if (p.Kind == 'W') { p.At = N(c[1]); return p; }
             p.Path = SvgPath(c[1]);
+            int hash = c[0].IndexOf('#');
+            if (hash >= 0) { p.Col = Color.FromArgb(255, Color.FromArgb(int.Parse(c[0].Substring(hash + 1), NumberStyles.HexNumber))); p.Path.FillMode = FillMode.Alternate; }
+            if (p.Kind == 'T') { _tile = p; return p; }
             foreach (var a in c[2].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 var w = a.Trim().Split(' ');
@@ -298,14 +304,19 @@ internal sealed class BootLogo
             if (w.Kind != 'W') continue;
             float k = Seg(ms, w.At, w.At + 330); if (k <= 0 || k >= 1) continue;
             float r = 36 + 30 * Out(k);
-            using (var p = new Pen(A(Light, 0.7f * (1 - k)), 4.5f * (1 - k * 0.6f))) using (var q = Round(54 - r, 54 - r, r * 2, 16 + (r - 36) * 0.9f)) g.DrawPath(p, q);
+            using (var p = new Pen(A(Light, 0.7f * (1 - k)), 4.5f * (1 - k * 0.6f))) using (var q = _tile == null ? Round(54 - r, 54 - r, r * 2, 16 + (r - 36) * 0.9f) : (GraphicsPath)_tile.Path.Clone())
+            {
+                if (_tile != null) using (var m = new Matrix(r / 36, 0, 0, r / 36, 54 - 54 * r / 36, 54 - 54 * r / 36)) q.Transform(m);
+                g.DrawPath(p, q);
+            }
         }
-        using (var tile = Round(18, 18, 72, 16)) using (var b = new LinearGradientBrush(new PointF(17, 17), new PointF(91, 91), Light, Dark)) g.FillPath(b, tile);
-        var all = g.Save(); g.SetClip(new RectangleF(18, 18, 72, 72));
-        g.TranslateTransform(54, 54); g.ScaleTransform(0.88f, 0.88f); g.TranslateTransform(-54, -54);
+        if (_tile != null) using (var b = new SolidBrush(_tile.Col)) g.FillPath(b, _tile.Path);
+        else using (var tile = Round(18, 18, 72, 16)) using (var b = new LinearGradientBrush(new PointF(17, 17), new PointF(91, 91), Light, Dark)) g.FillPath(b, tile);
+        var all = g.Save();
+        if (_tile == null) { g.SetClip(new RectangleF(18, 18, 72, 72)); g.TranslateTransform(54, 54); g.ScaleTransform(0.88f, 0.88f); g.TranslateTransform(-54, -54); }
         foreach (var p in _parts)
         {
-            if (p.Kind == 'W') continue;
+            if (p.Kind == 'W' || p.Kind == 'T') continue;
             float x = 0, y = 0, r = 0, sx = 1, sy = 1, a = 1, tr = 1;
             foreach (var n in p.Anims)
             {
@@ -321,8 +332,9 @@ internal sealed class BootLogo
             }
             if (a <= 0.004f || tr <= 0.002f || Math.Abs(sx) < 0.01f || Math.Abs(sy) < 0.01f) continue;
             var keep = g.Save();
+            if (_tile != null && (x != 0 || y != 0)) g.SetClip(_tile.Path);   // 밖에서 들어오는 동안만 자름 (GDI+ 의 자르기는 가장자리가 거침)
             g.TranslateTransform(p.Px + x, p.Py + y); g.RotateTransform(r); g.ScaleTransform(sx, sy); g.TranslateTransform(-p.Px, -p.Py);
-            if (p.Kind == 'F') using (var b = new SolidBrush(A(Color.White, a))) g.FillPath(b, p.Path);
+            if (p.Kind == 'F' || p.Kind == '#') using (var b = new SolidBrush(A(p.Col, a))) g.FillPath(b, p.Path);
             else
                 using (var pen = new Pen(A(Color.White, a), 6) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     if (tr >= 1) g.DrawPath(pen, p.Path); else using (var part = Trim(p.Path, tr)) g.DrawPath(pen, part);

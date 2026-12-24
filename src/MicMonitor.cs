@@ -67,7 +67,7 @@ namespace ReplayLite
         public static bool IsDeckNowCable(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;
-            return name.IndexOf("DeckNow", StringComparison.OrdinalIgnoreCase) >= 0
+            return name.IndexOf("DeckNow", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("TapDeck", StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("VB-Audio Virtual Cable", StringComparison.OrdinalIgnoreCase) >= 0
                 || name.IndexOf("CABLE Output", StringComparison.OrdinalIgnoreCase) >= 0;
         }

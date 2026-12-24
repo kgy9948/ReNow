@@ -30,7 +30,7 @@ namespace ReplayLite.UI
             _app = app;
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
-            Text = "ReNow 업데이트";
+            Text = "Rewynd 업데이트";
             Subtitle = "v" + UpdateCheck.CurrentText;
             ShowMinMax = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -98,7 +98,7 @@ namespace ReplayLite.UI
             }
             else if (r.Newer)
             {
-                _head.Text = "ReNow " + r.Ver.ToString(3) + I18n.T(" 이 나왔습니다");
+                _head.Text = "Rewynd " + r.Ver.ToString(3) + I18n.T(" 이 나왔습니다");
                 _sub.Text = I18n.T("지금 버전: v") + cur;
                 _install.Visible = true;
                 string notes = MyLanguage(r.Notes);
@@ -131,7 +131,7 @@ namespace ReplayLite.UI
             _recShown = Recording;
             _install.Enabled = !Recording;
             Say(Recording ? I18n.T("녹화 중에는 설치하지 않습니다. 녹화 종료를 누른 뒤 설치해 주세요.")
-                : _file != null ? I18n.T("다 받았습니다. 설치를 누르면 ReNow 가 닫혔다가 새 버전으로 다시 열립니다.") : "");
+                : _file != null ? I18n.T(_app.Settings.NoRelaunch ? "다 받았습니다. 설치를 누르면 Rewynd 를 닫고 새 버전을 설치합니다." : "다 받았습니다. 설치를 누르면 Rewynd 가 닫혔다가 새 버전으로 다시 열립니다.") : "");
         }
 
         async Task Install()
@@ -155,9 +155,9 @@ namespace ReplayLite.UI
                 }
                 // 받는 동안 녹화를 시작했으면 설치하지 않고 기다린다
                 if (Recording) { _busy = false; RecChanged(); return; }
-                Say(I18n.T("설치를 시작합니다. ReNow 가 닫혔다가 다시 열립니다."));
+                Say(I18n.T(_app.Settings.NoRelaunch ? "설치를 시작합니다. 끝나도 Rewynd 는 켜지지 않습니다." : "설치를 시작합니다. Rewynd 가 닫혔다가 다시 열립니다."));
                 Log.Write("업데이트: v" + UpdateCheck.CurrentText + " → " + _r.Tag + (UpdateApply.Portable ? " (포터블) " : " (설치판) ") + _file);
-                UpdateApply.Start(_file, _r.Ver.ToString(3), _app.ActiveTheme);
+                UpdateApply.Start(_file, _r.Ver.ToString(3), _app.ActiveTheme, !_app.Settings.NoRelaunch);
                 Installing = true;
                 Close();
             }

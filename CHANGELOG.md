@@ -1,4 +1,18 @@
-# ReNow 변경 내역 (옛 이름 ReplayLite)
+# Rewynd 변경 내역 (옛 이름 ReNow · ReplayLite)
+
+## 1.11.0 (2026-12-25) — 새 이름 Rewynd · New name: Rewynd
+- **이름이 Rewynd 로 바뀌었습니다** (옛 이름 ReNow). 설정과 기록은 그대로 이어집니다. 저장한 클립 · 저장 폴더 · 단축키 · 자동 시작도 그대로입니다.
+- **새 아이콘 · 시작 화면 · 색**: 필름 되감기 모양의 새 아이콘과 시작 애니메이션을 만들고, 버튼과 강조 색을 아이콘에 맞췄습니다. 테마를 골라 쓰고 있었다면 그 테마는 그대로입니다.
+- **업데이트한 뒤 다시 켜기**: 업데이트가 끝나면 Rewynd 를 다시 열지 설정에서 고를 수 있습니다.
+- **명령줄**: `Rewynd.exe status`, `buffer on|off`, `record start|stop`, `clip save` 로 켜져 있는 Rewynd 를 조작합니다. `--json` 을 붙이면 다른 프로그램이 읽기 좋은 한 줄로 답합니다.
+- '관리자 권한 · 서비스처럼' 시작을 쓰고 있었다면 Windows 의 시작 작업도 새 이름으로 스스로 옮깁니다.
+
+---
+- **ReNow is now called Rewynd.** Settings and history carry over, and so do your clips, save folder, hotkeys and start-up choice.
+- **New icon, start animation and colour**: buttons and highlights now match the new film-rewind icon. If you picked another theme, it stays.
+- **Reopen after updating**: choose in settings whether Rewynd opens again when an update is finished.
+- **Command line**: `Rewynd.exe status`, `buffer on|off`, `record start|stop` and `clip save` control the running Rewynd. Add `--json` for a one-line answer that other programs can read.
+- If you start it 'as administrator, like a service', the Windows start task moves to the new name by itself.
 
 ## 1.10.1 (2026-12-23) — 편집 창에서 내 목소리가 두 번 들리던 문제 · Fixed doubled voice in the editor
 - **내 목소리가 두 번 들리던 문제를 고쳤습니다**: 편집 창에서 재생하면 내 마이크 소리가 0.07초쯤 늦게 한 번 더 겹쳐 들렸고, 마이크를 음소거해도 들렸습니다. 이제 소리마다 한 번만 나옵니다.

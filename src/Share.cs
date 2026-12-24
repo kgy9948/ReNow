@@ -38,11 +38,11 @@ namespace ReplayLite
             return await Task.Run(() =>
             {
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-                string boundary = "----ReNow" + DateTime.Now.Ticks.ToString("x");
+                string boundary = "----Rewynd" + DateTime.Now.Ticks.ToString("x");
                 var req = (HttpWebRequest)WebRequest.Create(hook);
                 req.Method = "POST";
                 req.ContentType = "multipart/form-data; boundary=" + boundary;
-                req.UserAgent = "ReNow/" + ApiServer.Version;
+                req.UserAgent = "Rewynd/" + ApiServer.Version;
                 req.Timeout = 300000;
                 req.ReadWriteTimeout = 300000;
                 req.AllowWriteStreamBuffering = false;

@@ -326,7 +326,7 @@ namespace ReplayLite
             catch { }
             if (pick == null) return d;
             Marshal.ReleaseComObject(d);
-            if (!quiet && !_warnedCable) { _warnedCable = true; Log.Write(_spec.Label + ": Windows 기본 녹음 장치가 DeckNow 가상 마이크인데 DeckNow 마이크 모드가 꺼져 있어 실제 마이크(" + AudioDevices.FriendlyName(pick) + ")를 씁니다"); }
+            if (!quiet && !_warnedCable) { _warnedCable = true; Log.Write(_spec.Label + ": Windows 기본 녹음 장치가 TapDeck 가상 마이크인데 TapDeck 마이크 모드가 꺼져 있어 실제 마이크(" + AudioDevices.FriendlyName(pick) + ")를 씁니다"); }
             return pick;
         }
         static bool _warnedCable;

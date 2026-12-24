@@ -183,7 +183,7 @@ namespace ReplayLite.UI
                         if (p == "themesync")
                         {
                             Log.Write("테마 맞추기 시험: 시작 테마=" + original);
-                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"기본\", \"follow\": false, \"from\": \"DeckNow\" }");
+                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"기본\", \"follow\": false, \"from\": \"TapDeck\" }");
                             await Task.Delay(1800);
                             Log.Write("테마 맞추기 시험: 받은 뒤 Settings.Theme=" + app.Settings.Theme + " · T.Cur=" + T.Cur.Name);
                             f = app.CurrentForm; if (f == null) continue;

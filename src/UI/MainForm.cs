@@ -91,7 +91,7 @@ namespace ReplayLite.UI
             SuspendLayout();
             NowBoot.Load = () => !_app.Settings.NoBootAnim; NowBoot.Save = v => { _app.Settings.NoBootAnim = !v; _app.Settings.Save(); _s.NoBootAnim = !v; }; NowBoot.Quiet = () => NoActivate;
             Shown += (s, e) => NowBoot.Play(this);
-            Text = "ReNow";
+            Text = "Rewynd";
             Icon = TrayApp.AppIcon(32);   // 통합 아이콘 (예전에는 동그라미 + 점을 직접 그렸음)
             // 배율을 크게 해도 화면(작업 영역)을 넘지 않게
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -327,7 +327,7 @@ namespace ReplayLite.UI
             {
                 var rm = Storage.Plan(_s, out _, out _);
                 if (I18n.Box(this, I18n.T($"저장 공간 관리를 켭니다. 기준을 넘는 오래된 클립을 자동으로 휴지통으로 옮깁니다.\n지금 설정이면 {rm.Count}개 ({Storage.Gb(rm.Sum(x => x.Length))})가 옮겨집니다. 계속할까요?"),
-                        "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                        "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
             _app.ApplySettings(_s.Clone());
             _dirty = false;
@@ -338,7 +338,7 @@ namespace ReplayLite.UI
         }
 
         void Msg(string text, bool warn = false) =>
-            I18n.Box(this, text, "ReNow", MessageBoxButtons.OK, warn ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+            I18n.Box(this, text, "Rewynd", MessageBoxButtons.OK, warn ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
 
         void UpdateEstimate()
         {
@@ -416,7 +416,7 @@ namespace ReplayLite.UI
             string dev = MicMonitor.Device, err = MicMonitor.Error;
             string text = dev.Length > 0 ? I18n.T(rec ? "듣는 장치: " + dev : "듣는 장치: " + dev + " · 녹음 안 함 (미리 보기)")
                         : err.Length > 0 ? I18n.T("마이크를 열 수 없습니다: " + err) : I18n.T("마이크를 찾는 중…");
-            if (MicMonitor.IsDeckNowCable(dev)) text += "\n" + I18n.T("DeckNow 마이크입니다 (사운드보드 · 음성 변조가 섞인 소리, DeckNow 가 꺼져 있으면 조용함). 실제 마이크만 녹음하려면 오디오 › 마이크 › 장치를 바꾸세요.");
+            if (MicMonitor.IsDeckNowCable(dev)) text += "\n" + I18n.T("TapDeck 마이크입니다 (사운드보드 · 음성 변조가 섞인 소리, TapDeck 이 꺼져 있으면 조용함). 실제 마이크만 녹음하려면 오디오 › 마이크 › 장치를 바꾸세요.");
             if (_micInfo.Text != text) _micInfo.Text = text;
         }
 
@@ -451,7 +451,7 @@ namespace ReplayLite.UI
             // ── 머리글: 로고 · 이름 · 버전 · 업데이트 로그 · GitHub · 처음이신가요? · 다시 시작 · 강제 종료 ──
             var hc = Card(f, null);
             var logo = new PictureBox { Image = Brand.Logo(T.Dpi(56)), SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(T.Dpi(56), T.Dpi(56)), BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), T.Dpi(14), 0) };
-            var name = new Label { Text = "ReNow", AutoSize = true, Font = t.Huge, ForeColor = t.Text, BackColor = Color.Transparent, Margin = Padding.Empty };
+            var name = new Label { Text = "Rewynd", AutoSize = true, Font = t.Huge, ForeColor = t.Text, BackColor = Color.Transparent, Margin = Padding.Empty };
             var ver = L.Text("리플레이 녹화 · v" + ApiServer.Version + (Program.Profile.Length > 1 ? " · 프로필 " + Program.Profile.Substring(1) : ""), true);
             var help = new TButton("처음이신가요?", BtnKind.Primary, "\uE897");
             help.Click += (s, e) => _app.ShowSetup();
@@ -640,7 +640,7 @@ namespace ReplayLite.UI
             Row(q, "자동 클립", Switch("게임 이벤트(킬 · 골 · 승리 등)에서 자동 저장 — 지원 게임은 '자동 클립' 탭", _s.AutoClip, v => _s.AutoClip = v));
 
             // ── 녹음 믹서: 바로 적용 ([적용] 필요 없음) ──
-            var mx = Card(f, "녹음 믹서", "녹화에 들어가는 소리의 음량입니다. 바로 적용되고, DeckNow(태블릿)의 ReNow 탭에서도 조절할 수 있습니다.");
+            var mx = Card(f, "녹음 믹서", "녹화에 들어가는 소리의 음량입니다. 바로 적용되고, TapDeck(태블릿)의 Rewynd 탭에서도 조절할 수 있습니다.");
             _mixRows.Clear();
             foreach (var ch in RecMixer.Channels())
             {
@@ -798,8 +798,8 @@ namespace ReplayLite.UI
             Row(n, "알림", Switch("알림을 '표시 안 함' 으로 두면 Windows 알림으로 표시", _s.NotifyOnSave, v => _s.NotifyOnSave = v));
             Row(n, "효과음", Switch("저장 시 효과음", _s.SoundOnSave, v => _s.SoundOnSave = v));
 
-            var o2 = Card(f, "ReNow 오버레이", "단축키로 게임 위에 여는 작은 패널 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료 · 다시 시작");
-            Row(o2, "사용", Switch("ReNow 오버레이 켜기 (기본 꺼짐)", _s.Panel, v => _s.Panel = v));
+            var o2 = Card(f, "Rewynd 오버레이", "단축키로 게임 위에 여는 작은 패널 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료 · 다시 시작");
+            Row(o2, "사용", Switch("Rewynd 오버레이 켜기 (기본 꺼짐)", _s.Panel, v => _s.Panel = v));
             Row(o2, "단축키", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("한 번 더 누르거나 Esc 로 닫기")));
             Row(o2, "뒤 화면", L.Row(Combo(240, _s.PanelBackdrop, v => _s.PanelBackdrop = v, OverlayPanel.BackdropNames), Unit("오버레이가 열린 동안")));
             var items = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
@@ -843,9 +843,9 @@ namespace ReplayLite.UI
         void BuildLink(FlowLayoutPanel f)
         {
             var t = T.Cur;
-            PageHeader(f, "연동 · 공유", "DeckNow(태블릿 컴패니언 앱)와 연결하고, 클립을 디스코드로 바로 보냅니다.");
-            var c = Card(f, "로컬 API · DeckNow", "이 PC 안에서만 접속할 수 있습니다. DeckNow 호스트가 태블릿으로 중계합니다.");
-            Row(c, "API", Switch("로컬 API 켜기 (DeckNow 연동에 필요)", _s.ApiEnabled, v => _s.ApiEnabled = v));
+            PageHeader(f, "연동 · 공유", "TapDeck(태블릿 컴패니언 앱)와 연결하고, 클립을 디스코드로 바로 보냅니다.");
+            var c = Card(f, "로컬 API · TapDeck", "이 PC 안에서만 접속할 수 있습니다. TapDeck 호스트가 태블릿으로 중계합니다.");
+            Row(c, "API", Switch("로컬 API 켜기 (TapDeck 연동에 필요)", _s.ApiEnabled, v => _s.ApiEnabled = v));
             Row(c, "포트", Number(1024, 65535, _s.ApiPort, v => _s.ApiPort = v, 110));
             var key = new TInput(330) { Text = string.IsNullOrEmpty(_s.ApiKey) ? "(처음 적용 시 생성)" : _s.ApiKey };
             key.Box.ReadOnly = true;
@@ -857,7 +857,7 @@ namespace ReplayLite.UI
             Row(c, "API 키", L.Row(key, show, regen));
             string st = _app.Api.Running ? $"● 동작 중 · http://localhost:{_app.Api.Port}" : (_app.Settings.ApiEnabled ? "⚠ 시작 실패: " + _app.Api.Error : "꺼짐");
             Row(c, "상태", L.Color_(st, _app.Api.Running ? t.Good : t.SubText));
-            Span(c, L.Text("DeckNow 호스트는 %APPDATA%\\ReNow\\api.json 에서 키를 자동으로 읽습니다. 태블릿 앱의 '클립' 탭에서 저장·재생·다듬기를 할 수 있습니다.", true, 760));
+            Span(c, L.Text("TapDeck 호스트는 %APPDATA%\\Rewynd\\api.json 에서 키를 자동으로 읽습니다. 태블릿 앱의 '클립' 탭에서 저장·재생·다듬기를 할 수 있습니다.", true, 760));
 
             var d = Card(f, "디스코드 공유", "클립 보관함에서 [디스코드로 보내기]를 누르면 웹훅으로 올립니다.");
             Row(d, "웹훅 주소", Input(_s.DiscordWebhook, v => _s.DiscordWebhook = v.Trim(), 460));
@@ -938,7 +938,7 @@ namespace ReplayLite.UI
             Row(ff, "", L.Stack(_btnDownload, _ffLabel));
             UpdateProbeLabel();
 
-            var uc = Card(f, "업데이트", "ReNow 새 버전을 이 앱 안에서 받아 설치하고 다시 엽니다");
+            var uc = Card(f, "업데이트", "Rewynd 새 버전을 이 앱 안에서 받아 설치합니다");
             var now = new TButton("지금 확인", BtnKind.Primary, "\uE895");
             now.Click += (s2, e2) => _app.ShowUpdate(this);
             var lu = UpdateCheck.Last;
@@ -949,6 +949,9 @@ namespace ReplayLite.UI
             var autoU = new TCheck("시작할 때 새 버전 확인 (하루 한 번)") { Checked = !_app.Settings.NoAutoUpdateCheck };
             autoU.CheckedChanged += (s2, e2) => { _app.Settings.NoAutoUpdateCheck = !autoU.Checked; _app.Settings.Save(); _s.NoAutoUpdateCheck = !autoU.Checked; };
             Row(uc, "자동 확인", L.Stack(autoU, L.Text("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다", true)));
+            var again = new TCheck("업데이트한 뒤 다시 켜기") { Checked = !_app.Settings.NoRelaunch };
+            again.CheckedChanged += (s2, e2) => { _app.Settings.NoRelaunch = !again.Checked; _app.Settings.Save(); _s.NoRelaunch = !again.Checked; };
+            Row(uc, "설치한 뒤", L.Stack(again, L.Text("끄면 새 버전을 설치만 하고 Rewynd 는 꺼진 채로 둡니다", true)));
 
             var setup = Card(f, "처음 설정", "모양 · 시작 · 저장 폴더 · FFmpeg · 캡처 · 단축키 · 알림 · 실험실을 처음 켤 때의 마법사로 단계별로 다시 정합니다.");
             var rerun = new TButton("처음 설정 다시", BtnKind.Normal, "");
@@ -962,7 +965,7 @@ namespace ReplayLite.UI
             var report = new TButton("버그 리포트", BtnKind.Normal, "\uEBE8");
             report.Click += (s, e) => NamuLabs.SupportCore.ShowBugReport(this, new NamuLabs.SupportInfo
             {
-                App = "ReNow", Version = ApiServer.Version, ReportDir = Path.Combine(Log.LogDir, "reports"),
+                App = "Rewynd", Version = ApiServer.Version, ReportDir = Path.Combine(Log.LogDir, "reports"),
                 Files = { Log.LogPath, Log.LogPath + ".old", Path.Combine(Log.LogDir, "renow.old.log"), AppSettings.SettingsPath },
                 English = I18n.En, Dark = T.Cur.Dark, Accent = T.Cur.Accent
             });
@@ -975,9 +978,9 @@ namespace ReplayLite.UI
             var srow = L.Row(sup.ToArray());
             foreach (Control b in srow.Controls) b.Margin = new Padding(0, 0, T.Dpi(6), 0);
             Row(info, "문의 · 후원", srow);
-            Span(info, L.Text("ReNow " + ApiServer.Version + " — OBS 리플레이 버퍼 방식의 초경량 녹화기.\n" +
+            Span(info, L.Text("Rewynd " + ApiServer.Version + " — OBS 리플레이 버퍼 방식의 초경량 녹화기.\n" +
                               "캡처: Windows.Graphics.Capture · 버퍼: 인코딩된 영상을 메모리에 보관(디스크 쓰기 없음) · 저장: 재인코딩 없이 즉시 컨테이너 변환.\n" +
-                              "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · DeckNow 연동 · 테마 12종", true, 780));
+                              "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · TapDeck 연동 · 테마 12종", true, 780));
         }
 
         void UpdateProbeLabel()
@@ -1008,7 +1011,7 @@ namespace ReplayLite.UI
         void BuildLabs(FlowLayoutPanel f)
         {
             var t = T.Cur;
-            PageHeader(f, "실험실", "아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있고, 꺼 두면 ReNow 동작에 영향이 없습니다.");
+            PageHeader(f, "실험실", "아직 다듬는 중인 기능입니다. 모두 기본으로 꺼져 있고, 꺼 두면 Rewynd 동작에 영향이 없습니다.");
             var w = Card(f, null);
             Span(w, L.Color_("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", t.Warn, true));
 
@@ -1033,7 +1036,7 @@ namespace ReplayLite.UI
 
             // ── 시스템 튜닝: Windows 값을 바꿈 → 켤 때 경고 · 원래 값 백업 · 끄면 정확히 복원 (적용 버튼 없이 바로) ──
             var sw = Card(f, null);
-            var swl = L.Color_("⚠ 아래 🧪 시스템 튜닝은 Windows 레지스트리 값을 바꿉니다. 바꾸기 전 원래 값을 저장해 두고, 끄면 정확히 그 값으로 되돌립니다. ReNow 를 지우기 전에는 맨 아래 '모두 되돌리기' 를 누르세요 (설치 프로그램으로 지우면 자동으로 되돌립니다).", t.Warn);
+            var swl = L.Color_("⚠ 아래 🧪 시스템 튜닝은 Windows 레지스트리 값을 바꿉니다. 바꾸기 전 원래 값을 저장해 두고, 끄면 정확히 그 값으로 되돌립니다. Rewynd 를 지우기 전에는 맨 아래 '모두 되돌리기' 를 누르세요 (설치 프로그램으로 지우면 자동으로 되돌립니다).", t.Warn);
             swl.MaximumSize = new Size(T.Dpi(760), 0);
             Span(sw, swl);
 
@@ -1045,25 +1048,25 @@ namespace ReplayLite.UI
                 v => _s.LabGpuPref = v));
 
             var gt = Card(f, "🧪 백그라운드에서도 1ms 타이머 (Windows 11)");
-            Span(gt, L.Text("Windows 11 은 창이 보이지 않는 프로그램의 정밀 타이머 요청을 무시합니다. 트레이에 있는 ReNow 와 FFmpeg 도 해당되어, 성능 프리셋의 '1ms 타이머'(성능 이상)가 효과가 없을 수 있습니다. 예전(Windows 10)처럼 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
+            Span(gt, L.Text("Windows 11 은 창이 보이지 않는 프로그램의 정밀 타이머 요청을 무시합니다. 트레이에 있는 Rewynd 와 FFmpeg 도 해당되어, 성능 프리셋의 '1ms 타이머'(성능 이상)가 효과가 없을 수 있습니다. 예전(Windows 10)처럼 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
             Row(gt, "사용", LabSwitch(LabTweaks.GlobalTimer, "🧪 백그라운드에서도 1ms 타이머 켜기", "🧪 백그라운드에서도 1ms 타이머 (Windows 11)",
                 "다른 프로그램의 타이머 요청도 모두 받아 주므로 PC 전체의 전력 소모가 늘고 노트북 배터리가 빨리 닳을 수 있습니다. 시스템 전체 설정입니다.",
                 "이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값이 없었으면 값을 지웁니다.",
                 v => _s.LabGlobalTimer = v));
 
             var mm = Card(f, "🧪 녹음 · 게임 소리 스레드 우선 (MMCSS)");
-            Span(mm, L.Text("Windows 멀티미디어 스케줄러가 일반 작업 몫으로 남겨 두는 CPU 를 20% 에서 10% 로 줄여, ReNow 의 녹음 스레드(MMCSS 등록)와 게임 소리처럼 멀티미디어로 등록된 작업이 CPU 를 더 받게 합니다. CPU 를 많이 쓰는 게임에서 녹음 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
+            Span(mm, L.Text("Windows 멀티미디어 스케줄러가 일반 작업 몫으로 남겨 두는 CPU 를 20% 에서 10% 로 줄여, Rewynd 의 녹음 스레드(MMCSS 등록)와 게임 소리처럼 멀티미디어로 등록된 작업이 CPU 를 더 받게 합니다. CPU 를 많이 쓰는 게임에서 녹음 끊김을 줄입니다. 관리자 권한 · Windows 다시 시작이 필요합니다.", true, 760));
             Row(mm, "사용", LabSwitch(LabTweaks.Mmcss, "🧪 녹음 · 게임 소리 스레드 우선 켜기", "🧪 녹음 · 게임 소리 스레드 우선 (MMCSS)",
                 "CPU 가 바쁠 때 멀티미디어가 아닌 프로그램(브라우저 · 디스코드 · 백그라운드 작업)이 조금 느려질 수 있습니다. 시스템 전체 설정입니다.",
                 "이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값(기본 20)으로 정확히 되돌립니다.",
                 v => _s.LabMmcss = v));
 
             var rv = Card(f, "모두 되돌리기");
-            Span(rv, L.Text("실험실의 시스템 튜닝이 바꾼 Windows 값을 전부 원래대로 되돌리고 끕니다. 문제가 생겼거나 ReNow 를 지우기 전에 누르세요.", true, 760));
+            Span(rv, L.Text("실험실의 시스템 튜닝이 바꾼 Windows 값을 전부 원래대로 되돌리고 끕니다. 문제가 생겼거나 Rewynd 를 지우기 전에 누르세요.", true, 760));
             var rvBtn = new TButton("모두 되돌리기", BtnKind.Danger, "");
             rvBtn.Click += (s, e) =>
             {
-                if (I18n.Box(this, I18n.T("실험실의 시스템 튜닝을 모두 끄고 원래 값으로 되돌립니다. 계속할까요?"), "ReNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                if (I18n.Box(this, I18n.T("실험실의 시스템 튜닝을 모두 끄고 원래 값으로 되돌립니다. 계속할까요?"), "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
                 string err = LabTweaks.RevertAll(out int n);
                 AfterLabChange();
                 if (err != null) Msg(err, true);
@@ -1171,12 +1174,12 @@ namespace ReplayLite.UI
                 BeginInvoke((Action)(() => _app.RebuildForm(this, "theme", _dirty ? _s : null)));
             };
             Span(c2, follow);
-            var syncOn = new TCheck("DeckNow 와 테마 맞추기") { Checked = ThemeSync.Read().On, Margin = new Padding(0, T.Dpi(12), 0, 0) };
+            var syncOn = new TCheck("TapDeck 과 테마 맞추기") { Checked = ThemeSync.Read().On, Margin = new Padding(0, T.Dpi(12), 0, 0) };
             syncOn.CheckedChanged += (s, e) => ThemeSync.Write(syncOn.Checked, _app.Settings.Theme, _app.Settings.ThemeFollowSystem);
             Span(c2, L.Text("켜면 Windows 설정 → 개인 설정 → 색의 '앱 모드'에 맞춰 짝 테마로 바뀝니다: 기본 ↔ 기본 다크, 라이트 ↔ 라이트 다크, 심플 라이트 ↔ 심플 다크, 리퀴드 ↔ 리퀴드 다크, 오픈소스 ↔ 오픈소스 다크. 짝이 없는 테마(올드·클래식)는 그대로입니다." +
                 (_app.Settings.ThemeFollowSystem ? $"\n지금 Windows: {I18n.T(Theme.SystemDark() ? "어두움" : "밝음")} → {T.Cur.Name}" : ""), true, 760));
             Span(c2, syncOn);
-            Span(c2, L.Text("켜면 DeckNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. DeckNow 의 테마 페이지에서 켜고 꺼도 같습니다.", true, 760));
+            Span(c2, L.Text("켜면 TapDeck 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. TapDeck 의 테마 페이지에서 켜고 꺼도 같습니다.", true, 760));
 
             var cb = Card(f, "시작 화면");
             var boot = new TCheck("앱을 켤 때 부팅 애니메이션 보기") { Checked = NowBoot.Wanted };
@@ -1184,7 +1187,7 @@ namespace ReplayLite.UI
             Span(cb, boot);
 
             // 글꼴: Windows 에 설치된 글꼴 (바로 적용 · 저장)
-            var c3 = Card(f, "글꼴", "Windows 에 설치된 글꼴로 바꿉니다 · ReNow 창 · 트레이 메뉴 · 화면 알림에 바로 적용");
+            var c3 = Card(f, "글꼴", "Windows 에 설치된 글꼴로 바꿉니다 · Rewynd 창 · 트레이 메뉴 · 화면 알림에 바로 적용");
             string curFont = Theme.FontOverride;
             var fontName = L.Text(curFont.Length > 0 ? curFont : I18n.T("테마 기본 글꼴") + " (" + T.Cur.Font.FontFamily.Name + ")");
             fontName.Font = T.Cur.Header;
@@ -1213,7 +1216,7 @@ namespace ReplayLite.UI
             Span(c3, fontName);
             Span(c3, L.Row(pick, reset));
             Span(c3, L.Row(L.Text(I18n.T("글꼴 크기")), size));
-            Span(c3, L.Text("글꼴에 없는 글자(한글 등)는 Windows 가 비슷한 글꼴로 대신 그립니다. DeckNow 의 글꼴은 DeckNow 의 '테마' 페이지에서 따로 고릅니다.", true, 760));
+            Span(c3, L.Text("글꼴에 없는 글자(한글 등)는 Windows 가 비슷한 글꼴로 대신 그립니다. TapDeck 의 글꼴은 TapDeck 의 '테마' 페이지에서 따로 고릅니다.", true, 760));
         }
 
         /// <summary>테마 미리보기 카드 (그 테마의 색과 창 모양으로 작은 창을 그림)</summary>

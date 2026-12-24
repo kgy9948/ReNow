@@ -76,7 +76,7 @@ namespace ReplayLite.UI
             BackColor = t.Window;
             ForeColor = t.Text;
             Font = t.Font;
-            Text = "ReNow 오버레이";
+            Text = "Rewynd 오버레이";
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             int mode = _layout.PanelBackdrop;
@@ -215,7 +215,7 @@ namespace ReplayLite.UI
         void BuildHeader()
         {
             var t = T.Cur;
-            var title = new Label { Text = "ReNow", AutoSize = true, Font = t.Header, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, 0, T.Dpi(10), 0) };
+            var title = new Label { Text = "Rewynd", AutoSize = true, Font = t.Header, ForeColor = t.Text, BackColor = Color.Transparent, Margin = new Padding(0, 0, T.Dpi(10), 0) };
             var dot = new Label { Text = "●", AutoSize = true, Font = t.Bold, ForeColor = t.Rec, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(9), T.Dpi(4), 0) };
             var hint = new Label
             {
@@ -410,8 +410,8 @@ namespace ReplayLite.UI
 
         void BuildFooter()
         {
-            var quit = new TButton("ReNow 종료", BtnKind.Danger, "");
-            var restart = new TButton("ReNow 다시 시작", BtnKind.Normal, "");
+            var quit = new TButton("Rewynd 종료", BtnKind.Danger, "");
+            var restart = new TButton("Rewynd 다시 시작", BtnKind.Normal, "");
             var open = new TButton("프로그램 열기", BtnKind.Primary, "");
             Confirm(quit, "한 번 더 누르면 종료", () => CloseOverlay(true, () => _app.ExitThread()));
             Confirm(restart, "한 번 더 누르면 다시 시작", () => CloseOverlay(true, () => _app.Restart(null, false)));

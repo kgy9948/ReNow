@@ -6,11 +6,13 @@ using System.Windows.Forms;
 
 namespace ReplayLite
 {
-    /// <summary>이름: ReplayLite → ReNow. 예전 이름의 설정 폴더는 처음 실행할 때 새 폴더로 복사한다</summary>
+    /// <summary>이름: ReplayLite → ReNow → Rewynd. 예전 이름의 설정 폴더는 처음 실행할 때 새 폴더로 옮긴다 (TakeOver)</summary>
     static class Brand
     {
-        public const string Name = "ReNow";
+        public const string Name = "Rewynd";
         public const string Old = "ReplayLite";
+        /// <summary>바로 앞 이름: 설정 · 자동 시작 · 업데이트를 이어받음</summary>
+        public const string Was = "ReNow";
 
         /// <summary>GitHub 저장소: 늘 이 주소 (업데이트 확인 · GitHub 버튼)</summary>
         public const string BuiltInGitHubRepo = UpdateCheck.RepoUrl;
@@ -50,7 +52,7 @@ namespace ReplayLite
                 if (first && !System.IO.File.Exists(System.IO.Path.Combine(exeDir, "settings.json")))
                 {
                     string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                    foreach (var n in new[] { Name, Old })
+                    foreach (var n in new[] { Name, Was, Old })
                     {
                         string from = System.IO.Path.Combine(ad, n + Program.Profile);
                         if (!System.IO.File.Exists(System.IO.Path.Combine(from, "settings.json"))) continue;
@@ -71,8 +73,18 @@ namespace ReplayLite
         public static string UserDir(Environment.SpecialFolder root, bool create = true)
         {
             string baseDir = Environment.GetFolderPath(root);
-            string d = System.IO.Path.Combine(baseDir, Name + Program.Profile);
-            if (!create) return d;   // 자리만 알려 줌 (포터블이 빈 폴더를 남기지 않게)
+            string d = System.IO.Path.Combine(baseDir, Name + Program.Profile), was = System.IO.Path.Combine(baseDir, Was + Program.Profile);
+            if (!create && PortableDir != null) return !System.IO.Directory.Exists(d) && System.IO.Directory.Exists(was) ? was : d;   // 자리만 알려 줌 (포터블이 빈 폴더를 남기거나 설치본의 폴더를 옮기지 않게)
+            lock (_dirs)
+            {
+                if (_dirs.TryGetValue(d, out var use)) d = use;
+                else
+                {
+                    // %LOCALAPPDATA% (FFmpeg · 기록)는 옛 폴더가 있으면 옮기지 않고 그대로 씀: FarHand(RemoteNow) 서비스 · TapDeck(DeckNow) 이 그 안의 ffmpeg.exe 를 경로로 기억하고 있음
+                    string to = d; _dirs[to] = d = root == Environment.SpecialFolder.LocalApplicationData ? (!System.IO.Directory.Exists(to) && System.IO.Directory.Exists(was) ? was : to) : NowKit.TakeOver.Folder(was, to);   // 한 번 정한 자리는 끝날 때까지 그대로
+                }
+            }
+            if (!create) return d;
             string old = System.IO.Path.Combine(baseDir, Old + Program.Profile);
             if (!System.IO.Directory.Exists(d) && System.IO.Directory.Exists(old))
             {
@@ -81,6 +93,10 @@ namespace ReplayLite
             try { System.IO.Directory.CreateDirectory(d); } catch { }
             return d;
         }
+
+        static readonly System.Collections.Generic.Dictionary<string, string> _dirs = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>이어받은 설정 폴더들 (옛 자리, 새 자리)</summary>
+        public static (string, string)[] Moved() => new[] { Environment.SpecialFolder.ApplicationData }.Select(r => Environment.GetFolderPath(r)).Select(b => (System.IO.Path.Combine(b, Was + Program.Profile), System.IO.Path.Combine(b, Name + Program.Profile))).ToArray();
 
         static void Copy(string from, string to)
         {
@@ -94,12 +110,11 @@ namespace ReplayLite
             foreach (var sub in System.IO.Directory.GetDirectories(from)) Copy(sub, System.IO.Path.Combine(to, System.IO.Path.GetFileName(sub)));
         }
 
-        /// <summary>기본 저장 폴더: 동영상\ReNow (예전 동영상\ReplayLite 가 이미 있으면 그대로 씀)</summary>
+        /// <summary>기본 저장 폴더: 동영상\Rewynd (예전 이름의 폴더가 이미 있으면 그대로 씀)</summary>
         public static string VideosDir()
         {
             string v = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
-            string n = System.IO.Path.Combine(v, Name), o = System.IO.Path.Combine(v, Old);
-            return !System.IO.Directory.Exists(n) && System.IO.Directory.Exists(o) ? o : n;
+            return new[] { Name, Was, Old }.Select(x => System.IO.Path.Combine(v, x)).FirstOrDefault(System.IO.Directory.Exists) ?? System.IO.Path.Combine(v, Name);
         }
     }
 
@@ -113,14 +128,17 @@ namespace ReplayLite
             try { EventWaitHandle.OpenExisting(ShowEventName).Set(); }
             catch
             {
-                I18n.Box("ReNow 가 이미 (관리자 권한으로) 실행 중입니다.\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.",
-                         "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                I18n.Box("Rewynd 가 이미 (관리자 권한으로) 실행 중입니다.\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.",
+                         "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         [STAThread]
         static void Main(string[] args)
         {
+            // 옛 이름(ReNow.exe)으로 켜졌으면 새 exe 로 (옛 버전의 업데이트 · 옛 이름으로 등록된 작업이 부름)
+            bool cmd = args.Length > 0 && (!args[0].StartsWith("-") || args[0] == "--startup-task" || args[0] == "--lab-reg" || args[0] == "--labs-restore");
+            if (NowKit.Renamed.Handover(args, Brand.Name, new[] { Brand.Was }, out int hc, cmd)) { Environment.Exit(hc); return; }
             // 시작 방식 '관리자 · UAC 없음' 등록/해제 (UAC 로 한 번 실행된 도우미)
             if (args.Length >= 3 && args[0] == "--startup-task") { Environment.Exit(StartupManager.ElevatedMain(args)); return; }
             // 실험실 시스템 튜닝: 관리자 도우미 (허용된 HKLM 값만) · 설치 프로그램이 제거 전에 부르는 '모두 되돌리기'
@@ -128,6 +146,12 @@ namespace ReplayLite
             if (args.Length >= 1 && args[0] == "--labs-restore") { Environment.Exit(LabTweaks.RestoreAllCli()); return; }
             // 업데이트 도우미 (임시 폴더의 ReNow 복사본): ReNow 가 꺼지면 새 버전을 설치하고 다시 연다
             if (args.Length >= 6 && args[0] == "--apply-update") { Environment.Exit(UpdateApply.HelperMain(args)); return; }
+            // 명령줄 (status · buffer · record · clip): 켜져 있는 ReNow 에게 묻고 창 없이 끝
+            if (args.Length > 0 && !args[0].StartsWith("-"))
+            {
+                int pn = Array.IndexOf(args, "--profile"); if (pn > 0 && pn + 1 < args.Length) Profile = "-" + string.Concat(args[pn + 1].Where(char.IsLetterOrDigit));
+                int code = Commands.Handle(args); if (code >= 0) { Environment.Exit(code); return; }
+            }
             // 관리자 권한 재시작 시: 이전 인스턴스가 완전히 종료될 때까지 대기
             int wi = Array.IndexOf(args, "--wait-pid");
             if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int pid))
@@ -146,8 +170,8 @@ namespace ReplayLite
             I18n.Init(InstanceGuard.LanguageFrom(AppSettings.SettingsPath));
             if (Profile.Length > 0 && args.Contains("--dev")) InstanceGuard.ParseDev(args);
             int dvo = Array.IndexOf(args, "--dev-out"); if (Profile.Length > 0 && dvo >= 0 && dvo + 1 < args.Length) StemPlayer.DevDevice = args[dvo + 1];   // 개발용: 편집 미리 듣기를 낼 장치
-            if (!InstanceGuard.Acquire("Local\\ReplayLite.SingleInstance" + Profile, new[] { "ReNow", "ReplayLite" }, Profile,
-                    new[] { "--startup-task" }, "ReNow", I18n.T("ReNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var single))
+            if (!InstanceGuard.Acquire("Local\\ReplayLite.SingleInstance" + Profile, new[] { "Rewynd", "ReNow", "ReplayLite" }, Profile,
+                    new[] { "--startup-task" }, "Rewynd", I18n.T("Rewynd 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var single))
                 return;
             using (var mutex = single)
             {
@@ -173,6 +197,7 @@ namespace ReplayLite
                     tm.Start();
                 }
                 Application.ApplicationExit += (s, e) => SentCleanup.Flush();
+                if (shotDir == null) NowKit.Renamed.Settle(Brand.Name, new[] { Brand.Was }, Brand.PortableDir == null ? Brand.Moved() : new (string, string)[0], () => Profile.Length > 0 || StartupManager.TaskExists(Brand.Was), m => Log.Write(m));
                 Application.Run(app);
                 GC.KeepAlive(mutex);
             }

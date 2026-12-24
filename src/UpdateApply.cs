@@ -27,7 +27,9 @@ namespace ReplayLite
 
         static string ExeDir => Path.GetDirectoryName(Application.ExecutablePath);
         static string WorkDir => Path.Combine(Path.GetTempPath(), UpdateCheck.App + "-update");
-        const string HelperName = "ReNow-Updater.exe";
+        const string HelperName = "Rewynd-Updater.exe";
+        /// <summary>도우미에게: 설치한 뒤 ReNow 를 다시 열지 않음 (설정 '업데이트한 뒤 다시 켜기' 를 껐을 때)</summary>
+        const string Stay = "--no-reopen";
 
         /// <summary>설치 기록이 없는 폴더에서 실행 중 = 포터블판 (예전에 DeckNow 가 복사해 둔 폴더는 설치 파일로 업데이트)</summary>
         public static bool Portable
@@ -35,13 +37,13 @@ namespace ReplayLite
             get
             {
                 if (File.Exists(Path.Combine(ExeDir, "uninstall.dat"))) return false;
-                string legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", UpdateCheck.App);
-                return !string.Equals(ExeDir.TrimEnd('\\'), legacy, StringComparison.OrdinalIgnoreCase);
+                string programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs");
+                return !new[] { UpdateCheck.App, Brand.Was }.Any(n => string.Equals(ExeDir.TrimEnd('\\'), Path.Combine(programs, n), StringComparison.OrdinalIgnoreCase));
             }
         }
 
         /// <summary>도우미를 띄운다. 성공하면 부른 쪽이 ReNow 를 끝내야 한다</summary>
-        public static void Start(string file, string version, string theme)
+        public static void Start(string file, string version, string theme, bool reopen = true)
         {
             string helper = Path.Combine(WorkDir, HelperName);
             Directory.CreateDirectory(WorkDir);
@@ -52,7 +54,8 @@ namespace ReplayLite
             var mine = Environment.GetCommandLineArgs().Skip(1).ToList();
             foreach (var two in new[] { "--wait-pid", "--updated" })
                 for (int i = mine.IndexOf(two); i >= 0; i = mine.IndexOf(two)) mine.RemoveRange(i, Math.Min(2, mine.Count - i));
-            mine.Remove("--tray");
+            mine.Remove("--tray"); mine.Remove(Stay);
+            if (!reopen) mine.Add(Stay);
             a.AddRange(mine);
             Process.Start(new ProcessStartInfo(helper, string.Join(" ", a.Select(Quote))) { UseShellExecute = false, WorkingDirectory = WorkDir });
         }
@@ -77,12 +80,12 @@ namespace ReplayLite
             int.TryParse(args[1], out int pid);
             string file = args[2], exe = args[3], ver = args[4], theme = args[5];
             I18n.Init(args.Length > 6 ? args[6] : "ko");
-            var rest = args.Skip(7).ToList();
+            var rest = args.Skip(7).ToList(); bool stay = rest.Remove(Stay);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             try { T.Cur = Theme.Get(theme); } catch { }
             string err = null;
-            using (var f = new InstallingForm(ver))
+            using (var f = new InstallingForm(ver) { Stay = stay })
             {
                 f.Shown += async (s, e) =>
                 {
@@ -92,21 +95,22 @@ namespace ReplayLite
                 Application.Run(f);
             }
             if (err != null)
-                MessageBox.Show(I18n.T("ReNow 를 업데이트하지 못했습니다. 쓰던 버전을 다시 엽니다.") + "\n\n" + I18n.T(err), I18n.T("ReNow 업데이트"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(I18n.T("Rewynd 를 업데이트하지 못했습니다. 쓰던 버전을 다시 엽니다.") + "\n\n" + I18n.T(err), I18n.T("Rewynd 업데이트"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (stay && err == null) return 0;   // 설치하지 못했으면 쓰던 버전은 다시 엽니다
             try
             {
                 if (err == null) { rest.Add("--updated"); rest.Add(UpdateCheck.CurrentText); }
                 Process.Start(new ProcessStartInfo(exe, string.Join(" ", rest.Select(Quote))) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
             return err == null ? 0 : 1;
         }
 
         /// <summary>null = 성공, 아니면 이유</summary>
         static string Apply(int pid, string file, string exe, List<string> rest, Action<string> say)
         {
-            say("ReNow 를 닫는 중…");
-            try { using (var p = Process.GetProcessById(pid)) if (!p.WaitForExit(130000)) return "ReNow 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요."; }
+            say("Rewynd 를 닫는 중…");
+            try { using (var p = Process.GetProcessById(pid)) if (!p.WaitForExit(130000)) return "Rewynd 가 닫히지 않았습니다. 잠시 뒤 다시 해 주세요."; }
             catch (ArgumentException) { }   // 이미 끝남
             say("새 버전을 설치하는 중…");
             string dir = Path.GetDirectoryName(exe);
@@ -141,8 +145,8 @@ namespace ReplayLite
             string src = Path.Combine(WorkDir, "new");
             if (Directory.Exists(src)) Directory.Delete(src, true);
             ZipFile.ExtractToDirectory(zip, src);
-            string exe = Directory.GetFiles(src, "ReNow.exe", SearchOption.AllDirectories).FirstOrDefault();
-            if (exe == null) return "받은 파일에 ReNow.exe 가 없습니다.";
+            string exe = Directory.GetFiles(src, "Rewynd.exe", SearchOption.AllDirectories).FirstOrDefault();
+            if (exe == null) return "받은 파일에 Rewynd.exe 가 없습니다.";
             src = Path.GetDirectoryName(exe);
             var done = new List<string>();   // 바꾼 파일 (실패하면 되돌림)
             try
@@ -175,13 +179,13 @@ namespace ReplayLite
             readonly Label _what;
             readonly TProgress _bar;
             readonly System.Windows.Forms.Timer _t = new System.Windows.Forms.Timer { Interval = 30 };
-            public bool Done;
+            public bool Done, Stay;
 
             public InstallingForm(string ver)
             {
                 T.DpiScale = T.FormScale(this);
                 var t = T.Cur;
-                Text = "ReNow 업데이트";
+                Text = "Rewynd 업데이트";
                 Subtitle = "v" + UpdateCheck.CurrentText + " → v" + ver;
                 ShowMinMax = false;
                 FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -189,7 +193,7 @@ namespace ReplayLite
                 ClientSize = new Size(T.Dpi(440), T.Dpi(170));
                 try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
                 var p = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = t.Window, Padding = new Padding(T.Dpi(24), T.Dpi(18), T.Dpi(24), T.Dpi(14)) };
-                p.Controls.Add(new Label { AutoSize = true, Font = t.Header, ForeColor = t.Text, BackColor = Color.Transparent, Text = I18n.T("ReNow 를 업데이트하는 중") });
+                p.Controls.Add(new Label { AutoSize = true, Font = t.Header, ForeColor = t.Text, BackColor = Color.Transparent, Text = I18n.T("Rewynd 를 업데이트하는 중") });
                 _bar = new TProgress(390) { Margin = new Padding(0, T.Dpi(14), 0, T.Dpi(8)) };
                 p.Controls.Add(_bar);
                 _what = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent };
@@ -200,7 +204,7 @@ namespace ReplayLite
                 _t.Start();
             }
 
-            public void Say(string m) { try { BeginInvoke((Action)(() => _what.Text = I18n.T(m) + "  " + I18n.T("끝나면 ReNow 가 다시 열립니다."))); } catch { } }
+            public void Say(string m) { try { BeginInvoke((Action)(() => _what.Text = I18n.T(m) + (Stay ? "" : "  " + I18n.T("끝나면 Rewynd 가 다시 열립니다.")))); } catch { } }
             protected override void OnFormClosing(FormClosingEventArgs e) { if (!Done && e.CloseReason == CloseReason.UserClosing) e.Cancel = true; base.OnFormClosing(e); }
             protected override void Dispose(bool d) { if (d) _t.Dispose(); base.Dispose(d); }
         }

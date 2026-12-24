@@ -127,7 +127,7 @@ namespace ReplayLite
         static void Save(List<Entry> list)
         {
             if (list.Count == 0) { try { File.Delete(BackupFile); } catch { } return; }
-            var sb = new StringBuilder("# ReNow 실험실: 바꾸기 전 레지스트리 값 (끄거나 '모두 되돌리기' 때 이대로 복원). 지우지 마세요.\n");
+            var sb = new StringBuilder("# Rewynd 실험실: 바꾸기 전 레지스트리 값 (끄거나 '모두 되돌리기' 때 이대로 복원). 지우지 마세요.\n");
             foreach (var e in list)
                 sb.Append(e.Id).Append('\t').Append(e.Machine ? "M" : "U").Append('\t').Append(e.Key).Append('\t').Append(e.Name).Append('\t')
                   .Append(e.Existed ? "1" : "0").Append('\t').Append((int)e.Kind).Append('\t').Append(e.Data ?? "").Append('\n');

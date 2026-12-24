@@ -57,7 +57,7 @@ namespace ReplayLite
         /// <summary>버퍼의 마지막 장면 (파일로 남기지 않음 · 없으면 null)</summary>
         public static Bitmap LastFrame(AppSettings s, ReplayEngine eng)
         {
-            string tmp = Path.Combine(Path.GetTempPath(), "ReNow-frame-" + Guid.NewGuid().ToString("N") + ".jpg");
+            string tmp = Path.Combine(Path.GetTempPath(), "Rewynd-frame-" + Guid.NewGuid().ToString("N") + ".jpg");
             try
             {
                 var snap = eng.Running ? eng.Buffer.TakeSnapshot(2, peek: true) : null;
@@ -87,7 +87,7 @@ namespace ReplayLite
         /// <summary>버퍼의 마지막 2초를 임시 파일로 쓰고 끝에서 0.3초 앞 프레임 하나를 그림으로</summary>
         static bool FromBuffer(string ffmpeg, ReplayBuffer.Snapshot snap, string path, string fmt)
         {
-            string tmpDir = Path.Combine(Path.GetTempPath(), "ReNow-shot");
+            string tmpDir = Path.Combine(Path.GetTempPath(), "Rewynd-shot");
             Directory.CreateDirectory(tmpDir);
             string ts = Path.Combine(tmpDir, Guid.NewGuid().ToString("N") + ".ts");
             try

@@ -358,7 +358,7 @@ namespace ReplayLite.UI
         void Accept()
         {
             string no = CanApply?.Invoke(_l);
-            if (no != null) { I18n.Box(this, no, "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+            if (no != null) { I18n.Box(this, no, "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             foreach (var i in _l.Items) if (i.Src == LayoutItem.Cam) i.Aspect = _cv.AspectOf(i.Src);
             _l.Name = null;
             _s.Layout = _l; _s.LayoutOn = true;

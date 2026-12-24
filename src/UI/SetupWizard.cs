@@ -45,7 +45,7 @@ namespace ReplayLite.UI
             _step = Math.Max(0, Math.Min(Steps.Length - 1, step));
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
-            Text = "ReNow 처음 설정";
+            Text = "Rewynd 처음 설정";
             ShowMinMax = false;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = MinimizeBox = false;
@@ -300,7 +300,7 @@ namespace ReplayLite.UI
         // ═════════════════════════════════════════════════════════
         void BuildStart()
         {
-            Para("ReNow 를 언제 켤지 정합니다. 게임할 때마다 따로 켜지 않으려면 Windows 시작 시 자동 실행을 고르세요.", true);
+            Para("Rewynd 를 언제 켤지 정합니다. 게임할 때마다 따로 켜지 않으려면 Windows 시작 시 자동 실행을 고르세요.", true);
             var a = Card("Windows 시작 시");
             Row(a, "자동 실행", Combo(380, Math.Max(0, Array.IndexOf(StartupManager.Modes, _s.StartupMode ?? "off")), v => _s.StartupMode = StartupManager.Modes[v],
                 StartupManager.Modes.Select(m => (object)StartupManager.Label(m)).ToArray()));
@@ -309,7 +309,7 @@ namespace ReplayLite.UI
             Span(a, L.Text("관리자 권한으로 실행된 게임에서 단축키 · 캡처가 안 되면 '관리자 권한으로 실행 · 서비스처럼'을 고르세요 (시작하기를 누를 때 한 번만 확인 창).", true, 640));
 
             var b = Card("켜질 때");
-            Row(b, "버퍼", NewSwitch("ReNow 가 켜지면 바로 리플레이 버퍼 시작", _s.AutoStartBuffer, v => _s.AutoStartBuffer = v));
+            Row(b, "버퍼", NewSwitch("Rewynd 가 켜지면 바로 리플레이 버퍼 시작", _s.AutoStartBuffer, v => _s.AutoStartBuffer = v));
             Row(b, "업데이트", NewSwitch("시작할 때 새 버전 확인 (하루 한 번)", !_s.NoAutoUpdateCheck, v => _s.NoAutoUpdateCheck = !v));
             Span(b, L.Text("창을 닫아도 트레이(작업 표시줄 오른쪽)에서 계속 동작합니다.", true, 640));
         }
@@ -341,7 +341,7 @@ namespace ReplayLite.UI
                     if (d.ShowDialog(this) == DialogResult.OK) input.Text = d.SelectedPath;
                 }
             };
-            var reset = new TButton("기본 위치로 (동영상\\ReNow)", BtnKind.Ghost, "");
+            var reset = new TButton("기본 위치로 (동영상\\Rewynd)", BtnKind.Ghost, "");
             reset.Click += (o, e) => input.Text = Brand.VideosDir();
             Row(c, "폴더", L.Stack(L.Row(input, browse), space, reset));
             int gi = Array.IndexOf(StorageGB, _s.StorageMaxGB);
@@ -349,7 +349,7 @@ namespace ReplayLite.UI
             if (gi < 0) { gbItems.Add(I18n.T("최대 ") + _s.StorageMaxGB + " GB"); gi = gbItems.Count - 1; }
             Row(c, "저장 공간 관리", L.Stack(
                 Combo(240, gi, v => { if (v < StorageGB.Length) _s.StorageMaxGB = StorageGB[v]; }, gbItems.ToArray()),
-                L.Text("넘으면 오래된 클립부터 휴지통으로 옮깁니다 (ReNow 가 저장한 파일만 · 녹화 파일은 남김). 보관 기간은 창 › 저장 · 단축키 에서.", true, 520)));
+                L.Text("넘으면 오래된 클립부터 휴지통으로 옮깁니다 (Rewynd 가 저장한 파일만 · 녹화 파일은 남김). 보관 기간은 창 › 저장 · 단축키 에서.", true, 520)));
             Warn(c);
             Update();
             BuildFfmpeg();
@@ -378,7 +378,7 @@ namespace ReplayLite.UI
             try
             {
                 string full = Full(dir);
-                if (!Path.IsPathRooted(full)) throw new IOException(I18n.T("전체 경로를 적어 주세요 (예: D:\\Videos\\ReNow)."));
+                if (!Path.IsPathRooted(full)) throw new IOException(I18n.T("전체 경로를 적어 주세요 (예: D:\\Videos\\Rewynd)."));
                 Directory.CreateDirectory(full);
                 string probe = Path.Combine(full, ".renow_write_test");
                 File.WriteAllText(probe, "");
@@ -427,7 +427,7 @@ namespace ReplayLite.UI
                 }
             };
             Row(c, "", L.Stack(L.Row(_dlBtn, browse), _dlBar));
-            Span(c, L.Text("FFmpeg 8.1 이상이 필요합니다. 받는 곳: github.com/BtbN/FFmpeg-Builds (GPL 빌드) → %LOCALAPPDATA%\\ReNow\\ffmpeg. DeckNow 의 미니 모니터도 이 FFmpeg 를 같이 씁니다.", true, 640));
+            Span(c, L.Text("FFmpeg 8.1 이상이 필요합니다. 받는 곳: github.com/BtbN/FFmpeg-Builds (GPL 빌드) → %LOCALAPPDATA%\\Rewynd\\ffmpeg. TapDeck 의 미니 모니터도 이 FFmpeg 를 같이 씁니다.", true, 640));
             UpdateFf();
         }
 
@@ -539,14 +539,14 @@ namespace ReplayLite.UI
             Row(n, "효과음", NewSwitch("저장 시 효과음", _s.SoundOnSave, v => _s.SoundOnSave = v));
             Span(n, L.Text("위치 · 모양 · 표시 시간은 창 › 알림 · 오버레이 에서 바꿉니다.", true, 640));
 
-            var o2 = Card("ReNow 오버레이");
-            Row(o2, "사용", Switch2("ReNow 오버레이 켜기 (기본 꺼짐)",
+            var o2 = Card("Rewynd 오버레이");
+            Row(o2, "사용", Switch2("Rewynd 오버레이 켜기 (기본 꺼짐)",
                 I18n.T("게임 위에 여는 작은 패널: 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정. 단축키: ") + HotkeyWindow.HotkeyText((Keys)_s.PanelKeys),
                 _s.Panel, v => _s.Panel = v));
 
-            var c = Card("DeckNow 연동 (로컬 API)");
-            Row(c, "API", Switch2("로컬 API 켜기 (DeckNow 연동에 필요)",
-                I18n.T("이 PC 안에서만 접속할 수 있습니다. DeckNow 가 태블릿 · 폰으로 중계해 클립을 저장 · 재생합니다. 포트: ") + _s.ApiPort,
+            var c = Card("TapDeck 연동 (로컬 API)");
+            Row(c, "API", Switch2("로컬 API 켜기 (TapDeck 연동에 필요)",
+                I18n.T("이 PC 안에서만 접속할 수 있습니다. TapDeck 이 태블릿 · 폰으로 중계해 클립을 저장 · 재생합니다. 포트: ") + _s.ApiPort,
                 _s.ApiEnabled, v => _s.ApiEnabled = v));
             Span(c, L.Text("디스코드 웹훅 · 포트 · API 키는 창 › 연동 · 공유 에서 바꿉니다.", true, 640));
         }
@@ -561,7 +561,7 @@ namespace ReplayLite.UI
             w.MaximumSize = new Size(BodyW, 0);
             w.Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(6));
             _body.Controls.Add(w);
-            Para("모두 기본으로 꺼져 있고, 켜지 않아도 ReNow 는 그대로 동작합니다. 자세한 조절(기준 크기 · 시간 등)은 창 › 실험실 에서 합니다.", true);
+            Para("모두 기본으로 꺼져 있고, 켜지 않아도 Rewynd 는 그대로 동작합니다. 자세한 조절(기준 크기 · 시간 등)은 창 › 실험실 에서 합니다.", true);
 
             var a = Card("🧪 실험 기능");
             Span(a, Switch2("🧪 큰 소리 자동 클립 켜기", "녹음 중인 소리가 갑자기 커지면 그 앞뒤를 자동으로 저장합니다.", _s.LabLoudClip, v => _s.LabLoudClip = v));
@@ -579,7 +579,7 @@ namespace ReplayLite.UI
                 "이 스위치를 끄거나 실험실 › 모두 되돌리기. 원래 값이 없었으면 값을 지우고, 있었으면 그 값으로 되돌립니다. (Windows 설정 › 디스플레이 › 그래픽에서도 보입니다)",
                 v => _s.LabGpuPref = v));
             Span(sys, LabSwitch(LabTweaks.GlobalTimer, "🧪 백그라운드에서도 1ms 타이머 켜기", "🧪 백그라운드에서도 1ms 타이머 (Windows 11)",
-                "트레이에 있는 ReNow · FFmpeg 의 정밀 타이머 요청도 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 · 다시 시작 필요.",
+                "트레이에 있는 Rewynd · FFmpeg 의 정밀 타이머 요청도 받아 주게 해 프레임 간격 · 소리 끊김을 줄입니다. 관리자 · 다시 시작 필요.",
                 "다른 프로그램의 타이머 요청도 모두 받아 주므로 PC 전체의 전력 소모가 늘고 노트북 배터리가 빨리 닳을 수 있습니다. 시스템 전체 설정입니다.",
                 "이 스위치를 끄거나 실험실 › 모두 되돌리기 (관리자 확인) 뒤 Windows 를 다시 시작. 원래 값이 없었으면 값을 지웁니다.",
                 v => _s.LabGlobalTimer = v));
@@ -619,8 +619,8 @@ namespace ReplayLite.UI
                 busy = true; c.Checked = now; busy = false;
                 mirror(now);
                 _app.SyncLabTweaks();
-                if (err != null) I18n.Box(this, I18n.T(err), "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                else if (tw.Reboot) I18n.Box(this, I18n.T(now ? "켰습니다. Windows 를 다시 시작하면 적용됩니다." : "원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다."), "ReNow", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                if (err != null) I18n.Box(this, I18n.T(err), "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                else if (tw.Reboot) I18n.Box(this, I18n.T(now ? "켰습니다. Windows 를 다시 시작하면 적용됩니다." : "원래 값으로 되돌렸습니다. Windows 를 다시 시작하면 적용됩니다."), "Rewynd", MessageBoxButtons.OK, MessageBoxIcon.Information);
             };
             var d = L.Text(sub, true, 600);
             d.MaximumSize = new Size(BodyW - T.Dpi(220), 0);
@@ -659,8 +659,8 @@ namespace ReplayLite.UI
             Item("리플레이 길이", I18n.T(LenText(_s.ReplaySeconds)) + " · " + I18n.T(_s.CutAfterSave ? "저장 후 새로 시작" : "버퍼 유지"), StepBuffer);
             var link = new List<string>();
             if (_s.Overlay) link.Add(I18n.T("화면 알림"));
-            if (_s.Panel) link.Add(I18n.T("ReNow 오버레이"));
-            if (_s.ApiEnabled) link.Add(I18n.T("DeckNow 연동"));
+            if (_s.Panel) link.Add(I18n.T("Rewynd 오버레이"));
+            if (_s.ApiEnabled) link.Add(I18n.T("TapDeck 연동"));
             Item("알림 · 연동", link.Count == 0 ? I18n.T("모두 끔") : string.Join(" · ", link), StepLink);
             int labs = new[] { _s.LabLoudClip, _s.LabIdlePause, _s.LabSlowMo, _s.LabAutoCopy }.Count(x => x) + LabTweaks.AppliedIds.Length;
             Item("실험실", labs == 0 ? I18n.T("모두 꺼짐") : I18n.T($"🧪 {labs}개 켜짐"), StepLabs);
@@ -693,7 +693,7 @@ namespace ReplayLite.UI
                 var others = new List<int> { _s.HotkeyShortKeys, _s.HotkeyToggleKeys, _s.HotkeyRecordKeys, _s.HotkeyRecordPauseKeys };
                 if (_s.Panel) others.Add(_s.PanelKeys);
                 if (others.Contains(_s.HotkeyKeys) || (_s.HotkeyShotKeys != 0 && others.Contains(_s.HotkeyShotKeys)))
-                    err = "다른 ReNow 단축키(짧게 저장 · 버퍼 일시정지 · 녹화 · 오버레이)와 겹칩니다. 다르게 정해 주세요.";
+                    err = "다른 Rewynd 단축키(짧게 저장 · 버퍼 일시정지 · 녹화 · 오버레이)와 겹칩니다. 다르게 정해 주세요.";
             }
             if (err != null && show) ShowWarn(I18n.T(err));
             return err == null;
@@ -749,7 +749,7 @@ namespace ReplayLite.UI
         /// <summary>모두 건너뛰기: 지금까지 고른 값 + 나머지는 지금 값(처음이면 기본값)으로 바로 시작</summary>
         void SkipAll()
         {
-            if (MessageBox.Show(this, I18n.T("지금까지 고른 값과 나머지 기본값으로 시작할까요?\n나중에 창 › 일반 › 처음 설정 다시 에서 다시 할 수 있습니다."), I18n.T("ReNow 처음 설정"),
+            if (MessageBox.Show(this, I18n.T("지금까지 고른 값과 나머지 기본값으로 시작할까요?\n나중에 창 › 일반 › 처음 설정 다시 에서 다시 할 수 있습니다."), I18n.T("Rewynd 처음 설정"),
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             if (string.IsNullOrWhiteSpace(_s.SaveDirectory) || !CheckFolderSilently()) _s.SaveDirectory = _orig.SaveDirectory;
             if (!CheckFolderSilently()) _s.SaveDirectory = Brand.VideosDir();

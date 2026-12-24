@@ -32,6 +32,7 @@ namespace ReplayLite
     public static class ClipLibrary
     {
         static readonly string[] Exts = { ".mp4", ".mkv", ".mov", ".ts" };
+        public static bool IsClip(string ext) => Array.IndexOf(Exts, ext.ToLowerInvariant()) >= 0;
         static readonly object Gate = new object();
         static Dictionary<string, double> _durations;
 

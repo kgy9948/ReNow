@@ -20,7 +20,7 @@ namespace ReplayLite
     {
         public AppSettings Settings { get; private set; }
         /// <summary>시작 방식 등록 이름 (예전 이름 그대로) · 인자</summary>
-        static string StartupName => "ReNow" + Program.Profile;
+        static string StartupName => "Rewynd" + Program.Profile;
         static string StartupArgs => "--tray" + (Program.Profile.Length > 1 ? " --profile " + Program.Profile.Substring(1) : "");
         public readonly ReplayEngine Engine = new ReplayEngine();
         public readonly Recorder Rec;
@@ -62,6 +62,8 @@ namespace ReplayLite
             SystemTuning.RecoverPower();
             SyncLabTweaks();
             StartupManager.Repair(StartupName, "ReplayLite" + Program.Profile, Application.ExecutablePath, StartupArgs);
+            StartupManager.Repair(StartupName, Brand.Was + Program.Profile, Application.ExecutablePath, StartupArgs);
+            StartupManager.AdoptTask(StartupName, Application.ExecutablePath, StartupArgs);
             if (string.IsNullOrEmpty(Settings.StartupMode))
                 Settings.StartupMode = Settings.StartWithWindows ? StartupManager.Detect(StartupName) : "off";
             else if (Program.Profile.Length == 0)
@@ -84,7 +86,7 @@ namespace ReplayLite
             var menu = new ContextMenuStrip { ShowImageMargin = false, Renderer = new TMenuRenderer() };
             _ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             SynchronizationContext.SetSynchronizationContext(_ui);
-            _miStatus = new ToolStripMenuItem("ReNow") { Enabled = false };
+            _miStatus = new ToolStripMenuItem("Rewynd") { Enabled = false };
             _miSave = new ToolStripMenuItem("리플레이 저장", null, (s, e) => SaveReplay()) { Font = new Font(menu.Font, FontStyle.Bold) };
             _miShort = new ToolStripMenuItem("짧게 저장", null, (s, e) => SaveReplay(Settings.ShortSeconds));
             _miToggle = new ToolStripMenuItem("버퍼 일시정지", null, (s, e) => ToggleBuffer());
@@ -110,7 +112,7 @@ namespace ReplayLite
             using (var stream = typeof(TrayApp).Assembly.GetManifestResourceStream("app.ico"))
             using (var icon = new Icon(stream, SystemInformation.SmallIconSize))
                 _icon = (Icon)icon.Clone();
-            _tray = new NotifyIcon { Icon = _icon, ContextMenuStrip = menu, Visible = true, Text = "ReNow" };
+            _tray = new NotifyIcon { Icon = _icon, ContextMenuStrip = menu, Visible = true, Text = "Rewynd" };
             NoFlicker.KeepTrayIcon(_tray);   // 관리자 권한으로 켜져 있어도 탐색기가 다시 시작되면 아이콘을 다시 넣음
             I18n.HookStrip(menu);
             _tray.DoubleClick += (s, e) => ShowSettings();
@@ -146,7 +148,7 @@ namespace ReplayLite
             if (UpdateApply.UpdatedFrom != null)
             {
                 Log.Write("업데이트됨: v" + UpdateApply.UpdatedFrom + " → v" + UpdateCheck.CurrentText);
-                _ui.Post(_ => Notify("ReNow", I18n.T("업데이트했습니다: v") + UpdateApply.UpdatedFrom + " → v" + UpdateCheck.CurrentText, ToolTipIcon.Info), null);
+                _ui.Post(_ => Notify("Rewynd", I18n.T("업데이트했습니다: v") + UpdateApply.UpdatedFrom + " → v" + UpdateCheck.CurrentText, ToolTipIcon.Info), null);
             }
             ut.Start();
             _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ShowEventName);
@@ -154,6 +156,7 @@ namespace ReplayLite
 
             Api = new ApiServer(this);
             Api.Restart();
+            if (!NoFirstRunUi) Commands.Serve(this);
             Events = new GameEvents(() => Settings, (sec, tag) => _ui.Post(_ => SaveReplay(sec, tag), null));
             Engine.ScreenEvent += (t, sp) => Events.Trigger(t, sp);   // 화면 인식
             Events.Restart();
@@ -181,7 +184,7 @@ namespace ReplayLite
                 // Windows 시작 시 (--tray): 창 열기 · 최소화 + 백그라운드 알림 · 최소화 + 알림 없음
                 if (Settings.StartupView == "window") _ui.Post(_ => ShowSettings(), null);
                 else if (Settings.StartupView != "quiet")
-                    _ui.Post(_ => Notify("ReNow", Engine.Running
+                    _ui.Post(_ => Notify("Rewynd", Engine.Running
                         ? "백그라운드에서 녹화 대기 중입니다. " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyKeys) + " 를 누르면 저장합니다."
                         : "백그라운드에서 실행 중입니다. 트레이 아이콘을 두 번 누르면 창이 열립니다.", ToolTipIcon.Info), null);
             }
@@ -227,15 +230,15 @@ namespace ReplayLite
             if (f != null && !f.IsDisposed) RebuildForm(f, "home", null);
             else ShowSettings("home");
             string ff = ReplayEngine.FindFfmpeg(Settings);
-            if (ff == null) Notify("ReNow", "FFmpeg 가 없어 녹화를 시작할 수 없습니다. 일반 › FFmpeg 에서 받으세요.", ToolTipIcon.Warning);
+            if (ff == null) Notify("Rewynd", "FFmpeg 가 없어 녹화를 시작할 수 없습니다. 일반 › FFmpeg 에서 받으세요.", ToolTipIcon.Warning);
             else if (Settings.AutoStartBuffer)
-                Notify("ReNow", "리플레이 버퍼를 켰습니다. " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyKeys) + " 를 누르면 저장합니다.", ToolTipIcon.Info);
+                Notify("Rewynd", "리플레이 버퍼를 켰습니다. " + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyKeys) + " 를 누르면 저장합니다.", ToolTipIcon.Info);
         }
 
         /// <summary>다시 시작: 같은 인자로 새로 띄우고(이전 프로세스가 끝나길 기다림) 지금 것은 정상 종료</summary>
         public void Restart(IWin32Window owner, bool ask = true)
         {
-            if (ask && MessageBox.Show(owner, I18n.T("ReNow 를 다시 시작합니다. 메모리에 담긴 리플레이 버퍼는 비워집니다."), "ReNow",
+            if (ask && MessageBox.Show(owner, I18n.T("Rewynd 를 다시 시작합니다. 메모리에 담긴 리플레이 버퍼는 비워집니다."), "Rewynd",
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
             try
             {
@@ -256,7 +259,7 @@ namespace ReplayLite
         /// <summary>강제 종료: 트레이에 남기지 않고 바로 끝낸다 (버퍼 · 저장 중인 작업은 기다리지 않음)</summary>
         public void ForceQuit(IWin32Window owner)
         {
-            if (MessageBox.Show(owner, I18n.T("ReNow 를 완전히 끕니다 (트레이에서도 사라짐).\n메모리에 담긴 리플레이 버퍼는 저장되지 않고 사라집니다."), I18n.T("ReNow 강제 종료"),
+            if (MessageBox.Show(owner, I18n.T("Rewynd 를 완전히 끕니다 (트레이에서도 사라짐).\n메모리에 담긴 리플레이 버퍼는 저장되지 않고 사라집니다."), I18n.T("Rewynd 강제 종료"),
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
             Log.Write("강제 종료");
             try { _tray.Visible = false; } catch { }
@@ -288,7 +291,7 @@ namespace ReplayLite
             if (!first) return;
             if (Settings.AutoStartBuffer && !Engine.Running && ReplayEngine.FindFfmpeg(Settings) != null) Engine.Start(Settings);
             UpdateTooltip(); UpdateIndicator(); StatusChanged?.Invoke();
-            Notify("ReNow", "처음 설정을 닫았습니다. 기본값으로 시작합니다. 창 › 일반 › 처음 설정 다시 로 언제든 다시 열 수 있습니다.", ToolTipIcon.Info);
+            Notify("Rewynd", "처음 설정을 닫았습니다. 기본값으로 시작합니다. 창 › 일반 › 처음 설정 다시 로 언제든 다시 열 수 있습니다.", ToolTipIcon.Info);
         }
 
         /// <summary>처음 설정의 테마 (다크 · 라이트 · 자동): 바로 바꾸고 저장 (열린 창은 마법사를 닫을 때 다시 그림)</summary>
@@ -351,8 +354,8 @@ namespace ReplayLite
                 string mode = Settings.StartupMode;
                 System.Threading.Tasks.Task.Run(() => StartupManager.Apply(StartupName, Application.ExecutablePath, mode, StartupArgs)).ContinueWith(t => _ui.Post(_ =>
                 {
-                    if (t.Result == null) { Notify("ReNow", "Windows 시작 시: " + StartupManager.Label(mode), ToolTipIcon.Info); return; }
-                    Notify("ReNow", t.Result, ToolTipIcon.Warning);
+                    if (t.Result == null) { Notify("Rewynd", "Windows 시작 시: " + StartupManager.Label(mode), ToolTipIcon.Info); return; }
+                    Notify("Rewynd", t.Result, ToolTipIcon.Warning);
                     Settings.StartupMode = oldMode; Settings.StartWithWindows = oldMode != "off"; Settings.Save();
                 }, null));
             }
@@ -423,7 +426,7 @@ namespace ReplayLite
             if (change)
             {
                 Settings.Theme = n; Settings.ThemeFollowSystem = st.Follow; Settings.Save();
-                Log.Write("DeckNow 와 테마 맞추기: " + n);
+                Log.Write("TapDeck 과 테마 맞추기: " + n);
                 T.Cur = Theme.Get(ActiveTheme);
                 _tray.ContextMenuStrip.Renderer = new TMenuRenderer();
                 if (f != null && !f.IsDisposed)
@@ -454,7 +457,7 @@ namespace ReplayLite
             if (r.Error == null) { Settings.LastUpdateCheckTicks = DateTime.UtcNow.Ticks; Settings.Save(); }
             Log.Write(r.Error != null ? "업데이트 확인 실패: " + r.Error : r.Newer ? "새 버전 있음: " + r.Tag + " (지금 v" + UpdateCheck.CurrentText + ")" : "최신 버전 (v" + UpdateCheck.CurrentText + ")");
             if (!r.Newer) return;
-            Notify("ReNow", I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 변경 내역 보기 · 받아서 설치"), ToolTipIcon.Info);
+            Notify("Rewynd", I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 변경 내역 보기 · 받아서 설치"), ToolTipIcon.Info);
             _balloonAction = () => ShowUpdate(null, r);
             var f = _form;
             if (f != null && !f.IsDisposed && f.CurrentPage == "home") RebuildForm(f, "home", f.PendingSettings);
@@ -532,7 +535,7 @@ namespace ReplayLite
             Settings.Save(); // 저장 번호 기록
             if (r.Ok)
             {
-                _lastSavedPath = r.Path;
+                _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
                 string title = (tag != null ? "자동 클립 · " + TagName(tag) : "리플레이 저장됨") + $" · {r.Seconds:0}초";
                 if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path));
@@ -606,7 +609,7 @@ namespace ReplayLite
             if (_exiting) return r;
             if (r.Ok)
             {
-                _lastSavedPath = r.Path;
+                _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
                 if (Settings.Overlay) ShowOverlay("스크린샷 저장됨", Path.GetFileName(r.Path));
                 else if (Settings.NotifyOnSave) Notify("스크린샷 저장됨", Path.GetFileName(r.Path), ToolTipIcon.Info);
@@ -731,7 +734,7 @@ namespace ReplayLite
             if (_exiting) return r;
             if (r.Ok)
             {
-                _lastSavedPath = r.Path;
+                _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
                 string title = "녹화 저장됨 · " + Clock(TimeSpan.FromSeconds(r.Seconds));
                 string marks = r.Marks > 0 ? "\n" + I18n.T($"킬 책갈피 {r.Marks}개") : "";
@@ -860,11 +863,26 @@ namespace ReplayLite
             });
         }
 
+        DateTime? _lastSavedAt;
+        /// <summary>명령줄 status 의 답: 클립 이름 · 폴더 · 녹화 대상은 넣지 않는다</summary>
+        public Dictionary<string, object> CommandStatus()
+        {
+            var e = Engine; var s = Settings;
+            Commands.Usage(ReplayEngine.ClipRoot(s), out int n, out long bytes, out long free);
+            bool err = e.Running && e.State == EngineState.Error;
+            return NamuLabs.CmdPipe.Ok("version", ApiServer.Version, "running", true,
+                "recording", Rec.Active, "paused", Rec.State == RecState.Paused, "recordSeconds", Math.Round(Rec.Elapsed.TotalSeconds, 1),
+                "buffer", e.Running, "bufferSeconds", s.ReplaySeconds, "bufferedSeconds", Math.Round(e.Buffer.BufferedSeconds, 1),
+                "state", (e.Running ? e.State : EngineState.Stopped).ToString().ToLowerInvariant(),
+                "lastClip", _lastSavedAt, "clips", n, "clipsBytes", bytes, "diskFree", free,
+                "lastError", err ? I18n.T((e.StatusText ?? "").Split('\n')[0]) : null);
+        }
+
         public Dictionary<string, object> StatusObject()
         {
             var e = Engine; var s = Settings;
             return MiniJson.O(
-                "app", "ReNow", "version", ApiServer.Version,
+                "app", "Rewynd", "version", ApiServer.Version,
                 "running", e.Running,
                 "state", (e.Running ? e.State : EngineState.Stopped).ToString().ToLowerInvariant(),
                 "status", StatusLine(),
@@ -1083,7 +1101,7 @@ namespace ReplayLite
         void UpdateTooltip()
         {
             if (_exiting) return;
-            string t = "ReNow · " + FirstLine(StatusLine());
+            string t = "Rewynd · " + FirstLine(StatusLine());
             _tray.Text = t.Length > 63 ? t.Substring(0, 62) + "…" : t;
         }
 

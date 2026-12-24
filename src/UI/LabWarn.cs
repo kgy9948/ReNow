@@ -20,7 +20,7 @@ namespace ReplayLite.UI
             var t = T.Cur;
             using (var f = new Form
             {
-                Text = "ReNow — " + I18n.T(title), StartPosition = FormStartPosition.CenterParent,
+                Text = "Rewynd — " + I18n.T(title), StartPosition = FormStartPosition.CenterParent,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false,
                 BackColor = t.Window, ForeColor = t.Text, Font = t.Font, KeyPreview = true,
                 ClientSize = new Size(T.Dpi(620), T.Dpi(200)), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink

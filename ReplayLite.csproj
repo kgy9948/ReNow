@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <!--
-    ReNow (옛 이름 ReplayLite) : 초경량 리플레이 버퍼 녹화기
+    Rewynd (옛 이름 ReplayLite) : 초경량 리플레이 버퍼 녹화기
     .NET Framework 4.8 (Windows 10/11 기본 내장) 대상 → 별도 런타임 설치 불필요.
     빌드: dotnet build -c Release   (Windows / Linux 모두 가능)
   -->
@@ -9,15 +9,15 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>ReNow</AssemblyName>
+    <AssemblyName>Rewynd</AssemblyName>
     <RootNamespace>ReplayLite</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.10.1</Version>
-    <Product>ReNow</Product>
-    <AssemblyTitle>ReNow</AssemblyTitle>
+    <Version>1.11.0</Version>
+    <Product>Rewynd</Product>
+    <AssemblyTitle>Rewynd</AssemblyTitle>
     <Description>Lightweight replay buffer recorder</Description>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

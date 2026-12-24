@@ -34,7 +34,7 @@ namespace ReplayLite
 
         public Recorder(ReplayEngine eng) { _eng = eng; }
 
-        static string TempRoot => Path.Combine(Path.GetTempPath(), "ReNow-rec");
+        static string TempRoot => Path.Combine(Path.GetTempPath(), "ReNow-rec");   // 옛 이름 그대로: 업데이트 전에 비정상 종료로 남은 조각도 살림
 
         /// <summary>녹화 시작. 리플레이 버퍼가 돌고 있어야 한다 (TrayApp 이 필요하면 먼저 켬)</summary>
         public void Start()
@@ -187,7 +187,7 @@ namespace ReplayLite
             {
                 string n = Path.GetFileName(dir);
                 if (!int.TryParse(n.Substring(n.LastIndexOf('_') + 1), out int pid)) return false;
-                using (var p = Process.GetProcessById(pid)) return !p.HasExited && p.ProcessName.StartsWith("ReNow", StringComparison.OrdinalIgnoreCase);
+                using (var p = Process.GetProcessById(pid)) return !p.HasExited && (p.ProcessName.StartsWith("Rewynd", StringComparison.OrdinalIgnoreCase) || p.ProcessName.StartsWith("ReNow", StringComparison.OrdinalIgnoreCase));
             }
             catch { return false; }
         }
@@ -216,7 +216,7 @@ namespace ReplayLite
                     var segs = Directory.GetFiles(d, "seg*.ts");
                     if (segs.Length == 0) { TryDeleteDir(d); continue; }
                     Array.Sort(segs, StringComparer.Ordinal);
-                    string keep = Path.Combine(ReplayEngine.ClipRoot(s), "ReNow_녹화_복구_" + Path.GetFileName(d));
+                    string keep = Path.Combine(ReplayEngine.ClipRoot(s), "Rewynd_녹화_복구_" + Path.GetFileName(d));
                     // 하나로 이어 바로 볼 수 있게. 안 되면 조각 그대로 옮긴다
                     string ff = ReplayEngine.FindFfmpeg(s);
                     var good = new List<string>(segs); good.RemoveAll(p => new FileInfo(p).Length < ReplayBuffer.PacketSize * 4);

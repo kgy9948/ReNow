@@ -12,7 +12,7 @@ namespace ReplayLite.UI
         {
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
-            Text = "ReNow 업데이트 로그";
+            Text = "Rewynd 업데이트 로그";
             Subtitle = "v" + ApiServer.Version;
             ShowMinMax = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -40,7 +40,7 @@ namespace ReplayLite.UI
                     if (s != null) using (var r = new StreamReader(s)) return r.ReadToEnd();
             }
             catch { }
-            return "# ReNow\n\n(변경 내역을 찾지 못했습니다)";
+            return "# Rewynd\n\n(변경 내역을 찾지 못했습니다)";
         }
 
         internal static void Render(RichTextBox box, string md)

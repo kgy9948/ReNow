@@ -375,6 +375,7 @@ namespace ReplayLite
             return libs;
         }
 
+        // 이름은 옛 앱 이름 그대로: 이미 게임에 설치한 파일과 글자까지 같아야 다시 설치하라고 하지 않음
         static string CfgText(string name, int port, bool cs)
         {
             var sb = new StringBuilder();

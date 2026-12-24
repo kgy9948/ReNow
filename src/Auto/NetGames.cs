@@ -442,7 +442,7 @@ namespace ReplayLite
                 using (var t = _tcp = new TcpClient())
                 {
                     t.Connect(IPAddress.Loopback, C.Def.PortOf(C.App)); var st = t.GetStream(); st.ReadTimeout = 1000;
-                    var isi = new byte[44]; isi[0] = 11; isi[1] = 1; isi[2] = 1; isi[6] = 4 | 0x40; isi[8] = 10; Encoding.ASCII.GetBytes("ReNow").CopyTo(isi, 28);
+                    var isi = new byte[44]; isi[0] = 11; isi[1] = 1; isi[2] = 1; isi[6] = 4 | 0x40; isi[8] = 10; Encoding.ASCII.GetBytes("Rewynd").CopyTo(isi, 28);
                     st.Write(isi, 0, 44); st.Write(new byte[] { 1, 3, 1, 14 }, 0, 4);   // TINY_NPL: 지금 있는 선수 목록
                     Connected = true; Note = ""; var buf = new List<byte>(); var b = new byte[4096];
                     while (!Stop)

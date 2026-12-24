@@ -14,7 +14,7 @@ namespace ReplayLite
     /// </summary>
     static class ThemeSync
     {
-        public const string Me = "ReNow";
+        public const string Me = "Rewynd";
         public sealed class State { public bool On; public string Theme = ""; public bool Follow; public string From = ""; }
 
         public static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeckNow-ReNow", "theme-sync" + Program.Profile + ".json");
