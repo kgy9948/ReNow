@@ -112,6 +112,47 @@ namespace ReplayLite.UI
                             ed.Close();
                             continue;
                         }
+                        if (p == "duo")
+                        {
+                            // 두 시점: RENOW_DUO = 내 영상|친구 영상 (만든 것)
+                            var two = Environment.GetEnvironmentVariable("RENOW_DUO").Split('|'); var dd = new DuoDialog(app.Settings, two[0], two[1]) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = new Point(-31900, -31900) };
+                            if (!WinSize.IsEmpty) dd.Size = WinSize; dd.Show(); await Task.Delay(5000); Capture(dd, Path.Combine(dir, $"{i}_duo_1.png")); Log.Write("두 시점 시험: " + dd.DevText);
+                            dd.DevNudge(0.1); await Task.Delay(1200); Log.Write("두 시점 시험: " + dd.DevText); dd.DevNudge(-0.1);
+                            for (int k = 0; k < 3; k++) { await dd.DevMake(k, k); Log.Write("두 시점 시험: " + dd.DevText + " " + Path.GetFileName(dd.ResultPath ?? "")); } await Task.Delay(300); Capture(dd, Path.Combine(dir, $"{i}_duo_2.png")); dd.Close(); continue;
+                        }
+                        if (p == "story")
+                        {
+                            var all = ClipLibrary.Scan(app.Settings); var sd = new StoryDialog(app.Settings, all.Where(c => !c.Name.Contains("녹화")).Reverse(), all) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = new Point(-31900, -31900) };
+                            if (!WinSize.IsEmpty) sd.Size = WinSize; sd.Show(); await Task.Delay(2500); sd.DevUp(2); await Task.Delay(200); Capture(sd, Path.Combine(dir, $"{i}_story_1.png"));
+                            var mk = sd.DevMake(); await Task.Delay(2500); Capture(sd, Path.Combine(dir, $"{i}_story_2.png")); await mk; await Task.Delay(300); Capture(sd, Path.Combine(dir, $"{i}_story_3.png")); Log.Write("이야기 시험: " + sd.DevText); sd.Close(); continue;
+                        }
+                        if (p == "peek")
+                        {
+                            while (app.Engine.Buffer.BufferedSeconds < 12) await Task.Delay(300);
+                            var cpu = System.Diagnostics.Process.GetCurrentProcess(); var c0 = cpu.TotalProcessorTime; app.Peek(); await Task.Delay(3500);
+                            using (var b = ReplayPeek.Dev.DevShot()) b.Save(Path.Combine(dir, $"{i}_peek_1.png"), ImageFormat.Png);
+                            cpu.Refresh(); Log.Write("다시 보기 시험: " + ReplayPeek.Dev.DevState + $" · CPU {(cpu.TotalProcessorTime - c0).TotalMilliseconds / 35:0.0}%"); app.Peek(); await Task.Delay(2500);
+                            using (var b = ReplayPeek.Dev.DevShot()) b.Save(Path.Combine(dir, $"{i}_peek_2slow.png"), ImageFormat.Png);
+                            Log.Write("다시 보기 시험: " + ReplayPeek.Dev.DevState); app.Peek(); Log.Write("다시 보기 시험: 세 번째 → 보임 " + ReplayPeek.Showing);
+                            app.Settings.PeekSeconds = 3; app.Peek(); await Task.Delay(6000); Log.Write("다시 보기 시험: 끝나면 스스로 닫힘 " + !ReplayPeek.Showing + " " + ReplayPeek.Dev?.DevState);
+                            continue;
+                        }
+                        if (p == "picker")
+                        {
+                            // 되감아 고르기: 지금 버퍼로 화면 밖에서 열고, 고르기 · 재생 · 저장(그대로 · 정확히)을 해 보며 캡처
+                            while (app.Engine.Buffer.BufferedSeconds < 24) await Task.Delay(500);
+                            var h = app.Engine.Hold(); app.Held.Add(h);
+                            var pk = new ReelPicker(app, h) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = new Point(-31900, -31900) };
+                            if (!WinSize.IsEmpty) pk.Size = WinSize;
+                            pk.Show(); await Task.Delay(4000); Capture(pk, Path.Combine(dir, $"{i}_picker_1open.png"));
+                            pk.DevNote("마지막 한 명까지 잡음", 3); pk.DevStrip.Select(8.6, 17.2); pk.DevStrip.Pos = 12; await Task.Delay(200); pk.DevPlay(); await Task.Delay(2500); double at = pk.DevStrip.Pos; Capture(pk, Path.Combine(dir, $"{i}_picker_2play.png")); pk.DevPlay();
+                            await pk.DevSave(false, "마지막 한 명까지 잡음", 3); Log.Write("고르기 시험: 재생 자리 " + at.ToString("0.00") + " · " + pk.DevText.Replace("\n", " "));
+                            await pk.DevSave(true, "", 0); Log.Write("고르기 시험: " + pk.DevText.Replace("\n", " ")); await Task.Delay(300); Capture(pk, Path.Combine(dir, $"{i}_picker_3saved.png"));
+                            if (app.Settings.LabSoundCue) { await pk.DevLearn(); Log.Write("고르기 시험: 길면 " + pk.DevText); pk.DevStrip.Select(9.6, 10.9); await pk.DevLearn(); Log.Write("고르기 시험: 신호 " + pk.DevText + " · 듣는 중 " + (AudioPipeSource.Tap != null)); app.CueHeard(0.9); await Task.Delay(300); Capture(pk, Path.Combine(dir, $"{i}_picker_4cue.png")); }
+                            app.Held.Add(app.Engine.Hold()); pk.Close(); Log.Write("고르기 시험: 저장하고 닫으면 남은 것 " + app.Held.Count);
+                            using (var nd = NoteDialog.Dev("Replay_Starfall_2026-12-25_21-04-10.mp4", "마지막 한 명까지 잡음", 3)) { nd.StartPosition = FormStartPosition.Manual; nd.Location = new Point(-31900, -31900); nd.Show(); await Task.Delay(400); Capture(nd, Path.Combine(dir, $"{i}_note.png")); }
+                            continue;
+                        }
                         if (p == "layout")
                         {
                             // 레이아웃 편집: 화면 밖에서 열고 비율 · 배치 · 끌기 · 크기 조절을 흉내 내 캡처. 결과 레이아웃을 layout.txt 로 (녹화와 맞는지 비교용)
@@ -194,7 +235,7 @@ namespace ReplayLite.UI
                         }
                         f.ShowPage(p);
                         await Task.Delay(p == "clips" || p == "capture" ? 1500 : 700);
-                        if (p == "clips" && f is MainForm mf) { mf.DevPickMarked(); await Task.Delay(300); }
+                        if (p == "clips" && f is MainForm mf) { mf.DevPickMarked(); await Task.Delay(300); Log.Write("사건 줄 시험: " + mf.DevLine()); }
                         Capture(f, Path.Combine(dir, $"{i}_{p}.png"));
                         if (Dump) File.WriteAllText(Path.Combine(dir, $"{i}_{p}.txt"), Tree(f, 0));
                         if (Dump)

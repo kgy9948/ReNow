@@ -33,7 +33,7 @@ namespace ReplayLite
             { "Quest", ("퀘스트 완료", 30) }, { "BestHand", ("최고 점수 패", 40) }, { "Qualified", ("라운드 통과", 30) }, { "Eliminated", ("탈락", 13) }, { "Screenshot", ("게임 스크린샷", 10) },
             // 리듬 게임
             { "SongClear", ("클리어", 45) }, { "SongEnd", ("곡 끝", 40) }, { "SongFail", ("곡 실패", 10) }, { "FullCombo", ("풀 콤보", 80) }, { "Perfect", ("퍼펙트", 90) }, { "NewRecord", ("신기록", 70) }, { "HighRate", ("목표 정확도", 60) },
-            { "Loud", ("큰 소리", 10) },
+            { "Loud", ("큰 소리", 10) }, { "Cue", ("소리 신호", 10) },
         };
 
         /// <summary>외부 이벤트가 붙인 이름 (태그 → 보낸 이름). 프로그램이 켜져 있는 동안만</summary>

@@ -257,6 +257,9 @@ namespace ReplayLite.UI
             _toggle = new TButton(_app.Engine.Running ? "버퍼 일시정지" : "버퍼 시작", BtnKind.Normal, "");
             _toggle.Click += (o, e) => { _app.ToggleBuffer(); Refresh_(); };
             Span(c, L.Row(save, shortB, _toggle));
+            var pick = new TButton("골라서 저장", BtnKind.Normal, "\uE7A7"); pick.Click += (o, e) => { var h = _app.Engine.Hold(); CloseOverlay(false, () => _app.ShowPicker(h)); };
+            var again = new TButton("방금 것 다시", BtnKind.Normal, "\uE768"); again.Click += (o, e) => CloseOverlay(true, () => _app.Peek());
+            var more = L.Row(pick, again); more.Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(2)); Span(c, more);
             var keys = L.Text("단축키: 저장 " + HotkeyWindow.HotkeyText((Keys)s.HotkeyKeys) + " · 짧게 저장 " + HotkeyWindow.HotkeyText((Keys)s.HotkeyShortKeys), true, 460);
             Span(c, keys);
         }

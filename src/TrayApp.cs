@@ -34,9 +34,9 @@ namespace ReplayLite
 
         readonly NotifyIcon _tray;
         readonly HotkeyWindow _hkSave = new HotkeyWindow(0x5250), _hkShort = new HotkeyWindow(0x5251), _hkToggle = new HotkeyWindow(0x5252), _hkPanel = new HotkeyWindow(0x5253),
-            _hkRec = new HotkeyWindow(0x5254), _hkRecPause = new HotkeyWindow(0x5255), _hkShot = new HotkeyWindow(0x5256);
+            _hkRec = new HotkeyWindow(0x5254), _hkRecPause = new HotkeyWindow(0x5255), _hkShot = new HotkeyWindow(0x5256), _hkHold = new HotkeyWindow(0x5257), _hkPeek = new HotkeyWindow(0x5258);
         readonly SynchronizationContext _ui;
-        readonly ToolStripMenuItem _miStatus, _miSave, _miShort, _miToggle, _miAdmin, _miRec, _miRecPause, _miRecStop, _miShot;
+        readonly ToolStripMenuItem _miStatus, _miSave, _miShort, _miToggle, _miAdmin, _miRec, _miRecPause, _miRecStop, _miShot, _miPick;
         LoudClip _loud;
         System.Windows.Forms.Timer _idleTimer;
         bool _idlePaused, _delayPending;
@@ -89,6 +89,7 @@ namespace ReplayLite
             _miStatus = new ToolStripMenuItem("Rewynd") { Enabled = false };
             _miSave = new ToolStripMenuItem("리플레이 저장", null, (s, e) => SaveReplay()) { Font = new Font(menu.Font, FontStyle.Bold) };
             _miShort = new ToolStripMenuItem("짧게 저장", null, (s, e) => SaveReplay(Settings.ShortSeconds));
+            _miPick = new ToolStripMenuItem("되감아 고르기…", null, (s, e) => ShowPicker());
             _miToggle = new ToolStripMenuItem("버퍼 일시정지", null, (s, e) => ToggleBuffer());
             _miAdmin = new ToolStripMenuItem("관리자 권한으로 다시 실행", null, (s, e) => RestartAsAdmin());
             _miRec = new ToolStripMenuItem("녹화 시작", null, (s, e) => RecordStart());
@@ -97,7 +98,7 @@ namespace ReplayLite
             _miShot = new ToolStripMenuItem("스크린샷", null, (s, e) => TakeScreenshot());
             menu.Items.AddRange(new ToolStripItem[]
             {
-                _miStatus, new ToolStripSeparator(), _miSave, _miShort, _miShot, _miToggle,
+                _miStatus, new ToolStripSeparator(), _miSave, _miShort, _miPick, _miShot, _miToggle,
                 new ToolStripSeparator(), _miRec, _miRecPause, _miRecStop, new ToolStripSeparator(),
                 new ToolStripMenuItem("열기…", null, (s, e) => ShowSettings()),
                 new ToolStripMenuItem("클립 보관함", null, (s, e) => ShowSettings("clips")),
@@ -122,10 +123,13 @@ namespace ReplayLite
             _hkSave.Pressed += () => SaveHotkey(0);
             _hkShort.Pressed += () => SaveHotkey(Settings.ShortSeconds);
             _hkShot.Pressed += TakeScreenshot;
+            _hkHold.Pressed += HoldBuffer;
+            _hkPeek.Pressed += Peek;
             _hkToggle.Pressed += ToggleBuffer;
             _hkPanel.Pressed += TogglePanel;
             _hkRec.Pressed += RecordToggle;
             _hkRecPause.Pressed += RecordPause;
+            ClipSaved += r => { if (r.Tag != "record") EventLine.Add(Settings, "save", r.Tag, r.Path, r.Seconds, r.EndUtc); else EventLine.Add(Settings, "rec", null, r.Path, r.Seconds, _recEnd); };
             Rec.StateChanged += () => _ui.Post(_ => { if (_exiting) return; UpdateTooltip(); UpdateIndicator(); StatusChanged?.Invoke(); }, null);
             ThreadPool.QueueUserWorkItem(_ => Recorder.RescueLeftovers(Settings));
             RegisterHotkey();
@@ -135,6 +139,7 @@ namespace ReplayLite
             _timer = new System.Windows.Forms.Timer { Interval = 2000 };
             _timer.Tick += (s, e) =>
             {
+                LineTick();
                 UpdateTooltip(); StatusChanged?.Invoke();
                 try { ResourceLimits.Tick(Settings, Engine.Running && Engine.State != EngineState.Stopped, _form != null && !_form.IsDisposed && _form.Visible); } catch { }
             };
@@ -158,6 +163,7 @@ namespace ReplayLite
             Api.Restart();
             if (!NoFirstRunUi) Commands.Serve(this);
             Events = new GameEvents(() => Settings, (sec, tag) => _ui.Post(_ => SaveReplay(sec, tag), null));
+            Events.EventDetected += (tag, at) => EventLine.Add(Settings, "event", tag, null, 0, at.ToUniversalTime());
             Engine.ScreenEvent += (t, sp) => Events.Trigger(t, sp);   // 화면 인식
             Events.Restart();
             RecMarks.Added += (path, n) => _ui.Post(_ => { if (!_exiting) Notify($"킬 책갈피 {n}개", Path.GetFileName(path), ToolTipIcon.Info); }, null);
@@ -478,7 +484,7 @@ namespace ReplayLite
             }, null);
         }
 
-        public void SuspendHotkey() { _hkShot.Unregister(); _hkSave.Unregister(); _hkShort.Unregister(); _hkToggle.Unregister(); _hkPanel.Unregister(); _hkRec.Unregister(); _hkRecPause.Unregister(); }
+        public void SuspendHotkey() { _hkHold.Unregister(); _hkPeek.Unregister(); _hkShot.Unregister(); _hkSave.Unregister(); _hkShort.Unregister(); _hkToggle.Unregister(); _hkPanel.Unregister(); _hkRec.Unregister(); _hkRecPause.Unregister(); }
         public void ResumeHotkey() => RegisterHotkey();
 
         public bool HotkeyOk { get; private set; } = true;
@@ -493,6 +499,9 @@ namespace ReplayLite
             if (Settings.HotkeyRecordPauseKeys != 0 && !_hkRecPause.Register((Keys)Settings.HotkeyRecordPauseKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordPauseKeys));
             if (Settings.HotkeyShotKeys == 0) _hkShot.Unregister();
             else if (!_hkShot.Register((Keys)Settings.HotkeyShotKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyShotKeys));
+            // 1.12 에서 생긴 단축키: 기본값 그대로인데 다른 프로그램이 쓰고 있으면 조용히 넘어간다 (업데이트한 사람에게 갑자기 경고가 뜨지 않게)
+            if (!_hkHold.Register((Keys)Settings.HotkeyHoldKeys) && Settings.HotkeyHoldKeys != AppSettings.DefaultHold) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyHoldKeys));
+            if (!_hkPeek.Register((Keys)Settings.HotkeyPeekKeys) && Settings.HotkeyPeekKeys != AppSettings.DefaultPeek) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.HotkeyPeekKeys));
             // ReNow 오버레이: 켰을 때만 단축키를 잡는다 (기본 꺼짐)
             if (!Settings.Panel) _hkPanel.Unregister();
             else if (!_hkPanel.Register((Keys)Settings.PanelKeys)) bad.Add(HotkeyWindow.HotkeyText((Keys)Settings.PanelKeys));
@@ -533,22 +542,100 @@ namespace ReplayLite
             if (seconds <= 0 && Settings.SaveDelaySec > 0) seconds = Settings.ReplaySeconds;
             var r = await Engine.SaveAsync(Settings, seconds, tag);
             Settings.Save(); // 저장 번호 기록
-            if (r.Ok)
-            {
-                _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
-                if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
-                string title = (tag != null ? "자동 클립 · " + TagName(tag) : "리플레이 저장됨") + $" · {r.Seconds:0}초";
-                if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path));
-                else if (Settings.NotifyOnSave) Notify(title, Path.GetFileName(r.Path) + (string.IsNullOrEmpty(r.Message) ? "" : "\n" + r.Message), ToolTipIcon.Info);
-                Log.Write($"저장: {r.Path} ({r.Seconds:0.0}s){(tag != null ? " [" + tag + "]" : "")}");
-                ClipSaved?.Invoke(r);
-                AfterSave(r, true);
-            }
+            if (r.Ok) Saved(r, tag, NextNote, NextColor);
             else
             {
                 if (Settings.SoundOnSave) SystemSounds.Hand.Play();
                 Notify("저장 실패", r.Message, ToolTipIcon.Error);
             }
+            return r;
+        }
+
+        /// <summary>클립이 저장된 뒤 할 일 (버퍼 저장 · 골라 저장 공통)</summary>
+        void Saved(SaveResult r, string tag, string note, int color)
+        {
+            _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
+            if (!string.IsNullOrEmpty(note) || color > 0) ClipNotes.Set(r.Path, note, color);
+            if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
+            string title = (tag != null ? "자동 클립 · " + TagName(tag) : "리플레이 저장됨") + $" · {r.Seconds:0}초";
+            if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path));
+            else if (Settings.NotifyOnSave) Notify(title, Path.GetFileName(r.Path) + (string.IsNullOrEmpty(r.Message) ? "" : "\n" + r.Message), ToolTipIcon.Info);
+            Log.Write($"저장: {r.Path} ({r.Seconds:0.0}s){(tag != null ? " [" + tag + "]" : "")}");
+            ClipSaved?.Invoke(r);
+            AfterSave(r, true);
+        }
+
+        // ─────────────────────────────────────────────
+        //  잡아 두기 · 되감아 고르기
+        // ─────────────────────────────────────────────
+        /// <summary>단축키로 붙들어 둔 장면들 (앱을 끄면 사라짐)</summary>
+        public readonly List<HeldReel> Held = new List<HeldReel>();
+        /// <summary>지금부터 저장하는 클립마다 붙일 메모 · 색 (홈에서 적음, 앱을 끄면 사라짐)</summary>
+        public string NextNote = ""; public int NextColor;
+        ReelPicker _picker;
+
+        /// <summary>단축키: 게임을 나가지 않고 지금 버퍼를 붙들어 둔다. Rewynd 창이 앞에 있으면 바로 고르기 창을 연다</summary>
+        public void HoldBuffer()
+        {
+            Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out int pid);
+            if (pid == Process.GetCurrentProcess().Id) { ShowPicker(); return; }
+            var h = Engine.Hold();
+            if (h == null) { Notify("잡아 둘 영상이 없습니다", Engine.Running ? "버퍼가 아직 채워지는 중입니다." : Engine.StatusText, ToolTipIcon.Warning); return; }
+            if (Held.Count >= 3 || (Held.Sum(x => x.Reel.Bytes) + h.Reel.Bytes) / 1048576 > Settings.MaxMemoryMB)
+            {
+                if (Settings.Overlay) ShowOverlay("더 잡아 둘 수 없습니다", "먼저 잡아 둔 장면을 저장하거나 버려 주세요"); else Notify("더 잡아 둘 수 없습니다", "먼저 잡아 둔 장면을 저장하거나 버려 주세요", ToolTipIcon.Warning);
+                return;
+            }
+            Held.Add(h); Log.Write($"버퍼 잡아 둠: {h.Reel.Seconds:0}초 · {h.Reel.Bytes / 1048576}MB");
+            string sub = "Rewynd 창에서 골라 저장하세요";
+            if (Settings.Overlay) ShowOverlay($"잡아 뒀습니다 · {h.Reel.Seconds:0}초", sub); else Notify($"잡아 뒀습니다 · {h.Reel.Seconds:0}초", sub, ToolTipIcon.Info);
+            StatusChanged?.Invoke();
+        }
+
+        /// <summary>고르기 창을 연다. h 가 없으면 잡아 둔 것 가운데 가장 최근 것, 그것도 없으면 지금 버퍼</summary>
+        /// <param name="focus">이때 앞뒤를 미리 골라 둔다</param>
+        public void ShowPicker(HeldReel h = null, DateTime? focus = null)
+        {
+            if (_picker != null && !_picker.IsDisposed) { if (_picker.WindowState == FormWindowState.Minimized) _picker.WindowState = FormWindowState.Normal; _picker.Activate(); return; }
+            h = h ?? Held.LastOrDefault() ?? Engine.Hold();
+            if (h == null) { Notify("고를 영상이 없습니다", Engine.Running ? "버퍼가 아직 채워지는 중입니다." : Engine.StatusText, ToolTipIcon.Warning); return; }
+            _picker = new ReelPicker(this, h, focus); _picker.Show(); _picker.Activate();
+        }
+
+        // ── 사건 줄: 버퍼가 켜지고 꺼진 때 · 큰 소리 ──
+        DateTime _recEnd; bool _lineOn; readonly LoudSense _sense = new LoudSense();
+        void LineTick()
+        {
+            bool on = Engine.Running && Engine.State == EngineState.Buffering;
+            if (on != _lineOn) { _lineOn = on; EventLine.Add(Settings, on ? "on" : "off"); _sense.Reset(); }
+            if (!on || Settings.NoEventLine) return;
+            var live = RecMixer.LiveSources(); if (live.Count == 0) return;
+            float m = 0; foreach (var a in live) m = Math.Max(m, a.TakeMost());
+            if (_sense.Feed(m, DateTime.UtcNow)) EventLine.Add(Settings, "loud", null, null, 0, DateTime.UtcNow.AddSeconds(-1));
+        }
+
+        /// <summary>방금 것 다시: 한 번 = 보기, 보는 중에 한 번 더 = 느리게, 또 = 닫기</summary>
+        public void Peek()
+        {
+            try { if (!ReplayPeek.Press(Settings, Engine.Buffer, T.Cur.Rec, OverlayToast.ForegroundScreen())) Notify("다시 볼 영상이 없습니다", Engine.Running ? "버퍼가 아직 채워지는 중입니다." : Engine.StatusText, ToolTipIcon.Warning); }
+            catch (Exception ex) { Log.Write("방금 것 다시 실패: " + ex.Message); }
+        }
+
+        public void DropHeld() { Held.Clear(); FreeMemory(); StatusChanged?.Invoke(); }
+
+        internal void PickerClosed(HeldReel h, bool saved)
+        {
+            _picker = null; if (saved) Held.Remove(h);
+            if (!Held.Contains(h)) _ui.Post(_ => FreeMemory(), null);      // 창이 놓은 뒤에
+            StatusChanged?.Invoke();
+        }
+
+        static void FreeMemory() { GC.Collect(); GC.WaitForPendingFinalizers(); try { Native.EmptyWorkingSet(Process.GetCurrentProcess().Handle); } catch { } }
+
+        internal async Task<SaveResult> SavePicked(HeldReel h, double from, double to, bool exact, string note, int color)
+        {
+            var r = await Engine.SaveReelAsync(Settings, h, from, to, exact); Settings.Save();
+            if (r.Ok) Saved(r, null, note, color); else if (Settings.SoundOnSave) SystemSounds.Hand.Play();
             return r;
         }
 
@@ -613,7 +700,7 @@ namespace ReplayLite
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
                 if (Settings.Overlay) ShowOverlay("스크린샷 저장됨", Path.GetFileName(r.Path));
                 else if (Settings.NotifyOnSave) Notify("스크린샷 저장됨", Path.GetFileName(r.Path), ToolTipIcon.Info);
-                Log.Write($"스크린샷: {r.Path} ({r.Message})");
+                Log.Write($"스크린샷: {r.Path} ({r.Message})"); EventLine.Add(Settings, "shot", null, r.Path);
                 AfterSave(r, false);
             }
             else Notify("스크린샷 실패", r.Message, ToolTipIcon.Error);
@@ -647,6 +734,9 @@ namespace ReplayLite
         void UpdateLabs()
         {
             _loud?.Update();
+            // 🧪 소리 신호: 켜져 있고 기억한 소리가 있을 때만 녹음 스레드가 소리를 건네준다
+            var cue = Settings.LabSoundCue ? SoundCue.Load() : null;
+            if (cue == null) AudioPipeSource.Tap = null; else AudioPipeSource.Tap = new SoundCue(cue, Settings.LabCueLevel, s => _ui.Post(_ => CueHeard(s), null)).Hear;
             bool idleOn = Settings.LabIdlePause;
             if (idleOn && _idleTimer == null)
             {
@@ -660,6 +750,23 @@ namespace ReplayLite
                 if (_idlePaused) { _idlePaused = false; if (!Engine.Running) Engine.Start(Settings); }
             }
         }
+
+        /// <summary>기억한 소리가 들림: 사건 줄에 표시하고, 고르면 자동 클립의 앞 · 뒤 시간만큼 저장</summary>
+        internal void CueHeard(double score)
+        {
+            if (_exiting) return; Log.Write($"실험실: 소리 신호 ({score:0.00})"); EventLine.Add(Settings, "mark");
+            if (Settings.LabCueSave) { int after = Math.Max(1, Settings.ClipAfterSec), before = Math.Max(3, Settings.ClipBeforeSec); var tm = new System.Windows.Forms.Timer { Interval = after * 1000 }; tm.Tick += (s, e) => { tm.Stop(); tm.Dispose(); if (!_exiting) SaveReplay(before + after + 1, "Cue"); }; tm.Start(); }
+            else if (Settings.Overlay) ShowOverlay("소리 신호", "사건 줄에 표시했습니다");
+        }
+
+        /// <summary>고르기 창에서 고른 곳의 소리를 신호로 기억한다</summary>
+        internal async Task<string> LearnCue(HeldReel h, double from, double to)
+        {
+            string ff = ReplayEngine.FindFfmpeg(Settings); var t = await Task.Run(() => { try { return CueTemplate.From(ReelScan.Sound(ff, h.Reel, from, to)); } catch { return null; } });
+            if (t == null) return I18n.T("이 구간에는 기억할 만한 소리가 없습니다. 소리가 또렷이 나는 곳을 골라 주세요.");
+            SoundCue.Save(t); UpdateLabs(); return null;
+        }
+        internal void CueChanged() => UpdateLabs();
 
         void IdleTick()
         {
@@ -727,7 +834,7 @@ namespace ReplayLite
         public async Task<SaveResult> RecordStopAsync()
         {
             if (!Rec.Active) return new SaveResult { Ok = false, Message = "녹화 중이 아닙니다" };
-            var task = Rec.StopAsync(Settings);
+            _recEnd = DateTime.UtcNow; var task = Rec.StopAsync(Settings);
             if (_recStartedBuffer) { _recStartedBuffer = false; if (Engine.Running) Engine.Stop(); }
             var r = await task;
             Settings.Save();
@@ -736,6 +843,7 @@ namespace ReplayLite
             {
                 _lastSavedPath = r.Path; _lastSavedAt = DateTime.Now; Commands.Changed();
                 if (Settings.SoundOnSave) SystemSounds.Asterisk.Play();
+                if (NextNote.Length > 0 || NextColor > 0) ClipNotes.Set(r.Path, NextNote, NextColor);
                 string title = "녹화 저장됨 · " + Clock(TimeSpan.FromSeconds(r.Seconds));
                 string marks = r.Marks > 0 ? "\n" + I18n.T($"킬 책갈피 {r.Marks}개") : "";
                 if (Settings.Overlay) ShowOverlay(title, Path.GetFileName(r.Path) + marks);
@@ -1082,6 +1190,7 @@ namespace ReplayLite
             _miSave.Text = "리플레이 저장  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyKeys) + ")";
             _miShort.Text = $"최근 {Settings.ShortSeconds}초만 저장  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyShortKeys) + ")";
             _miSave.Enabled = _miShort.Enabled = Engine.Buffer.TotalBytes > 0;
+            _miPick.Text = Held.Count > 0 ? $"되감아 고르기 · 잡아 둔 장면 {Held.Count}개…" : "되감아 고르기…"; _miPick.Enabled = Engine.Buffer.TotalBytes > 0 || Held.Count > 0;
             _miToggle.Text = (Engine.Running ? "버퍼 일시정지" : "버퍼 시작") + "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyToggleKeys) + ")";
             _miRec.Text = "녹화 시작" + (Rec.Active ? "" : "  (" + HotkeyWindow.HotkeyText((Keys)Settings.HotkeyRecordKeys) + ")");
             _miRec.Enabled = Rec.State == RecState.Off;
@@ -1145,13 +1254,13 @@ namespace ReplayLite
             // 녹화 중에 끄면 지금까지 녹화한 것을 파일로 만든다 (오래 걸리면 조각을 남겨 두고 다음 실행 때 살림)
             try { if (Rec.Active) Rec.StopAsync(Settings).Wait(120000); } catch { }
             try { _form?.Close(); } catch { }
-            _timer.Stop();
+            _timer.Stop(); if (_lineOn) EventLine.Add(Settings, "off"); EventLine.Flush();
             _idleTimer?.Stop();
             _loud?.Dispose();
             MicPtt.Stop();
             _showWait.Unregister(null);
             try { _panel?.Close(); } catch { }
-            _hkSave.Dispose(); _hkShort.Dispose(); _hkToggle.Dispose(); _hkPanel.Dispose(); _hkRec.Dispose(); _hkRecPause.Dispose(); _hkShot.Dispose();
+            _hkSave.Dispose(); _hkShort.Dispose(); _hkToggle.Dispose(); _hkPanel.Dispose(); _hkRec.Dispose(); _hkRecPause.Dispose(); _hkShot.Dispose(); _hkHold.Dispose(); _hkPeek.Dispose(); ReplayPeek.CloseNow();
             Events.Dispose();
             Api.Dispose();
             Engine.Dispose();

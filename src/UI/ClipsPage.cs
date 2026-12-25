@@ -16,12 +16,13 @@ namespace ReplayLite.UI
         //  클립 보관함
         // ═════════════════════════════════════════════════════════════
         FlowLayoutPanel _clipGrid;
-        TCombo _clipGame;
+        TCombo _clipGame, _clipColor;
         TInput _clipSearch;
         Label _clipCount, _clipOpStatus;
         TProgress _clipProgress;
         ClipInfo _selClip;
         List<ClipInfo> _allClips = new List<ClipInfo>();
+        List<ClipInfo> _shownClips = new List<ClipInfo>();
         int _clipShown = 48;
         Panel _selTile;
         FlowLayoutPanel _clipActions;
@@ -41,8 +42,21 @@ namespace ReplayLite.UI
             refresh.Click += (s, e) => RefreshClips();
             var folder = new TButton("폴더", BtnKind.Normal, "");
             folder.Click += (s, e) => _app.OpenSaveFolder();
+            _clipColor = new TCombo(130, ClipNotes.Colors.Select((x, i) => (object)(i == 0 ? "모든 색" : x)).ToArray());
+            _clipColor.SelectedIndex = 0;
+            _clipColor.SelectedIndexChanged += (s, e) => FillClipGrid();
             _clipCount = L.Text("", true);
-            Span(bar, L.Row(_clipGame, _clipSearch, refresh, folder, _clipCount));
+            // 좁은 창 · 큰 배율에서는 다음 줄로
+            var find = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty }; find.Controls.AddRange(new Control[] { _clipGame, _clipSearch, _clipColor, refresh, folder });
+            foreach (Control k in find.Controls) k.Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(4));
+            void FitFind() { int w = Math.Max(T.Dpi(200), bar.Body.ClientSize.Width - T.Dpi(4)); find.MinimumSize = new Size(w, 0); find.MaximumSize = new Size(w, 0); }
+            bar.Body.SizeChanged += (s, e) => FitFind(); FitFind(); Span(bar, find);
+            // 지금 보이는 클립들(찾기 · 색으로 거른 것)을 한 영상으로. 전체 녹화는 빼고 최근 것부터 정해진 수만큼
+            var story = new TButton("보이는 클립을 이야기로", BtnKind.Normal, "\uE8B2");
+            story.Click += (s, e) => { var l = _shownClips.Where(c => c.Name.IndexOf("_녹화", StringComparison.Ordinal) < 0).Take(Story.Max).Reverse().ToList(); if (l.Count > 0) OpenStory(l); else _clipCount.Text = I18n.T("묶을 클립이 없습니다"); };
+            _clipCount.Text = " "; var under = L.Row(story, _clipCount); under.Margin = new Padding(0, T.Dpi(2), 0, 0); Span(bar, under);
+
+            BuildLine(f);
 
             // 선택한 클립 작업
             var act = Card(f, "선택한 클립");
@@ -69,6 +83,8 @@ namespace ReplayLite.UI
             A("오디오 트랙", "", c => { AudioTrackMenu(c); return Task.CompletedTask; });
             A("클립보드에 복사", "", c => { Share.CopyFileToClipboard(c.Path); Done("클립보드에 복사했습니다. 디스코드·카톡 등에 붙여넣기(Ctrl+V) 하세요."); return Task.CompletedTask; });
             A("디스코드로 보내기", "", async c => Done(await Share.ToDiscord(_app.Settings, c.Path, Prog("업로드 중"))));
+            A("두 시점", "\uE8A9", c => { string r = DuoDialog.Open(this, _app.Settings, c.Path); if (r != null) Done(I18n.T("저장됨: ") + Path.GetFileName(r)); return Task.CompletedTask; });
+            A("메모 · 색", "\uE70B", c => { if (NoteDialog.Edit(this, c)) { RefreshClips(); Done("메모를 저장했습니다."); } return Task.CompletedTask; });
             A("이름 바꾸기", "", c =>
             {
                 string n = Prompt.Show(this, "이름 바꾸기", "새 이름", Path.GetFileNameWithoutExtension(c.Path));
@@ -153,7 +169,7 @@ namespace ReplayLite.UI
             var items = new List<object> { "모든 게임" };
             items.AddRange(games);
             _clipGame.SetItems(items, cur != null ? Math.Max(0, items.IndexOf(cur)) : 0);
-            FillClipGrid();
+            FillClipGrid(); LoadLine();
         }
 
         void FillClipGrid()
@@ -162,8 +178,9 @@ namespace ReplayLite.UI
             string game = _clipGame.SelectedIndex > 0 ? _clipGame.SelectedItem as string : null;
             string q = _clipSearch.Text.Trim();
             var list = _allClips.Where(c => (game == null || string.Equals(c.Game, game, StringComparison.OrdinalIgnoreCase)) &&
-                                            (q.Length == 0 || c.Name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0)).ToList();
-            _clipCount.Text = $"{list.Count}개 · {list.Sum(c => c.Size) / 1073741824.0:0.00} GB";
+                                            (_clipColor.SelectedIndex <= 0 || c.Color == _clipColor.SelectedIndex) && ClipNotes.Match(c, q)).ToList();
+            _shownClips = list;
+            _clipCount.Text = I18n.T($"{list.Count}개 · {list.Sum(c => c.Size) / 1073741824.0:0.00} GB") + "   " + I18n.T("이름 · 메모 · 색 이름 · 이벤트로 찾습니다.");
             _clipGrid.SuspendLayout();
             foreach (Control c in _clipGrid.Controls.Cast<Control>().ToList()) { _clipGrid.Controls.Remove(c); c.Dispose(); }
             int tileW = T.Dpi(230);

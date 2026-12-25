@@ -151,6 +151,15 @@ namespace ReplayLite
         /// <summary>보관함에 보일 킬 수</summary>
         public static int Kills(AppSettings s, FileInfo f) { lock (Gate) { var e = Find(f); return e == null ? 0 : Shown(s, e).Count(m => !m.Knock); } }
 
+        /// <summary>전체 녹화들이 실제로 언제였는지 (사건 줄에서 그 장면으로 갈 때). 지금 있는 파일만, 옮겼어도 list 에서 찾는다</summary>
+        public static List<(string path, List<RecSpan> spans)> Recordings(IEnumerable<ClipInfo> list)
+        {
+            var r = new List<(string, List<RecSpan>)>(); var by = new Dictionary<string, string>();
+            foreach (var c in list) try { by[KeyOf(new FileInfo(c.Path))] = c.Path; } catch { }
+            lock (Gate) { Load(); foreach (var e in _all) if (by.TryGetValue(e.Key, out var p)) r.Add((p, e.Spans.ToList())); }
+            return r;
+        }
+
         // ── 저장 ──
 
         static double Ms(DateTime d) => (d - Epoch).TotalMilliseconds;

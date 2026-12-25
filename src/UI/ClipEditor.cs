@@ -98,6 +98,7 @@ namespace ReplayLite.UI
             tr.Controls.Add(Btn("되돌리기", "", BtnKind.Ghost, Undo));
             bottom.Controls.Add(tr);
 
+            if (s.LabQuietCut) bottom.Controls.Add(L.Row(Btn("🧪 조용한 곳 빼기", null, BtnKind.Normal, () => { var _ = CutQuiet(); })));
             if (_marks.Count > 0)
             {
                 var mr = L.Row();
@@ -210,6 +211,7 @@ namespace ReplayLite.UI
                 var st = Get(_ocx, "settings");
                 Set(st, "autoStart", false);
                 Set(st, "volume", 100);
+                if (StemPlayer.DevDevice == "none") Set(st, "mute", true);   // 개발용 시험: 사용자에게 시험 소리가 들리지 않게
                 _wmp.BringToFront();
                 OpenPreviewMedia();
                 Log.Write("빠른 공유: 미리 보기 열기 (Windows Media Player)");
@@ -536,6 +538,19 @@ namespace ReplayLite.UI
             _tl.Invalidate();
         }
 
+        // ═════════════ 🧪 조용한 곳 빼기 ═════════════
+        bool _quietBusy;
+        internal async Task CutQuiet()
+        {
+            if (_quietBusy) return; _quietBusy = true; _status.ForeColor = T.Cur.SubText; _status.Text = I18n.T("조용한 곳을 찾는 중…");
+            string ff = ReplayEngine.FindFfmpeg(_s); var cuts = await Task.Run(() => { try { return QuietCut.Find(QuietCut.Levels(ff, _path)); } catch { return new List<(double a, double b)>(); } });
+            if (IsDisposed) return; _quietBusy = false;
+            var was = _segs.Select(x => (x.A, x.B, x.Keep)).ToList(); var now = QuietCut.Subtract(was, cuts); double cut = was.Where(x => x.Keep).Sum(x => x.B - x.A) - now.Where(x => x.keep).Sum(x => x.b - x.a);
+            if (ReferenceEquals(now, was) || cut < 0.5) { _status.Text = I18n.T("뺄 만큼 조용한 곳이 없습니다."); return; }
+            PushUndo(); _segs = now.Select(x => new Seg { A = x.a, B = x.b, Keep = x.keep }).ToList(); _sel = -1; Merge(); UpdateAll();
+            _status.Text = I18n.T($"조용한 곳 {cut:0}초를 뺐습니다. 되돌리려면 Ctrl+Z 를 누르세요.");
+        }
+
         // ═════════════ 킬 책갈피 ═════════════
         void JumpMark(bool next)
         {
@@ -707,6 +722,7 @@ namespace ReplayLite.UI
                 await shot("1marks");
                 KeepMarks(); await shot("1keep"); Log.Write("편집 시험: 킬만 " + string.Join(" ", _segs.Select(x => $"[{x.A:0.0}-{x.B:0.0}{(x.Keep ? "" : " 뺌")}]"))); Undo();
             }
+            if (_s.LabQuietCut) { await CutQuiet(); await shot("1quiet"); Log.Write("편집 시험: 조용한 곳 " + _status.Text + " " + string.Join(" ", _segs.Select(x => $"[{x.A:0.0}-{x.B:0.0}{(x.Keep ? "" : " 뺌")}]"))); Undo(); Log.Write("편집 시험: 되돌림 " + _segs.Count); }
             // 1/3 지점에서 자르고, 2/3 지점에서 자르고, 가운데 구간 빼기
             Seek(_dur / 3); Split(); Seek(_dur * 2 / 3); Split();
             _sel = 1; ToggleSel();

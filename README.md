@@ -14,7 +14,7 @@
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
 ![Encoders](https://img.shields.io/badge/HW-NVENC%20%7C%20AMF%20%7C%20QSV-76B900)
-![Version](https://img.shields.io/badge/version-1.11.0-orange)
+![Version](https://img.shields.io/badge/version-1.12.0-orange)
 
 <img src="docs/images/home.png" width="85%" alt="Rewynd 홈">
 
@@ -38,6 +38,12 @@
 | | |
 |---|---|
 | ⏪ **리플레이 버퍼** | 15초–5분, 단축키 한 번(기본 `Ctrl + Alt + F10`)으로 저장. 재인코딩 없이 보통 1초 이내 |
+| 🎞️ **되감아 고르기** | 저장하기 전에 버퍼를 한 줄로 펼쳐 보고 남길 곳만 저장. 게임 중에는 `Ctrl + Alt + F5` 로 잡아 뒀다가 나중에 고르기 |
+| 🔁 **방금 것 다시** | `Ctrl + Alt + F6` 으로 마지막 몇 초를 게임 위에 작게 다시 보기 · 한 번 더 누르면 느리게. 포커스를 가져오지 않고 녹화에 찍히지 않음 |
+| 📝 **메모 · 색 표시** | 클립에 한 줄 메모와 색을 붙이고 클립 보관함에서 찾기 |
+| 📍 **사건 줄** | 한 판의 저장 · 게임 이벤트 · 큰 소리를 한 줄로 보고, 눌러서 그 장면으로. 시각과 이름만 이 PC 에 14일 (끌 수 있음) |
+| 📚 **이야기로 묶기** | 한 판의 클립을 제목과 고른 소리로 한 영상에 |
+| 👥 **두 시점** | 친구가 찍은 같은 판을 소리로 맞춰 나란히 · 위아래 · 구석에 작게 |
 | ✂️ **짧게 저장** | 별도 단축키로 최근 15초만 (`Ctrl + Alt + F9`) |
 | ⏺️ **녹화** | 홈의 **녹화 시작 · 일시정지(이어서 녹화) · 녹화 종료** 단추로 처음부터 끝까지 녹화 (`Ctrl + Alt + F11` 시작/종료, `Ctrl + Alt + F12` 일시정지). 버퍼와 같은 인코딩을 그대로 파일로 써서 인코더를 하나 더 돌리지 않음. 홈 · 트레이 · TapDeck 에서도 |
 | 🔖 **킬 책갈피** | 배틀그라운드를 처음부터 끝까지 녹화하면 내 킬 자리에 책갈피가 달립니다 (경기에서 나온 뒤 · 게임 설정의 리플레이 저장 필요). 편집 창에서 이전 킬 `,` · 다음 킬 `.` 로 이동하고, **킬 장면만 남기기** 로 한 영상을 만듭니다 |
@@ -45,7 +51,7 @@
 | ⏳ **저장 지연** | 단축키를 누른 뒤 N초를 더 담고 저장 (방금 장면의 결말까지) |
 | 🎙️ **푸시 투 토크** | 키를 누르는 동안만 마이크 녹음 · 또는 누르는 동안 음소거 |
 | 🧹 **저장 공간 관리** | 최대 용량 · 보관 기간을 넘으면 Rewynd 가 저장한 오래된 클립부터 휴지통으로, 여유 공간 부족 알림 |
-| 🧪 **실험실** | 큰 소리 자동 클립 · 자리 비움 시 버퍼 멈춤 · 슬로 모션 사본 · 저장하면 클립보드에 · **시스템 튜닝**(FFmpeg 고성능 GPU · 백그라운드 1ms 타이머 · MMCSS 녹음 우선 — 켤 때 경고, 원래 값 백업 · 정확히 복원, '모두 되돌리기') (모두 기본 꺼짐) |
+| 🧪 **실험실** | 큰 소리 자동 클립 · 소리 신호 · 조용한 곳 빼기 · 자리 비움 시 버퍼 멈춤 · 슬로 모션 사본 · 저장하면 클립보드에 · **시스템 튜닝**(FFmpeg 고성능 GPU · 백그라운드 1ms 타이머 · MMCSS 녹음 우선 — 켤 때 경고, 원래 값 백업 · 정확히 복원, '모두 되돌리기') (모두 기본 꺼짐) |
 | 🖥️ **캡처 대상** | 모니터 전체 · 특정 창/게임 · **게임 자동 감지** (exe 기준 재연결) · **캡처보드 · 웹캠** (콘솔 · 카메라 리플레이) |
 | 🧩 **녹화 레이아웃** | 게임 · 모니터 화면과 카메라 · 캡처보드를 끌어서 옮기고 손잡이로 크기를 바꿔 한 영상으로. 결과 비율 16:9 · 9:16 · 1:1 · 4:5 · 직접 입력, 맞춤선 · 앞뒤 순서 · 되돌리기 · 배치 저장 (기본 꺼짐) |
 | 👁️ **미리 보기** | 지금 녹화되는 화면을 홈에서 작게 (기본 꺼짐, 같은 캡처를 나눠 써서 부담 거의 없음) |
@@ -97,6 +103,10 @@ Invoke-RestMethod "http://127.0.0.1:$($a.port)/api/event" -Method Post -Headers 
 ---
 
 ## 📸 스크린샷
+
+<img src="docs/images/rewind.png" width="880" alt="되감아 고르기">
+
+*되감아 고르기 (화면은 만든 예시)*
 
 | 홈 | 캡처 대상 |
 |:-:|:-:|
@@ -217,6 +227,8 @@ dotnet build tests -c Release
 tests\bin\Release\net48\ReNowTests.exe
 ```
 
+영상을 만들고 자르는 시험은 환경 변수 `REAL_FFMPEG` 에 ffmpeg.exe 경로를 넣으면 함께 돌아갑니다 (만든 영상과 소리만 씁니다).
+
 ## ❓ 문제 해결
 
 - **검은 화면 / 캡처 시작 실패** → 관리자 권한으로 재시작. 일부 안티치트 게임은 캡처 자체를 막습니다.
@@ -241,6 +253,7 @@ using `ffmpeg -c copy` (no re-encode). It can also record from start to finish w
 to NVENC / AMF / QSV (x264 fallback), audio is WASAPI loopback + mic. Extras: game auto-detect, auto clips for League of Legends, CS2, Dota 2, Rocket League and F1 (many more games are included as experimental and are off by default; mods can request clips through `POST /api/event`),
 a clip library with trimming and Discord webhook upload, a quick-share editor (multi-part cuts, screen crop, ready-made exports for Discord, KakaoTalk, YouTube/Shorts, Instagram Reels, TikTok, X and GIF), recording presets (built-in and your own), a live mic meter, a hotkey overlay panel over your game (status, save, recent clips, mixer, quick settings, quit/restart; blur/dim/black backdrop; off by default), save notifications in 9 positions and 4 styles that never show up in recordings, a local API for the TapDeck tablet companion, 12 window themes.
 Since 1.2.0: a screenshot hotkey (last frame of the buffer), save delay, mic push-to-talk / push-to-mute, storage management (old clips to the Recycle Bin) and a Labs page with experimental features (all off by default). Since 1.3.0 Labs also has opt-in system tuning (FFmpeg on the high-performance GPU, 1 ms timer for background apps on Windows 11, MMCSS priority for recording audio) with a warning dialog, an exact backup/restore of the original registry values and an 'Undo all' button.
+Since 1.12.0: rewind and pick (lay the buffer out as a strip and save only the part you want, or hold it with `Ctrl+Alt+F5` and pick later), an instant replay window over the game (`Ctrl+Alt+F6`, never takes focus, never recorded), clip notes and color labels, an event line per session, stories made from a session's clips, two views matched by sound, and two more Labs features (sound cue, cut quiet parts).
 The UI is Korean with an English translation table (`src/i18n_en.tsv`).
 
 Build: `dotnet build -c Release` (.NET SDK 6+) → `bin\Release\net48\Rewynd.exe`; put `ffmpeg.exe` 8.1+ next to it or use the built-in downloader.

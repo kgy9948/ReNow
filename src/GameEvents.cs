@@ -35,7 +35,7 @@ namespace ReplayLite
         volatile bool _stop = true;
 
         public Status State => _st;
-        public event Action<string> EventDetected;
+        public event Action<string, DateTime> EventDetected;
         public readonly ExternalEvents External = new ExternalEvents();
 
         public GameEvents(Func<AppSettings> settings, Action<int, string> save)
@@ -199,7 +199,7 @@ namespace ReplayLite
             if (sp?.At != null && (now - sp.At.Value).TotalSeconds > Math.Max(5, s.ReplaySeconds)) { Log.Write($"게임 이벤트: {tag} — 이미 지나간 장면이라 저장하지 않음 ({(now - sp.At.Value).TotalSeconds:0}초 전)"); return; }
             _st.LastEvent = tag;
             _st.LastEventTime = now;
-            try { EventDetected?.Invoke(tag); } catch { }
+            try { EventDetected?.Invoke(tag, sp?.At ?? now); } catch { }
             Log.Write("게임 이벤트: " + tag);
             lock (_gate)
             {

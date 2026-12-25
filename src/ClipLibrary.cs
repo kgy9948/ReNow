@@ -23,6 +23,8 @@ namespace ReplayLite
         public double Duration;    // 초 (알 수 없으면 0)
         public int Kills;          // 전체 녹화의 킬 책갈피 수
         public string Tag;         // 자동 클립 이벤트 (파일명 뒤 _PentaKill 등)
+        public string Note = "";   // 한 줄 메모
+        public int Color;          // 색 표시 (ClipNotes.Colors)
     }
 
     /// <summary>
@@ -93,6 +95,7 @@ namespace ReplayLite
                     if (m.Success) c.Tag = m.Groups[1].Value;
                     lock (Gate) if (_durations.TryGetValue(DurKey(fi), out double d)) c.Duration = d;
                     c.Kills = RecMarks.Kills(s, fi);
+                    var note = ClipNotes.Get(fi); if (note != null) { c.Note = note.Text; c.Color = note.Color; }
                     list.Add(c);
                 }
                 catch { }

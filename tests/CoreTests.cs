@@ -108,10 +108,10 @@ namespace ReplayLite.Tests
         /// <summary>자동 클립 화면 · 통로의 안내문 (소스에서 따옴표 안의 한글을 모음, 기록용 Log 는 제외)</summary>
         static IEnumerable<string> UiTexts()
         {
-            string r = FindRepo(); foreach (var f in new[] { @"src\UI\MainForm.Auto.cs", @"src\Auto\Feeds.cs", @"src\Auto\LogGames.cs", @"src\Auto\NetGames.cs", @"src\Auto\RaceGames.cs", @"src\GameEvents.cs" })
+            string r = FindRepo(); foreach (var f in new[] { @"src\UI\MainForm.Auto.cs", @"src\Auto\Feeds.cs", @"src\Auto\LogGames.cs", @"src\Auto\NetGames.cs", @"src\Auto\RaceGames.cs", @"src\GameEvents.cs", @"src\UI\ReelPicker.cs", @"src\UI\NoteUi.cs", @"src\ClipNotes.cs", @"src\Peek.cs", @"src\UI\MainForm.Line.cs", @"src\UI\EventLineView.cs", @"src\Story.cs", @"src\UI\StoryDialog.cs", @"src\Duo.cs", @"src\UI\DuoDialog.cs", @"src\SoundCue.cs" })
                 foreach (var line in File.ReadAllLines(Path.Combine(r, f)))
                 {
-                    string l = line; if (l.TrimStart().StartsWith("//") || l.Contains("Log.Write") || l.Contains("const string Ko") || l.Contains("Regex") || l.Contains("Exception(\"") || (f.EndsWith("NetGames.cs") && l.Contains("shot down")) || (f.EndsWith("NetGames.cs") && l.Contains("이(가)"))) continue;
+                    string l = line; if (l.TrimStart().StartsWith("//") || l.Contains("Log.Write") || l.Contains("I18n.En ?") || l.Contains("const string Ko") || l.Contains("Regex") || l.Contains("Exception(\"") || (f.EndsWith("NetGames.cs") && l.Contains("shot down")) || (f.EndsWith("NetGames.cs") && l.Contains("이(가)"))) continue;
                     int c = l.IndexOf(" // "); if (c > 0) l = l.Substring(0, c);
                     if (!l.Contains("I18n.T(") && !l.Contains("Note = ") && !f.Contains("UI")) continue;
                     foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(l, "\"((?:[^\"\\\\]|\\\\.)*)\""))

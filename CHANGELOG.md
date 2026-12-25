@@ -1,5 +1,27 @@
 # Rewynd 변경 내역 (옛 이름 ReNow · ReplayLite)
 
+## 1.12.0 (2026-12-25) — 되감아 고르기 · 사건 줄 · Rewind and pick, event line
+- **되감아 고르기**: 저장하기 전에 버퍼를 한 줄로 펼쳐 보고 남길 곳만 고릅니다. 장면 그림과 소리 크기가 함께 보이고, 고른 곳을 바로 재생해 볼 수 있습니다. 화질 그대로 바로 저장하거나, 고른 화면부터 정확히 저장합니다.
+- **버퍼 잡아 두기** (`Ctrl + Alt + F5`): 게임을 나가지 않고 지금 버퍼를 붙들어 둔 뒤, 나중에 홈에서 골라 저장합니다. 세 개까지 잡아 두고, Rewynd 를 끄면 사라집니다.
+- **방금 것 다시** (`Ctrl + Alt + F6`): 마지막 몇 초를 게임 위에 작게 다시 보여 줍니다. 한 번 더 누르면 느리게, 또 누르면 닫힙니다. 소리 없이 나오고, 클릭은 게임으로 지나가며, 녹화에 찍히지 않습니다.
+- **클립 메모와 색 표시**: 홈에서 미리 적어 두면 저장하는 클립마다 붙고, 클립 보관함에서 메모 · 색 · 이벤트로 찾습니다. 영상 파일은 바뀌지 않습니다.
+- **사건 줄**: 클립 보관함에서 한 판의 저장 · 게임 이벤트 · 갑자기 큰 소리가 난 때를 한 줄로 봅니다. 누르면 그 장면이 든 클립이나 전체 녹화가 열리고, 아직 버퍼에 있으면 바로 골라 저장합니다. 시각과 이름만 이 PC 에 14일 동안 적으며, 저장 · 단축키에서 끌 수 있습니다.
+- **이야기로 묶기**: 한 판의 클립을 순서대로 한 영상으로 만듭니다. 클립마다 짧은 제목을 띄우고 소리 크기를 비슷하게 맞춥니다.
+- **두 시점**: 같은 판을 담은 친구의 영상을 소리로 맞춰 나란히, 위아래로, 또는 구석에 작게 놓습니다. 못 찾으면 직접 맞출 수 있습니다.
+- **실험실**: **소리 신호**(기억해 둔 소리가 나면 사건 줄에 표시, 원하면 저장)와 **조용한 곳 빼기**(편집 창에서 조용한 구간을 찾아 빼 둠)를 넣었습니다. 둘 다 기본은 꺼짐입니다.
+- 새 단축키 두 개는 저장 · 단축키에서 바꾸거나 끌 수 있습니다. 설정과 저장한 클립은 그대로입니다.
+
+---
+- **Rewind and pick**: lay the buffer out as a strip before saving and keep only the part you want. You see the scenes and the loudness, and can play the selection first. Save right away at full quality, or start exactly at the picked frame.
+- **Hold the buffer** (`Ctrl + Alt + F5`): hold the current buffer without leaving the game and pick what to save later on the Home page. Up to three can be held, and they are gone when Rewynd closes.
+- **Instant replay** (`Ctrl + Alt + F6`): shows the last few seconds again in a small window over your game. Press again for slow motion and once more to close. It is silent, clicks go through to the game, and it never shows up in recordings.
+- **Notes and color labels**: write a note on the Home page and it is added to each clip you save. Search the clip library by note, color or event. Video files are not changed.
+- **Event line**: see a session's saves, game events and sudden loud moments as one line in the clip library. Click to open the clip or full recording with that scene, or pick it from the buffer if it is still there. Only times and names are kept on this PC for 14 days. You can turn it off under Save · hotkeys.
+- **Make a story**: turn a session's clips into one video in order, with short titles and evened-out loudness.
+- **Two views**: line up a friend's video of the same match by its sound and place the two side by side, top and bottom, or small in the corner. If no match is found, you can line them up yourself.
+- **Labs**: **Sound cue** marks the event line when a remembered sound plays, and can save a clip. **Cut quiet parts** finds quiet stretches in the editor and leaves them out. Both are off by default.
+- The two new hotkeys can be changed or turned off under Save · hotkeys. Your settings and saved clips stay as they are.
+
 ## 1.11.0 (2026-12-25) — 새 이름 Rewynd · New name: Rewynd
 - **이름이 Rewynd 로 바뀌었습니다** (옛 이름 ReNow). 설정과 기록은 그대로 이어집니다. 저장한 클립 · 저장 폴더 · 단축키 · 자동 시작도 그대로입니다.
 - **새 아이콘 · 시작 화면 · 색**: 필름 되감기 모양의 새 아이콘과 시작 애니메이션을 만들고, 버튼과 강조 색을 아이콘에 맞췄습니다. 테마를 골라 쓰고 있었다면 그 테마는 그대로입니다.

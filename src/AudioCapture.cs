@@ -131,7 +131,9 @@ namespace ReplayLite
 
         /// <summary>최근 소리 크기 (0~1, 음량 적용 후) · 믹서 막대용</summary>
         public float Peak => Environment.TickCount - _peakAt < 400 ? _peak : 0f;
-        float _peak; int _peakAt;
+        float _peak; int _peakAt; float _most;
+        /// <summary>지난번에 물은 뒤로 가장 컸던 소리 (사건 줄의 큰 소리)</summary>
+        public float TakeMost() { float m = _most; _most = 0; return m; }
 
         // ── 시간축 맞추기 ──
         double _start;          // FFmpeg 가 연결한 시각 (영상 시계가 아직 없을 때의 0초)
@@ -161,6 +163,9 @@ namespace ReplayLite
         }
 
         /// <summary>패킷 하나: time = 첫 샘플의 캡처 시각(QPC 초)</summary>
+        /// <summary>🧪 소리 신호를 켰을 때만 있음: (마이크인지, 스테레오, 프레임 수)</summary>
+        internal static volatile Action<bool, float[], int> Tap;
+
         void WritePacket(float[] stereo, int frames, double time)
         {
             float g = _spec.Gain;
@@ -168,6 +173,8 @@ namespace ReplayLite
                 for (int i = 0; i < frames * OutChannels; i++) stereo[i] *= g;
             float p = 0f;
             for (int i = 0; i < frames * OutChannels; i++) { float a = Math.Abs(stereo[i]); if (a > p) p = a; }
+            if (p > _most) _most = p;
+            Tap?.Invoke(_spec.IsMic, stereo, frames);
             int tick = Environment.TickCount;
             if (p >= _peak || tick - _peakAt > 120) { _peak = p; _peakAt = tick; }
 

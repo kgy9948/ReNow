@@ -354,7 +354,7 @@ window.KIN=(f=>e=>{if(f)f=0;else window.kgyMo&&kgyMo.replay(e)})(document.docume
 <div class="stats wrap" style="padding:0">
   <div><b>0×</b><span lang="ko">저장할 때 재인코딩 — <code class="mono">-c copy</code></span><span lang="en">re-encodes when saving — <code class="mono">-c copy</code></span></div>
   <div><b>&lt;1s</b><span lang="ko">단축키 → 파일 저장</span><span lang="en">hotkey → file on disk</span></div>
-  <div><b>0 B</b><span lang="ko">저장 전까지 디스크 쓰기</span><span lang="en">disk writes until you save</span></div>
+  <div><b>0 B</b><span lang="ko">저장 전까지 디스크에 쓰는 영상</span><span lang="en">video written to disk until you save</span></div>
   <div><b>GPU</b><span lang="ko">캡처 → 인코딩 직결, CPU 복사 0회</span><span lang="en">capture → encoder, zero CPU copies</span></div>
 </div>
 
@@ -379,6 +379,18 @@ window.KIN=(f=>e=>{if(f)f=0;else window.kgyMo&&kgyMo.replay(e)})(document.docume
     <div class="card reveal"><div class="ic">📱</div><h3><span lang="ko">TapDeck 연동</span><span lang="en">TapDeck link</span></h3><p><span lang="ko">로컬 API로 태블릿 컴패니언 앱 <a href="https://kgy9948.github.io/TapDeck/">TapDeck</a>에서 저장 · 재생 · 믹서 조절.</span><span lang="en">A local API lets the <a href="https://kgy9948.github.io/TapDeck/">TapDeck</a> tablet app save, play clips and adjust the mixer.</span></p></div>
     <div class="card reveal"><div class="ic">🎨</div><h3><span lang="ko">테마 12종</span><span lang="en">12 themes</span></h3><p><span lang="ko">Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 각각 밝게/어둡게. 글꼴도 고를 수 있습니다.</span><span lang="en">Windows 11 / 10 / 7 / XP, macOS and Ubuntu styles, each light and dark. Pick your own font too.</span></p></div>
     <div class="card reveal"><div class="ic">🪶</div><h3><span lang="ko">정말 가벼움</span><span lang="en">Truly light</span></h3><p><span lang="ko">실행 파일 하나, 외부 라이브러리 없음. 설정 창은 열 때만 만들고 닫으면 메모리를 돌려줍니다.</span><span lang="en">One executable, no external libraries. The settings window is built only when opened and frees its memory when closed.</span></p></div>
+  </div>
+</div></section>
+
+<section id="rewind"><div class="wrap">
+  <div class="kicker">New in 1.12</div>
+  <h2><span lang="ko">저장하기 전에 되감아 보고 고르기</span><span lang="en">Rewind first, then save the part you want</span></h2>
+  <p class="sub"><span lang="ko">버퍼를 한 줄로 펼쳐 장면과 소리 크기를 보며 남길 곳만 고릅니다. 게임 중에는 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F5</kbd> 로 잡아 뒀다가 나중에 골라도 됩니다.</span><span lang="en">The buffer opens as a strip of scenes and loudness, so you keep only what matters. While playing, hold it with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F5</kbd> and pick later.</span></p>
+  <figure class="reveal" style="margin:0 0 22px"><img src="images/rewind.png" alt="되감아 고르기 창: 버퍼를 펼친 줄에서 남길 곳을 고르는 모습" data-en-alt="Rewind and pick window with a part of the buffer strip selected" loading="lazy" width="1040" height="760" style="width:100%;height:auto;border-radius:14px"></figure>
+  <div class="grid">
+    <div class="card reveal"><div class="ic">🔁</div><h3><span lang="ko">방금 것 다시</span><span lang="en">Instant replay</span></h3><p><span lang="ko"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F6</kbd> 으로 마지막 몇 초를 게임 위에 작게. 한 번 더 누르면 느리게 나오고, 녹화에는 찍히지 않습니다.</span><span lang="en"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F6</kbd> shows the last few seconds in a small window over the game. Press again for slow motion. It never shows up in recordings.</span></p></div>
+    <div class="card reveal"><div class="ic">📍</div><h3><span lang="ko">사건 줄</span><span lang="en">Event line</span></h3><p><span lang="ko">한 판의 저장 · 게임 이벤트 · 큰 소리를 한 줄로 보고, 눌러서 그 장면으로 갑니다. 클립에는 메모와 색을 붙일 수 있습니다.</span><span lang="en">Saves, game events and loud moments of a session on one line. Click to jump to the scene. Clips can carry a note and a color.</span></p></div>
+    <div class="card reveal"><div class="ic">📚</div><h3><span lang="ko">이야기 · 두 시점</span><span lang="en">Stories and two views</span></h3><p><span lang="ko">한 판의 클립을 제목과 고른 소리로 한 영상에. 친구가 찍은 같은 판은 소리로 맞춰 나란히 놓습니다.</span><span lang="en">Turn a session's clips into one video with titles and even loudness. Line up a friend's view of the same match by sound.</span></p></div>
   </div>
 </div></section>
 
@@ -429,6 +441,8 @@ window.KIN=(f=>e=>{if(f)f=0;else window.kgyMo&&kgyMo.replay(e)})(document.docume
       <table class="keys">
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F10</kbd></td><td><span lang="ko">리플레이 저장 (설정한 길이만큼)</span><span lang="en">Save replay (your set length)</span></td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F9</kbd></td><td><span lang="ko">짧게 저장 (최근 15초)</span><span lang="en">Quick clip (last 15 s)</span></td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F5</kbd></td><td><span lang="ko">버퍼 잡아 두기 (나중에 골라 저장)</span><span lang="en">Hold the buffer (pick and save later)</span></td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F6</kbd></td><td><span lang="ko">방금 것 다시 보기</span><span lang="en">Instant replay</span></td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F8</kbd></td><td><span lang="ko">버퍼 켜기 / 끄기</span><span lang="en">Buffer on / off</span></td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F11</kbd></td><td><span lang="ko">녹화 시작 / 종료</span><span lang="en">Start / stop recording</span></td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F12</kbd></td><td><span lang="ko">녹화 일시정지 / 이어서 녹화</span><span lang="en">Pause / resume recording</span></td></tr>

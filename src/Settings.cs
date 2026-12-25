@@ -256,6 +256,17 @@ namespace ReplayLite
         [DataMember] public string LayoutCamAudioId;
         public bool LayoutActive => LayoutOn && Layout != null;
 
+        // ── 1.12: 되감아 고르기 · 방금 것 다시 · 사건 줄 ──
+        /// <summary>버퍼 잡아 두기 단축키 (게임을 나가지 않고 붙들어 둔 뒤 나중에 골라 저장)</summary>
+        [DataMember] public int HotkeyHoldKeys;
+        /// <summary>방금 것 다시 단축키 · 다시 볼 길이(초) · 자리(0~8) · 크기(0 작게 · 1 보통 · 2 크게)</summary>
+        [DataMember] public int HotkeyPeekKeys;
+        [DataMember] public int PeekSeconds;
+        [DataMember] public int PeekPos;
+        [DataMember] public int PeekSize;
+        /// <summary>사건 줄에 적지 않음 (기본: 적음 · 이 PC 에만 14일)</summary>
+        [DataMember] public bool NoEventLine;
+
         // ── 실험실 (Labs): 기본 꺼짐, 키 이름은 lab.<이름> ──
         [DataMember(Name = "lab.loudclip")] public bool LabLoudClip;
         [DataMember(Name = "lab.loudclip.level")] public int LabLoudLevel;
@@ -263,6 +274,10 @@ namespace ReplayLite
         [DataMember(Name = "lab.idlepause.min")] public int LabIdleMin;
         [DataMember(Name = "lab.slowmo")] public bool LabSlowMo;
         [DataMember(Name = "lab.slowmo.sec")] public int LabSlowSec;
+        [DataMember(Name = "lab.soundcue")] public bool LabSoundCue;
+        [DataMember(Name = "lab.soundcue.level")] public int LabCueLevel;      // 0 엄격 · 1 보통 · 2 느슨
+        [DataMember(Name = "lab.soundcue.save")] public bool LabCueSave;       // 표시만이 아니라 클립도 저장
+        [DataMember(Name = "lab.quietcut")] public bool LabQuietCut;
         [DataMember(Name = "lab.autocopy")] public bool LabAutoCopy;
         // 시스템 튜닝 (켜고 끌 때 원래 값을 labs.restore 에 백업 · 복원 — 진짜 상태는 LabTweaks.IsApplied, 이 값은 표시용 거울)
         [DataMember(Name = "lab.gpupref")] public bool LabGpuPref;
@@ -272,6 +287,8 @@ namespace ReplayLite
         // ── 인코더 감지 캐시 ─────────────────────
         [DataMember] public string ProbeKey;
         [DataMember] public string ProbeResult;      // "h264_nvenc,hevc_nvenc,libx264|dup"
+
+        public const int DefaultHold = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F5), DefaultPeek = (int)(System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.F6);
 
         public AppSettings() { SetDefaults(); OverlayPos = 2; NewEvents(); }
 
@@ -442,10 +459,13 @@ namespace ReplayLite
             PttKeys = (int)System.Windows.Forms.Keys.V;
             PttTailMs = 250;
 
+            HotkeyHoldKeys = DefaultHold; HotkeyPeekKeys = DefaultPeek;
+            PeekSeconds = 8; PeekPos = 6; PeekSize = 1; NoEventLine = false;
+
             LabLoudClip = false; LabLoudLevel = 90;
             LabIdlePause = false; LabIdleMin = 10;
             LabSlowMo = false; LabSlowSec = 5;
-            LabAutoCopy = false;
+            LabAutoCopy = false; LabSoundCue = false; LabCueLevel = 1; LabCueSave = false; LabQuietCut = false;
             LabGpuPref = false; LabGlobalTimer = false; LabMmcss = false;
         }
 

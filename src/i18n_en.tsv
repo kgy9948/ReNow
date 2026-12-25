@@ -3528,3 +3528,161 @@ Rewynd 새 버전을 이 앱 안에서 받아 설치합니다	Downloads and inst
 클립을 저장하는 데 오래 걸리고 있습니다.	Saving the clip is taking a long time.
 클립을 저장했습니다.	The clip was saved.
 클립을 저장하지 못했습니다. Rewynd 창에서 상태를 확인해 주세요.	Could not save the clip. Please check the status in the Rewynd window.
+되감아 고르기	Rewind and pick
+되감아 고르기…	Rewind and pick…
+되감아 고르기 · 잡아 둔 장면 {0}개…	Rewind and pick · {0} held…
+고른 곳 재생 (Space)	Play selection (Space)
+멈춤 (Space)	Stop (Space)
+소리 끄기	Mute
+마지막 {0}초	Last {0} s
+전부	All
+고른 화면부터 정확히 (다시 압축하느라 조금 걸립니다)	Start exactly at the picked frame (takes a moment to re-encode)
+고른 곳 저장	Save selection
+고른 곳 {0} ~ {1} · {2}초	Selected {0} – {1} · {2} s
+보는 곳 {0}	Viewing {0}
+고른 곳만 딱 맞게 저장합니다. H.264 로 다시 압축합니다.	Saves exactly what you picked, re-encoded as H.264.
+화질 그대로 바로 저장합니다.	Saves right away at full quality.
+화질 그대로 바로 저장합니다. 대신 앞에 {0}초가 더 들어갑니다 (줄에 옅게 칠한 곳).	Saves right away at full quality, but with {0} s extra at the start (the lightly shaded part).
+FFmpeg 가 없어 미리 볼 수 없습니다. 저장도 할 수 없습니다.	FFmpeg is missing, so preview and saving are not available.
+장면을 펼치는 중…	Laying out the scenes…
+재생하지 못했습니다: 	Could not play: 
+이 구간은 재생하지 못했습니다.	This part could not be played.
+저장하는 중…	Saving…
+저장했습니다. 다른 곳을 더 골라 저장할 수도 있습니다: 	Saved. You can pick and save another part too: 
+버퍼를 펼친 줄	Buffer laid out as a strip
+누른 순간	Now
+색 표시	Color label
+표시 없음	No label
+빨강	Red
+주황	Orange
+초록	Green
+파랑	Blue
+보라	Purple
+모든 색	All colors
+메모 · 색 표시	Note · color label
+메모 · 색	Note · color
+나중에 찾기 쉬운 말로 한 줄 적어 두세요. 영상 파일은 바뀌지 않습니다.	Write one line that will be easy to find later. The video file is not changed.
+메모를 저장했습니다.	The note was saved.
+이름 · 메모 · 색 이름 · 이벤트로 찾습니다.	Searches names, notes, color names and events.
+클립에 붙일 메모	Note for new clips
+적어 두면 지울 때까지 저장하는 클립마다 붙습니다. 클립 보관함에서 메모와 색으로 찾을 수 있습니다.	It is added to every clip you save until you clear it. You can search by note and color in the clip library.
+저장하기 전에 버퍼를 펼쳐 보고 남길 곳만 고릅니다.	Look at the buffer before saving and keep only the part you want.
+게임 중에는 {0} 로 잡아 뒀다가 나중에 고르세요.	While playing, press {0} to hold the buffer and pick later.
+버리기	Discard
+버퍼 잡아 두기	Hold the buffer
+게임을 나가지 않고 지금 버퍼를 붙들어 둡니다 (세 개까지). 나중에 홈의 되감아 고르기에서 남길 곳만 저장하세요. Rewynd 를 끄면 사라집니다.	Holds the current buffer without leaving the game (up to three). Later, use Rewind and pick on the Home page to save the part you want. Held buffers are gone when Rewynd closes.
+잡아 둘 영상이 없습니다	Nothing to hold
+고를 영상이 없습니다	Nothing to pick from
+더 잡아 둘 수 없습니다	Cannot hold any more
+먼저 잡아 둔 장면을 저장하거나 버려 주세요	Save or discard the held ones first
+잡아 뒀습니다 · {0}초	Held · {0} s
+Rewynd 창에서 골라 저장하세요	Pick what to save in the Rewynd window
+방금 것 다시	Instant replay
+방금 것 다시 · 느리게	Instant replay · slow
+단축키를 누르면 마지막 몇 초를 게임 위에 작게 다시 보여 줍니다	Press the hotkey to see the last few seconds again in a small window over your game
+보는 중에 한 번 더 = 느리게, 또 누르면 닫기	Press again while watching = slow motion, once more = close
+보여 줄 자리	Position
+작게	Small
+크게	Large
+소리 없이 보여 주고, 클릭은 게임으로 그대로 지나갑니다. 녹화에는 찍히지 않습니다. 전체 화면 전용(독점) 모드인 게임에서는 보이지 않을 수 있으니 테두리 없는 창 모드로 바꿔 보세요.	It plays without sound, clicks go straight through to the game, and it never shows up in recordings. It may not be visible over games in exclusive fullscreen, so try borderless windowed mode there.
+길이 · 자리는 오버레이 · 알림 페이지	Length and position are on the Overlay · notifications page
+골라서 저장	Pick and save
+다시 볼 영상이 없습니다	Nothing to replay
+사건 줄	Event line
+이전 판	Previous session
+다음 판	Next session
+칸은 저장한 클립, 마름모는 게임 이벤트, 아래 짧은 금은 갑자기 큰 소리가 난 때입니다. 누르면 그 장면으로 갑니다.	Blocks are saved clips, diamonds are game events, and the short ticks below are sudden loud moments. Click one to go to that scene.
+아직 적힌 것이 없습니다. 버퍼를 켜 두면 여기부터 쌓입니다.	Nothing here yet. It fills up while the buffer is on.
+어제	Yesterday
+클립 {0}개	{0} clips
+이벤트 {0}개	{0} events
+큰 소리 {0}번	{0} loud moments
+소리 신호	Sound cue
+클립	Clip
+아래 목록에서 고르기	Select in the list below
+이 장면이 든 클립 열기 ({0})	Open the clip with this scene ({0})
+전체 녹화에서 이 장면 열기	Open this scene in the full recording
+버퍼에서 골라 저장	Pick from the buffer and save
+지웠거나 옮긴 영상입니다	This video was deleted or moved
+이때를 담은 영상이 없습니다	No video covers this moment
+적어 두기	Keep a log
+저장 · 게임 이벤트 · 큰 소리가 난 때를 적어 두기	Note when clips are saved, game events happen and loud moments occur
+클립 보관함에서 한 판을 한 줄로 볼 수 있습니다. 시각과 이름만 이 PC 에 {0}일 동안 적고, 소리나 화면은 적지 않습니다.	See a whole session as one line in the clip library. Only times and names are kept on this PC for {0} days. No sound or picture is stored.
+이야기로 묶기	Make a story
+이야기	Story
+이 판을 이야기로	Session to story
+보이는 클립을 이야기로	Shown clips to story
+묶을 클립이 없습니다	No clips to combine
+위에서 아래 순서로 이어집니다. 제목은 각 클립이 시작할 때 잠깐 보이고, 비워 두면 나오지 않습니다.	Clips play from top to bottom. Each title shows briefly when its clip starts. Leave it empty for no title.
+클립 전부	Whole clips
+마지막 10초만	Last 10 s only
+마지막 20초만	Last 20 s only
+마지막 30초만	Last 30 s only
+첫 클립과 같은 크기	Same size as first clip
+제목 넣기	Show titles
+제목	Title
+소리 크기 고르게	Even out loudness
+클립 더하기	Add clip
+영상 만들기	Make video
+클립 {0}개 · 모두 {1}	{0} clips · {1} total
+한 번에 {0}개까지 묶을 수 있습니다.	Up to {0} clips can be combined at once.
+더할 클립이 없습니다	No more clips to add
+FFmpeg 가 없습니다 (일반 › FFmpeg 에서 받으세요)	FFmpeg is missing (get it in General › FFmpeg)
+클립을 찾을 수 없습니다: 	Clip not found: 
+클립을 읽을 수 없습니다: 	Could not read the clip: 
+클립 {0}/{1} 다듬는 중…	Preparing clip {0}/{1}…
+이 클립을 다듬지 못했습니다: 	Could not prepare this clip: 
+하나로 잇는 중…	Joining clips…
+클립을 잇지 못했습니다	Could not join the clips
+다 됐습니다	Done
+두 시점	Two views
+두시점	two-views
+나	Me
+친구	Friend
+소리로 다시 맞추기	Match by sound again
+친구 화면	Friend's view
+0.1초 앞으로	0.1 s forward
+한 장면 앞으로	1 frame forward
+한 장면 뒤로	1 frame back
+0.1초 뒤로	0.1 s back
+위아래로	Top and bottom
+친구를 구석에 작게	Friend small in the corner
+내 소리	My sound
+친구 소리	Friend's sound
+둘 다	Both
+소리를 견줘 같은 순간을 찾는 중…	Comparing the sound to find the same moment…
+소리를 읽지 못했습니다. 아래 단추로 직접 맞춰 주세요.	Could not read the sound. Please line them up with the buttons below.
+소리로는 같은 순간을 찾지 못했습니다. 같은 판이 맞는지 확인하거나 아래 단추로 직접 맞춰 주세요.	The sound did not show the same moment. Check that both are from the same match, or line them up with the buttons below.
+같은 순간을 찾았습니다. 두 화면이 맞는지 한 번 확인해 보세요.	Found the same moment. Take a quick look to check that the two views match.
+비슷한 자리를 찾았지만 확실하지 않습니다. 두 화면을 보고 맞춰 주세요.	Found a likely spot, but it is not certain. Please check the two views and adjust.
+어긋남 {0}초 · 함께 담긴 {1}초	Offset {0} s · {1} s in common
+같은 판을 담은 친구의 영상 고르기	Choose your friend's video of the same match
+영상 파일 고르기	Video files
+같은 영상입니다. 친구가 녹화한 다른 영상을 골라 주세요.	That is the same video. Choose the one your friend recorded.
+이 영상을 읽을 수 없습니다	This video cannot be read
+이 자리에서는 두 영상이 겹치지 않습니다	The two videos do not overlap at this offset
+🧪 소리 신호	🧪 Sound cue
+🧪 소리 신호 켜기	🧪 Turn on sound cue
+기억해 둔 소리(승리 음악 · 알림음처럼 매번 똑같이 나는 소리)가 나면 사건 줄에 표시합니다. 목소리처럼 날 때마다 달라지는 소리는 잘 알아듣지 못합니다. 켜 두면 CPU 를 조금 더 씁니다.	Marks the event line when a remembered sound plays, such as victory music or an alert that is the same every time. It does not recognize sounds that change each time, like voices. It uses a little more CPU while on.
+아직 없습니다. 켠 뒤 되감아 고르기에서 그 소리가 나는 곳만 짧게 고르고 [이 소리를 신호로]를 누르세요.	None yet. Turn this on, pick just the part with the sound in Rewind and pick, then press [Use this sound as cue].
+기억한 소리	Remembered sound
+잊기	Forget
+잊었습니다.	Forgotten.
+알아듣기	Matching
+엄격하게	Strict
+느슨하게	Loose
+소리가 나면	When it plays
+사건 줄에 표시만	Only mark the event line
+표시하고 클립도 저장	Mark it and save a clip
+소리 자체는 저장하지 않습니다. 음역별 크기만 숫자로 적어 두고, 다시 들을 수는 없습니다.	The sound itself is not stored. Only loudness per frequency band is kept as numbers, and it cannot be played back.
+🧪 이 소리를 신호로	🧪 Use this sound as cue
+소리가 나는 곳만 3초 안으로 짧게 골라 주세요.	Pick only the part with the sound, 3 seconds or less.
+이 소리를 기억했습니다. 앞으로 같은 소리가 나면 사건 줄에 표시합니다.	Got it. The event line will be marked when the same sound plays.
+이 구간에는 기억할 만한 소리가 없습니다. 소리가 또렷이 나는 곳을 골라 주세요.	There is no clear sound in this part. Pick a spot where the sound is easy to hear.
+사건 줄에 표시했습니다	Marked on the event line
+🧪 조용한 곳 빼기	🧪 Cut quiet parts
+🧪 편집 창에 조용한 곳 빼기 단추 넣기	🧪 Show the Cut quiet parts button in the editor
+빠른 공유 · 편집 창에 단추를 더합니다. 3초 넘게 조용한 곳을 찾아 빼 두고, 마음에 안 들면 Ctrl+Z 로 되돌립니다. 소리만 보므로 조용한 명장면도 빠질 수 있습니다. 원본은 그대로입니다.	Adds a button to the quick share · edit window. It finds parts that stay quiet for over 3 seconds and leaves them out. Press Ctrl+Z to undo. It only listens, so a great but quiet scene may be cut too. The original is not changed.
+조용한 곳을 찾는 중…	Looking for quiet parts…
+뺄 만큼 조용한 곳이 없습니다.	No part is quiet enough to cut.
+조용한 곳 {0}초를 뺐습니다. 되돌리려면 Ctrl+Z 를 누르세요.	Cut {0} s of quiet parts. Press Ctrl+Z to undo.

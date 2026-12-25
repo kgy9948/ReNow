@@ -390,6 +390,29 @@ namespace ReplayLite
             }
         }
 
+        /// <summary>지금 버퍼에 있는 것(seconds &gt; 0 이면 최근 그만큼)을 조각의 줄로. 참조만 모으므로 즉시 끝나고, '저장 후 새로 시작' 의 자른 시점도 바꾸지 않는다</summary>
+        public Reel TakeReel(int seconds = 0)
+        {
+            lock (_lock)
+            {
+                if (_chunks.Count == 0) return null;
+                var ses = _chunks.Last.Value.Session; if (ses.Pat == null || ses.Pmt == null) return null;
+                long now = _clock(), cutoff = seconds > 0 ? now - seconds * 1000L : long.MinValue;
+                LinkedListNode<Chunk> start = null;
+                for (var n = _chunks.Last; n != null && n.Value.Session == ses; n = n.Previous) { start = n; if (n.Value.StartMs <= cutoff) break; }
+                var r = new Reel { Header = new byte[PacketSize * 2], IsHevc = ses.VideoStreamType == 0x24, VideoPid = ses.VideoPid, Utc = RecMarks.UtcNow().AddMilliseconds(-(now - start.Value.StartMs)) };
+                Buffer.BlockCopy(ses.Pat, 0, r.Header, 0, PacketSize); Buffer.BlockCopy(ses.Pmt, 0, r.Header, PacketSize, PacketSize);
+                for (var n = start; n != null; n = n.Next)
+                {
+                    var c = n.Value; var p = new Reel.Part { StartMs = c.StartMs, EndMs = c.EndMs, Bytes = c.Bytes };
+                    for (int i = 0; i < c.Blocks.Count; i++) p.Data.Add(new ArraySegment<byte>(c.Blocks[i], 0, i == c.Blocks.Count - 1 ? c.LastLen : BlockSize));
+                    if (p.Data.Count > 0) r.Parts.Add(p);
+                }
+                r.Place();
+                return r.Parts.Count == 0 ? null : r;
+            }
+        }
+
         /// <summary>
         /// 최근 WindowSeconds 만큼을 키프레임에서 시작하도록 잘라 반환.
         /// 데이터 복사 없이 블록 참조만 모으므로 즉시 반환된다.

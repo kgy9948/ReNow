@@ -126,6 +126,29 @@ namespace ReplayLite
         [DllImport("winmm.dll")] static extern int waveOutGetNumDevs();
         [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int waveOutGetDevCapsW(IntPtr d, out WaveCaps c, int n);
 
+        /// <summary>블록 몇 개를 돌려 쓰며 16비트 스테레오를 내는 가장 단순한 재생 (되감아 고르기)</summary>
+        internal sealed class WaveOut : IDisposable
+        {
+            readonly int _size; readonly IntPtr[] _hdr, _data; static readonly int Hs = Marshal.SizeOf(typeof(WaveHdr)); IntPtr _h; bool _open; int _cur;
+            public WaveOut(int blockBytes, int blocks) { _size = blockBytes; _hdr = new IntPtr[blocks]; _data = new IntPtr[blocks]; for (int i = 0; i < blocks; i++) { _hdr[i] = Marshal.AllocHGlobal(Hs); _data[i] = Marshal.AllocHGlobal(blockBytes); } }
+            public bool Open()
+            {
+                var f = new WaveFormat { tag = 1, ch = 2, rate = Rate, bps = Rate * 4, align = 4, bits = 16 };
+                if (waveOutOpen(out _h, Device(), ref f, IntPtr.Zero, IntPtr.Zero, 0) != 0) return false;
+                for (int i = 0; i < _hdr.Length; i++) { Marshal.StructureToPtr(new WaveHdr { data = _data[i], len = _size }, _hdr[i], false); waveOutPrepareHeader(_h, _hdr[i], Hs); Marshal.WriteInt32(_hdr[i], FlagsAt, Marshal.ReadInt32(_hdr[i], FlagsAt) | 1); }
+                return _open = true;
+            }
+            bool Is(int i) => (Marshal.ReadInt32(_hdr[i], FlagsAt) & 1) != 0;
+            public bool Free => Is(_cur);
+            public bool Busy => Enumerable.Range(0, _hdr.Length).Any(i => !Is(i));
+            public void Write(byte[] b) { Marshal.Copy(b, 0, _data[_cur], _size); Marshal.WriteInt32(_hdr[_cur], FlagsAt, Marshal.ReadInt32(_hdr[_cur], FlagsAt) & ~1); waveOutWrite(_h, _hdr[_cur], Hs); _cur = (_cur + 1) % _hdr.Length; }
+            public void Dispose()
+            {
+                if (_open) { waveOutReset(_h); foreach (var x in _hdr) waveOutUnprepareHeader(_h, x, Hs); waveOutClose(_h); _open = false; }
+                foreach (var x in _hdr.Concat(_data)) Marshal.FreeHGlobal(x);
+            }
+        }
+
         static int Device()
         {
             if (DevDevice != null)

@@ -776,6 +776,9 @@ namespace ReplayLite.UI
             Row(h, "스크린샷", L.Row(HotkeyInput((Keys)_s.HotkeyShotKeys, k => _s.HotkeyShotKeys = (int)k),
                 Combo(110, _s.ShotFormat == "jpg" ? 1 : 0, v => _s.ShotFormat = v == 1 ? "jpg" : "png", "PNG", "JPG")));
             Span(h, L.Text("스크린샷은 지금 녹화되는 화면(리플레이 버퍼의 마지막 장면)을 저장 폴더에 그림으로 저장합니다. 버퍼가 꺼져 있으면 앞에 있는 창의 모니터를 찍습니다.", true, 760));
+            Row(h, "버퍼 잡아 두기", L.Stack(HotkeyInput((Keys)_s.HotkeyHoldKeys, k => _s.HotkeyHoldKeys = (int)k),
+                L.Text("게임을 나가지 않고 지금 버퍼를 붙들어 둡니다 (세 개까지). 나중에 홈의 되감아 고르기에서 남길 곳만 저장하세요. Rewynd 를 끄면 사라집니다.", true, 560)));
+            Row(h, "방금 것 다시", L.Row(HotkeyInput((Keys)_s.HotkeyPeekKeys, k => _s.HotkeyPeekKeys = (int)k), Unit("길이 · 자리는 오버레이 · 알림 페이지")));
             Row(h, "오버레이 열기", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("Rewynd 오버레이를 켰을 때만 (오버레이 · 알림 페이지)")));
 
             var fl = Card(f, "파일");
@@ -803,6 +806,10 @@ namespace ReplayLite.UI
             _namePreview.MaximumSize = new Size(T.Dpi(700), 0);
             Row(fl, "미리보기", _namePreview);
             UpdateNamePreview();
+
+            var ln = Card(f, "사건 줄");
+            Row(ln, "적어 두기", Switch("저장 · 게임 이벤트 · 큰 소리가 난 때를 적어 두기", !_s.NoEventLine, v => _s.NoEventLine = !v));
+            Span(ln, L.Text($"클립 보관함에서 한 판을 한 줄로 볼 수 있습니다. 시각과 이름만 이 PC 에 {EventLine.Days}일 동안 적고, 소리나 화면은 적지 않습니다.", true, 760));
 
             var st = Card(f, "저장 공간 관리");
             Span(st, L.Text("Rewynd 가 저장한 클립 · 녹화 · 스크린샷만 정리합니다 (같은 폴더의 다른 파일은 건드리지 않음). 지우지 않고 휴지통으로 옮깁니다.", true, 760));

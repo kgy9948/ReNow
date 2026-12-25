@@ -443,6 +443,22 @@ namespace ReplayLite.UI
         TProgress _homeBar;
         TButton _homeToggle, _homeRec, _homeRecPause, _homeRecStop;
         Label _homeRecText;
+        FlowLayoutPanel _homeHeld; string _heldSig;
+
+        /// <summary>단축키로 잡아 둔 장면마다 단추 하나 (누르면 고르기 창)</summary>
+        void FillHeld()
+        {
+            if (_homeHeld == null || _homeHeld.IsDisposed) return;
+            string sig = string.Join("|", _app.Held.Select(h => h.Label)); if (sig == _heldSig) return; _heldSig = sig;
+            foreach (Control k in _homeHeld.Controls.Cast<Control>().ToList()) { _homeHeld.Controls.Remove(k); k.Dispose(); }
+            if (_app.Held.Count == 0)
+            {
+                string key = HotkeyWindow.HotkeyText((Keys)_app.Settings.HotkeyHoldKeys); var tip = L.Text((_app.Settings.HotkeyHoldKeys & 0xFFFF) == 0 ? "저장하기 전에 버퍼를 펼쳐 보고 남길 곳만 고릅니다." : $"게임 중에는 {key} 로 잡아 뒀다가 나중에 고르세요.", true, 420);
+                tip.Margin = new Padding(T.Dpi(4), T.Dpi(8), 0, 0); _homeHeld.Controls.Add(tip); return;
+            }
+            foreach (var h in _app.Held.ToList()) { var b = new TButton(h.At.ToString("HH:mm:ss") + " · " + I18n.T($"{h.Reel.Seconds:0}초"), BtnKind.Primary, "\uE840") { Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(4)) }; b.Click += (s, e) => _app.ShowPicker(h); _homeHeld.Controls.Add(b); }
+            var drop = new TButton("버리기", BtnKind.Ghost, "\uE74D") { Margin = new Padding(0, 0, 0, T.Dpi(4)) }; drop.Click += (s, e) => { _app.DropHeld(); FillHeld(); }; _homeHeld.Controls.Add(drop);
+        }
         Panel _stateDot;
 
         void BuildHome(FlowLayoutPanel f)
@@ -555,6 +571,18 @@ namespace ReplayLite.UI
             var actions = L.Row(_homeToggle, btnFolder, btnClips, btnLayout);
             actions.Margin = new Padding(0, T.Dpi(8), 0, 0);
             Span(c, actions);
+            // 되감아 고르기 · 잡아 둔 장면 · 저장할 때 붙일 메모
+            var pick = new TButton("되감아 고르기", BtnKind.Normal, "\uE7A7");
+            pick.Click += (s, e) => _app.ShowPicker();
+            _homeHeld = new FlowLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty, MaximumSize = new Size(T.Dpi(560), 0) };
+            _heldSig = null;
+            var pickRow = L.Row(pick, _homeHeld); pickRow.Margin = new Padding(0, T.Dpi(8), 0, 0);
+            Span(c, pickRow);
+            var note = new TInput(250) { Text = _app.NextNote }; note.Box.MaxLength = ClipNotes.MaxText; note.Box.TextChanged += (s, e) => _app.NextNote = ClipNotes.Clean(note.Text);
+            var dots = new ColorDots { Value = _app.NextColor }; dots.ValueChanged += (s, e) => _app.NextColor = dots.Value;
+            var noteRow = L.Row(L.Text("클립에 붙일 메모"), note, dots); noteRow.Margin = new Padding(0, T.Dpi(8), 0, 0);
+            Span(c, noteRow);
+            Span(c, L.Text("적어 두면 지울 때까지 저장하는 클립마다 붙습니다. 클립 보관함에서 메모와 색으로 찾을 수 있습니다.", true, 760));
             // 녹화: 녹화 시작 · 일시정지(이어서 녹화) · 녹화 종료 (리플레이와 같은 화면 · 음질, 종료하면 저장 폴더에 파일)
             _homeRec = new TButton("녹화 시작", BtnKind.Danger, "\uE7C8");
             _homeRec.Click += (s, e) => { _app.RecordStart(); UpdateHome(); };
@@ -689,6 +717,7 @@ namespace ReplayLite.UI
             string rt = _app.RecText ?? "버퍼와 같은 화면 · 소리를 처음부터 끝까지 녹화합니다 (녹화 종료를 누르면 저장 폴더에 파일)";
             if (_homeRecText.Text != rt) _homeRecText.Text = rt;
             _homeRecText.ForeColor = rs == RecState.On && !_app.Rec.Waiting ? T.Cur.Rec : T.Cur.SubText;
+            FillHeld();
             _stateDot.Invalidate();
         }
 
@@ -726,7 +755,10 @@ namespace ReplayLite.UI
                     using (var b = new SolidBrush(t.Accent)) g.FillRectangle(b, br);
                     TextRenderer.DrawText(g, I18n.T(tg), t.Small, br, t.AccentText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
-                TextRenderer.DrawText(g, I18n.T(clip.Name), t.Font, new Rectangle(0, h + T.Dpi(4), w, T.Dpi(20)), t.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                // 색 표시: 그림 아래쪽 띠. 메모가 있으면 파일 이름 대신 메모
+                if (clip.Color > 0) using (var b = new SolidBrush(ClipNotes.Rgb_(clip.Color))) g.FillRectangle(b, T.Dpi(4), h - T.Dpi(5), w - T.Dpi(8), T.Dpi(4));
+                bool noted = clip.Note.Length > 0;
+                TextRenderer.DrawText(g, noted ? clip.Note : I18n.T(clip.Name), noted ? t.Bold : t.Font, new Rectangle(0, h + T.Dpi(4), w, T.Dpi(20)), t.Text, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                 TextRenderer.DrawText(g, I18n.T((string.IsNullOrEmpty(clip.Game) ? "" : clip.Game + " · ") + clip.Created.ToString("MM-dd HH:mm") + " · " + (clip.Size / 1048576.0).ToString("0.0") + "MB"),
                     t.Small, new Rectangle(0, h + T.Dpi(24), w, T.Dpi(18)), t.SubText, TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
             };
@@ -798,6 +830,13 @@ namespace ReplayLite.UI
             Row(n, "알림", Switch("알림을 '표시 안 함' 으로 두면 Windows 알림으로 표시", _s.NotifyOnSave, v => _s.NotifyOnSave = v));
             Row(n, "효과음", Switch("저장 시 효과음", _s.SoundOnSave, v => _s.SoundOnSave = v));
 
+            var pk = Card(f, "방금 것 다시", "단축키를 누르면 마지막 몇 초를 게임 위에 작게 다시 보여 줍니다");
+            Row(pk, "단축키", L.Row(HotkeyInput((Keys)_s.HotkeyPeekKeys, k => _s.HotkeyPeekKeys = (int)k), Unit("보는 중에 한 번 더 = 느리게, 또 누르면 닫기")));
+            Row(pk, "길이", L.Row(Number(3, 30, _s.PeekSeconds, v => _s.PeekSeconds = v, 110), Unit("초")));
+            var pkPos = new PosPicker(_s.PeekPos); pkPos.SelectedChanged += (s, e) => { _s.PeekPos = pkPos.Selected; MarkDirty(); };
+            Row(pk, "보여 줄 자리", pkPos);
+            Row(pk, "크기", Combo(160, _s.PeekSize, v => _s.PeekSize = v, "작게", "보통", "크게"));
+            Span(pk, L.Text("소리 없이 보여 주고, 클릭은 게임으로 그대로 지나갑니다. 녹화에는 찍히지 않습니다. 전체 화면 전용(독점) 모드인 게임에서는 보이지 않을 수 있으니 테두리 없는 창 모드로 바꿔 보세요.", true, 760));
             var o2 = Card(f, "Rewynd 오버레이", "단축키로 게임 위에 여는 작은 패널 · 저장 · 최근 클립 · 녹음 믹서 · 빠른 설정 · 종료 · 다시 시작");
             Row(o2, "사용", Switch("Rewynd 오버레이 켜기 (기본 꺼짐)", _s.Panel, v => _s.Panel = v));
             Row(o2, "단축키", L.Row(HotkeyInput((Keys)_s.PanelKeys, k => _s.PanelKeys = (int)k), Unit("한 번 더 누르거나 Esc 로 닫기")));
@@ -1029,6 +1068,20 @@ namespace ReplayLite.UI
             Span(c, L.Text("리플레이를 저장하면 마지막 몇 초를 0.5배속으로 늦춘 사본(…_슬로.mp4)을 하나 더 만듭니다. 만드는 동안 CPU/GPU 를 씁니다.", true, 760));
             Row(c, "사용", Switch("🧪 슬로 모션 사본 만들기", _s.LabSlowMo, v => _s.LabSlowMo = v));
             Row(c, "길이", L.Row(Number(2, 15, _s.LabSlowSec, v => _s.LabSlowSec = v, 110), Unit("초 (클립 끝에서 이만큼 · 사본은 두 배 길이)")));
+
+            var cu = Card(f, "🧪 소리 신호");
+            Span(cu, L.Text("기억해 둔 소리(승리 음악 · 알림음처럼 매번 똑같이 나는 소리)가 나면 사건 줄에 표시합니다. 목소리처럼 날 때마다 달라지는 소리는 잘 알아듣지 못합니다. 켜 두면 CPU 를 조금 더 씁니다.", true, 760));
+            Row(cu, "사용", Switch("🧪 소리 신호 켜기", _s.LabSoundCue, v => _s.LabSoundCue = v));
+            var cueNow = SoundCue.Load(); var cueText = L.Text(cueNow == null ? "아직 없습니다. 켠 뒤 되감아 고르기에서 그 소리가 나는 곳만 짧게 고르고 [이 소리를 신호로]를 누르세요." : $"{cueNow.Seconds:0.0}" + (I18n.En ? " s" : "초") + $" · {cueNow.Made:M/d HH:mm}", true, 520);
+            var forget = new TButton("잊기", BtnKind.Ghost) { Visible = cueNow != null }; forget.Click += (s, e) => { SoundCue.Forget(); _app.CueChanged(); cueText.Text = I18n.T("잊었습니다."); forget.Visible = false; };
+            Row(cu, "기억한 소리", L.Row(cueText, forget));
+            Row(cu, "알아듣기", Combo(200, _s.LabCueLevel, v => _s.LabCueLevel = v, "엄격하게", "보통", "느슨하게"));
+            Row(cu, "소리가 나면", Combo(320, _s.LabCueSave ? 1 : 0, v => _s.LabCueSave = v == 1, "사건 줄에 표시만", "표시하고 클립도 저장"));
+            Span(cu, L.Text("소리 자체는 저장하지 않습니다. 음역별 크기만 숫자로 적어 두고, 다시 들을 수는 없습니다.", true, 760));
+
+            var qc = Card(f, "🧪 조용한 곳 빼기");
+            Span(qc, L.Text("빠른 공유 · 편집 창에 단추를 더합니다. 3초 넘게 조용한 곳을 찾아 빼 두고, 마음에 안 들면 Ctrl+Z 로 되돌립니다. 소리만 보므로 조용한 명장면도 빠질 수 있습니다. 원본은 그대로입니다.", true, 760));
+            Row(qc, "사용", Switch("🧪 편집 창에 조용한 곳 빼기 단추 넣기", _s.LabQuietCut, v => _s.LabQuietCut = v));
 
             var d = Card(f, "🧪 저장하면 클립보드에 넣기");
             Span(d, L.Text("저장한 클립 · 스크린샷 파일을 바로 클립보드에 넣어 디스코드 · 카카오톡에 Ctrl+V 로 붙여 넣을 수 있게 합니다 (클립보드에 있던 내용은 바뀝니다).", true, 760));
