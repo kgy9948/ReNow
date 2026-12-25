@@ -81,7 +81,7 @@ namespace ReplayLite.UI
             DateTime at = e.Utc;
             if (e.Kind != "save") foreach (var s in _plays[_play].Events.Where(x => x.Kind == "save" && x.Start <= at && x.Utc >= at.AddSeconds(-1))) { var c = _line.ClipOf(s); if (c != null) { double t = Math.Max(0, (at - s.Start).TotalSeconds - 4); r.Add(($"이 장면이 든 클립 열기 ({c.Created:HH:mm})", () => OpenEditor(c.Path, Math.Max(0.01, t)))); break; } }
             foreach (var (path, spans) in _line.Recs) { double? t = RecMarks.At(spans, e.Kind == "save" ? e.Start : at); if (t != null && (own == null || own.Path != path)) { r.Add(("전체 녹화에서 이 장면 열기", () => OpenEditor(path, Math.Max(0.01, t.Value - (e.Kind == "save" ? 0 : 4))))); break; } }
-            if (_app.Engine.Running && (DateTime.UtcNow - at).TotalSeconds < _app.Engine.Buffer.BufferedSeconds - 1) r.Add(("버퍼에서 골라 저장", () => { var h = _app.Engine.Hold(); _app.ShowPicker(h, at); }));
+            if (_app.Engine.Running && (DateTime.UtcNow - at).TotalSeconds < _app.Engine.Buffer.BufferedSeconds - 1) r.Add(("버퍼에서 골라 저장", () => { var h = _app.Engine.HoldAll().LastOrDefault(x => x.Reel.Utc <= at) ?? _app.Engine.Hold(); _app.ShowPicker(h, at); }));
             return r;
         }
 

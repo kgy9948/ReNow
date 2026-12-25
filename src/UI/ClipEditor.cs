@@ -64,6 +64,13 @@ namespace ReplayLite.UI
         readonly List<RecMark> _marks;
         double _openAt;
         Label _markText;
+        // 하던 편집 기억: 바뀌고 0.7초 뒤와 닫을 때
+        EditMemory.State _kept; readonly System.Windows.Forms.Timer _remember = new System.Windows.Forms.Timer { Interval = 700 };
+        void Remember()
+        {
+            var s = new EditMemory.State { Segs = _segs.Select(x => (x.A, x.B, x.Keep)).ToList(), Crop = _crop, Vol = _vol?.Select(x => x.Value).ToArray() ?? _kept?.Vol, Mute = _mute?.Select(x => x.Checked).ToArray() ?? _kept?.Mute };
+            EditMemory.Set(_path, s);
+        }
 
         public ClipEditor(AppSettings s, string path, double at = 0)
         {
@@ -81,6 +88,9 @@ namespace ReplayLite.UI
             _dur = Math.Max(0.2, ClipLibrary.ProbeDuration(s, path));
             _src = QuickShare.ProbeSize(s, path, out _srcFps);
             _segs = new List<Seg> { new Seg { A = 0, B = _dur } };
+            _kept = EditMemory.Get(path, _dur);
+            if (_kept != null) { PushUndo(); _segs = _kept.Segs.Select(x => new Seg { A = x.a, B = x.b, Keep = x.keep }).ToList(); _segs[_segs.Count - 1].B = _dur; var full = new Rectangle(Point.Empty, _src); if (full.Contains(_kept.Crop)) _crop = _kept.Crop; }
+            _remember.Tick += (o, e) => { _remember.Stop(); Remember(); };
 
             // ── 아래: 재생 막대 · 타임라인 · 보내기 ──
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(T.Dpi(16), T.Dpi(8), T.Dpi(16), T.Dpi(12)), BackColor = t.Window };
@@ -137,7 +147,7 @@ namespace ReplayLite.UI
             }
             bottom.Controls.Add(_targets);
             var del = new TCheck("전송 후 삭제 (만든 파일을 1분 뒤 휴지통으로 · 원본 클립은 그대로)") { Checked = s.ShareDeleteAfter, Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(6)) };
-            del.CheckedChanged += (o, e) => { _s.ShareDeleteAfter = del.Checked; _s.Save(); if (del.Checked && _result != null && File.Exists(_result)) SentCleanup.Schedule(_result); };
+            del.CheckedChanged += (o, e) => { _s.ShareDeleteAfter = del.Checked; var live = RecMixer.Settings?.Invoke() ?? _s; live.ShareDeleteAfter = del.Checked; live.Save();   /* 창을 열어 둔 사이에 바뀐 설정을 옛 값으로 덮어쓰지 않게 */ if (del.Checked && _result != null && File.Exists(_result)) SentCleanup.Schedule(_result); };
             bottom.Controls.Add(del);
             _info = L.Text("", true, 1100);
             bottom.Controls.Add(_info);
@@ -170,9 +180,9 @@ namespace ReplayLite.UI
             _view.BringToFront();
 
             _tick.Tick += (o, e) => OnTick();
-            Shown += (o, e) => { CreatePlayer(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); _tl.LoadThumbs(); if (_openAt > 0) { _pos = Math.Min(_dur - 0.01, _openAt); if (_wmpFailed) Seek(_openAt); UpdateTime(); _tl.Invalidate(); } };
-            FormClosing += (o, e) => { _cts?.Cancel(); };
-            FormClosed += (o, e) => { _tick.Dispose(); ClosePlayer(); _snd?.Dispose(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
+            Shown += (o, e) => { CreatePlayer(); SelectTarget(QuickShare.Targets(_s)[1]); UpdateAll(); if (_kept != null) { _cropView.Crop = _crop; _status.ForeColor = T.Cur.SubText; _status.Text = I18n.T("지난번에 하던 편집을 이어서 엽니다. 처음부터 하려면 되돌리기를 누르세요."); } _tl.LoadThumbs(); if (_openAt > 0) { _pos = Math.Min(_dur - 0.01, _openAt); if (_wmpFailed) Seek(_openAt); UpdateTime(); _tl.Invalidate(); } };
+            FormClosing += (o, e) => { Remember(); _cts?.Cancel(); };
+            FormClosed += (o, e) => { _remember.Dispose(); _tick.Dispose(); ClosePlayer(); _snd?.Dispose(); _still.Image?.Dispose(); _cropView.Image?.Dispose(); _tl.DisposeThumbs(); };
             Resize += (o, e) => { _tl.Width = Math.Max(T.Dpi(400), ClientSize.Width - T.Dpi(36)); };
         }
 
@@ -236,14 +246,14 @@ namespace ReplayLite.UI
             {
                 await Task.Run(() =>
                 {
-                    src = EditTracks.Open(_s, _path);
+                    src = EditTracks.Open(_s, _path); url = ClipLibrary.Seekable(_s, _path);
                     if (src == null || src.Plain || _ocx == null) return;
                     url = null;
                     string dir = Path.Combine(Path.GetTempPath(), "Rewynd-preview");
                     Directory.CreateDirectory(dir);
                     foreach (var old in Directory.GetFiles(dir)) try { if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddHours(-12)) File.Delete(old); } catch { }
-                    string dst = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(_path));
-                    Encoders.RunCapture(ReplayEngine.FindFfmpeg(_s), $"-hide_banner -loglevel error -y -i \"{_path}\" -map 0:v:0 -an -c copy \"{dst}\"", 120000, out int code);
+                    string dst = Path.Combine(dir, Guid.NewGuid().ToString("N") + Path.GetExtension(ClipLibrary.Seekable(_s, _path)));
+                    Encoders.RunCapture(ReplayEngine.FindFfmpeg(_s), $"-hide_banner -loglevel error -y -i \"{ClipLibrary.Seekable(_s, _path)}\" -map 0:v:0 -an -c copy \"{dst}\"", 120000, out int code);
                     if (code == 0 && File.Exists(dst)) url = _previewCopy = dst; else try { File.Delete(dst); } catch { }
                 });
             }
@@ -310,6 +320,7 @@ namespace ReplayLite.UI
                 _mixRows.Controls.Add(head); _mixRows.Controls.Add(_vol[i]); _mixRows.Controls.Add(_meter[i]);
             }
             _mixRows.ResumeLayout();
+            if (_kept?.Vol?.Length == n && _kept.Mute?.Length == n) for (int i = 0; i < n; i++) { _vol[i].Value = Math.Max(0, Math.Min(200, _kept.Vol[i])); _mute[i].Checked = _kept.Mute[i]; }
         }
 
         float GainOf(int i) => _mute[i].Checked ? 0f : _vol[i].Value / 100f;
@@ -317,6 +328,7 @@ namespace ReplayLite.UI
         void MixChanged()
         {
             for (int i = 0; i < _vol.Length; i++) _snd.SetGain(i, GainOf(i));
+            _remember.Stop(); _remember.Start();
         }
 
         /// <summary>내보낼 때 쓸 믹서 값. 아무것도 안 바꿨으면 null → 녹화된 전체 믹스를 그대로 씀</summary>
@@ -607,6 +619,7 @@ namespace ReplayLite.UI
 
         void UpdateInfo()
         {
+            _remember.Stop(); _remember.Start();
             if (_target == null) return;
             var spec = QuickShare.SpecFor(_target, Kept(), _crop, _src);
             var o = QuickShare.OutSize(spec, _src);
@@ -646,8 +659,8 @@ namespace ReplayLite.UI
                 string msg = I18n.T($"✓ 만들었습니다: {Path.GetFileName(_result)} ({mb:0.0}MB)");
                 if (tg.Paste)
                 {
-                    Share.CopyFileToClipboard(_result);
-                    msg += "\n" + I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요.");
+                    try { Share.CopyFileToClipboard(_result); msg += "\n" + I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요."); }
+                    catch (IOException ex) { msg += "\n" + ex.Message; }
                 }
                 else if (tg.Url != null) msg += "\n" + I18n.T("업로드 페이지를 열고, 탐색기에 골라 둔 파일을 끌어다 놓으세요.");
                 if (_s.ShareDeleteAfter)
@@ -684,7 +697,7 @@ namespace ReplayLite.UI
                     catch (Exception ex) { _status.ForeColor = T.Cur.Danger; _status.Text = I18n.T("실패: ") + ex.Message; }
                     finally { _prog.Visible = false; }
                 }));
-            _after.Controls.Add(Btn("클립보드에 복사", "", BtnKind.Normal, () => { Share.CopyFileToClipboard(r); _status.Text = I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요."); }));
+            _after.Controls.Add(Btn("클립보드에 복사", "", BtnKind.Normal, () => { try { Share.CopyFileToClipboard(r); _status.Text = I18n.T("클립보드에 넣었습니다. 채팅창에 붙여넣기(Ctrl+V) 하세요."); } catch (IOException ex) { _status.Text = ex.Message; } }));
             _after.Controls.Add(Btn("폴더에서 보기", "", BtnKind.Normal, () => QuickShare.RevealInExplorer(r)));
             _after.Controls.Add(Btn("만든 영상 재생", "", BtnKind.Ghost, () => QuickShare.OpenUrl(r)));
         }
@@ -889,7 +902,7 @@ namespace ReplayLite.UI
             public double Ratio;            // 0 = 자유
             public event Action Changed, BeforeChange;
             int _mode;                      // 0 없음 · 1 옮기기 · 2 새로 그리기 · 3+ 모서리/변
-            Point _down; Rectangle _start; int _edge;
+            Point _down; Rectangle _start; int _edge; bool _moved;
 
             public CropView()
             {
@@ -947,7 +960,7 @@ namespace ReplayLite.UI
             protected override void OnMouseDown(MouseEventArgs e)
             {
                 if (e.Button != MouseButtons.Left || Source.Width <= 0) return;
-                BeforeChange?.Invoke();
+                _moved = false;
                 _down = e.Location; _start = Crop; _edge = EdgeAt(e.Location);
                 _mode = _edge == 16 ? 1 : _edge != 0 ? 3 : 2;
             }
@@ -961,6 +974,8 @@ namespace ReplayLite.UI
                            : (ed & 3) != 0 ? Cursors.SizeWE : (ed & 12) != 0 ? Cursors.SizeNS : Cursors.Cross;
                     return;
                 }
+                if ((e.Button & MouseButtons.Left) == 0) { _mode = 0; return; }   // Alt+Tab 등으로 놓은 것을 못 받음: 단추 없이 따라다니지 않게
+                if (!_moved) { if (Math.Abs(e.X - _down.X) + Math.Abs(e.Y - _down.Y) < 3) return; _moved = true; BeforeChange?.Invoke(); }
                 var a = ToSrc(_down); var b = ToSrc(e.Location);
                 int dx = b.X - a.X, dy = b.Y - a.Y;
                 Rectangle r;

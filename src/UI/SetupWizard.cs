@@ -41,6 +41,7 @@ namespace ReplayLite.UI
         {
             _app = app;
             _s = s ?? app.Settings.Clone();
+            if (_s.Origin == null) _s.Origin = app.Settings.Clone();
             _orig = orig ?? _s.Clone();
             _step = Math.Max(0, Math.Min(Steps.Length - 1, step));
             T.DpiScale = T.FormScale(this);
@@ -523,7 +524,7 @@ namespace ReplayLite.UI
             Memo();
             var mode = Card("녹화 방식");
             var keep = new TCheck("버퍼 유지 (OBS 방식) — 저장해도 계속 이어서 담음", true, "wizmode") { Checked = !_s.CutAfterSave };
-            var cut = new TCheck("저장 후 새로 시작 (NVIDIA · ReLive 방식) — 같은 장면이 두 번 저장되지 않음", true, "wizmode") { Checked = _s.CutAfterSave };
+            var cut = new TCheck("저장 후 새로 시작 (NVIDIA · ReLive 방식) — 저장한 곳 뒤부터 다시 담음", true, "wizmode") { Checked = _s.CutAfterSave };
             keep.CheckedChanged += (o, e) => { if (keep.Checked) _s.ReplayMode = "keep"; };
             cut.CheckedChanged += (o, e) => { if (cut.Checked) _s.ReplayMode = "cut"; };
             Span(mode, L.Stack(keep, cut));

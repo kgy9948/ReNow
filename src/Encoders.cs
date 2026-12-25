@@ -29,19 +29,16 @@ namespace ReplayLite
         {
             new EncoderDef { Id = "h264_nvenc", Display = "NVIDIA NVENC · H.264",            Short = "NVENC",      Family = EncoderFamily.Nvenc, Codec = "h264" },
             new EncoderDef { Id = "hevc_nvenc", Display = "NVIDIA NVENC · HEVC(H.265)",      Short = "NVENC-HEVC", Family = EncoderFamily.Nvenc, Codec = "hevc" },
-            new EncoderDef { Id = "av1_nvenc",  Display = "NVIDIA NVENC · AV1 (RTX 40+)",    Short = "NVENC-AV1",  Family = EncoderFamily.Nvenc, Codec = "av1" },
             new EncoderDef { Id = "h264_amf",   Display = "AMD AMF · H.264",                 Short = "AMF",        Family = EncoderFamily.Amf,   Codec = "h264" },
             new EncoderDef { Id = "hevc_amf",   Display = "AMD AMF · HEVC(H.265)",           Short = "AMF-HEVC",   Family = EncoderFamily.Amf,   Codec = "hevc" },
-            new EncoderDef { Id = "av1_amf",    Display = "AMD AMF · AV1 (RX 7000+)",        Short = "AMF-AV1",    Family = EncoderFamily.Amf,   Codec = "av1" },
             new EncoderDef { Id = "h264_qsv",   Display = "Intel Quick Sync · H.264",        Short = "QSV",        Family = EncoderFamily.Qsv,   Codec = "h264" },
             new EncoderDef { Id = "hevc_qsv",   Display = "Intel Quick Sync · HEVC(H.265)",  Short = "QSV-HEVC",   Family = EncoderFamily.Qsv,   Codec = "hevc" },
-            new EncoderDef { Id = "av1_qsv",    Display = "Intel Quick Sync · AV1 (Arc)",    Short = "QSV-AV1",    Family = EncoderFamily.Qsv,   Codec = "av1" },
             new EncoderDef { Id = "libx264",    Display = "소프트웨어 x264 · H.264 (CPU)",   Short = "x264",       Family = EncoderFamily.Software, Codec = "h264" },
             new EncoderDef { Id = "libx265",    Display = "소프트웨어 x265 · HEVC (CPU, 무거움)", Short = "x265",  Family = EncoderFamily.Software, Codec = "hevc" },
-            new EncoderDef { Id = "libsvtav1",  Display = "소프트웨어 SVT-AV1 (CPU, 무거움)", Short = "SVT-AV1",   Family = EncoderFamily.Software, Codec = "av1" },
         };
 
-        public static readonly string[] Codecs = { "h264", "hevc", "av1" };
+        // AV1 은 뺐다: 버퍼가 쓰는 MPEG-TS 에 FFmpeg 가 AV1 을 넣지 못해(이름 없는 자료로 들어감) 버퍼가 늘 비어 있고 아무것도 저장되지 않았다 → 고른 적이 있으면 HEVC
+        public static readonly string[] Codecs = { "h264", "hevc" };
         public static string CodecName(string c) => c == "hevc" ? "HEVC (H.265)" : c == "av1" ? "AV1" : "H.264";
 
         public static EncoderDef Get(string id) => All.FirstOrDefault(e => e.Id == id);
@@ -54,7 +51,7 @@ namespace ReplayLite
                 var e = Get(setting);
                 if (e != null) return e;
             }
-            codec = string.IsNullOrEmpty(codec) ? "h264" : codec;
+            codec = string.IsNullOrEmpty(codec) ? "h264" : codec == "av1" ? "hevc" : codec;
             foreach (var fam in new[] { EncoderFamily.Nvenc, EncoderFamily.Amf, EncoderFamily.Qsv })
             {
                 var e = All.FirstOrDefault(x => x.Family == fam && x.Codec == codec);

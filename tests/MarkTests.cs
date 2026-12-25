@@ -76,7 +76,7 @@ namespace ReplayLite.Tests
             var b = new ReplayBuffer(() => ms); b.BeginSession();
             byte[] Pk(int pid, bool start, bool key, byte[] body) { var p = new byte[188]; for (int i = 0; i < 188; i++) p[i] = 0xFF; p[0] = 0x47; p[1] = (byte)((start ? 0x40 : 0) | pid >> 8); p[2] = (byte)pid; int o = 4; if (key) { p[3] = 0x30; p[4] = 1; p[5] = 0x40; o = 6; } else p[3] = 0x10; Buffer.BlockCopy(body, 0, p, o, body.Length); return p; }
             var pat = Pk(0, true, false, new byte[] { 0, 0, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xF0, 0x00, 0, 0, 0, 0 }); var pmt = Pk(0x1000, true, false, new byte[] { 0, 2, 0xB0, 18, 0, 1, 0xC1, 0, 0, 0xE1, 0, 0xF0, 0, 0x1B, 0xE1, 0, 0xF0, 0, 0, 0, 0, 0 });
-            void Feed(byte[] p) => b.Write(p, 0, p.Length); void Run(int sec) { for (int i = 0; i < sec * 10; i++) { if (ms % 2000 == 0) { Feed(pat); Feed(pmt); Feed(Pk(0x100, true, true, new byte[] { 0, 0, 1, 0xE0 })); } else Feed(Pk(0x100, false, false, new byte[4])); ms += 100; } }
+            void Feed(byte[] p) => b.Write(p, 0, p.Length); void Run(int sec) { for (int i = 0; i < sec * 10; i++) { if (ms % 2000 == 0) { Feed(pat); Feed(pmt); Feed(Pk(0x100, true, true, new byte[] { 0, 0, 1, 0xE0 })); } else Feed(Pk(0x100, true, false, new byte[] { 0, 0, 1, 0xE0 })); ms += 100; } }
             Run(5); b.RecReset(); b.RecBegin(() => new MemoryStream()); Run(6); b.RecEnd(); double one = b.RecSeconds; Run(9); b.RecBegin(() => new MemoryStream(), false); Run(10); b.RecEnd();
             var sp = b.RecSpans; Eq(2, sp.Count);
             Eq(4.0, Math.Round((sp[0].Utc - t0).TotalSeconds, 1), "누르기 전 키프레임부터"); Eq(0.0, sp[0].At); Eq(Math.Round(one, 2), Math.Round(sp[0].Len, 2));
@@ -91,12 +91,12 @@ namespace ReplayLite.Tests
             string dir = Path.Combine(Tmp, "rec"), demos = Path.Combine(Tmp, "Demos3"); Directory.CreateDirectory(dir); Directory.CreateDirectory(demos); RecMarks.ResetForTest();
             var s = new AppSettings { SaveDirectory = dir, FfmpegPath = ff }; GameDef.Get("pubg").Edit(s, c => c.Path = demos);
             var eng = new ReplayEngine(); var rec = new Recorder(eng); eng.Buffer.BeginSession();
-            var psi = new System.Diagnostics.ProcessStartInfo(ff, "-hide_banner -loglevel error -re -f lavfi -i testsrc2=s=1280x720:r=30 -re -f lavfi -i sine=440 -vf \"drawtext=fontfile=consola.ttf:fontsize=120:fontcolor=white:box=1:boxcolor=black:x=200:y=300:text='%{localtime\\:%H\\\\\\:%M\\\\\\:%S}'\" -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -pix_fmt yuv420p -c:a aac -f mpegts -flush_packets 1 -") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+            var psi = new System.Diagnostics.ProcessStartInfo(ff, "-hide_banner -loglevel error -re -f lavfi -i testsrc2=s=1280x720:r=30 -re -f lavfi -i sine=440 -vf \"drawtext=fontfile=C\\\\:/Windows/Fonts/consola.ttf:fontsize=120:fontcolor=white:box=1:boxcolor=black:x=200:y=300:text='%{localtime\\:%H\\\\\\:%M\\\\\\:%S}'\" -c:v libx264 -preset ultrafast -tune zerolatency -g 60 -pix_fmt yuv420p -c:a aac -f mpegts -flush_packets 1 -") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
             using (var p = System.Diagnostics.Process.Start(psi))
             {
                 var th = new System.Threading.Thread(() => { var b = new byte[65536]; int n; try { while ((n = p.StandardOutput.BaseStream.Read(b, 0, b.Length)) > 0) eng.Buffer.Write(b, 0, n); } catch { } }) { IsBackground = true }; th.Start();
                 var t0 = DateTime.UtcNow; void Until(double x) { while ((DateTime.UtcNow - t0).TotalSeconds < x) System.Threading.Thread.Sleep(20); }
-                Until(5); rec.Start(); Until(12); rec.Pause(); Until(17); rec.Resume(); Until(28);
+                Until(5); rec.Start(s); Until(12); rec.Pause(); Until(17); rec.Resume(); Until(28);
                 var st = new DateTime(t0.Ticks / 10000000 * 10000000, DateTimeKind.Utc);   // 초 단위로 맞춤 → 화면의 시계와 바로 견줄 수 있음
                 PubgMatch(demos, "match.real", st, 26, ("kill1", 9, "Me_1", "a", "WeapHK416_C", "Damage_Gun", "HeadShot"), ("kill2", 14, "Me_1", "b", "WeapAK47_C", "Damage_Gun", "None"), ("DBNO3", 22, "Me_1", "c", "WeapUMP_C", "Damage_Gun", "None"), ("kill4", 25, "Me_1", "c", "WeapUMP_C", "Damage_Gun", "None"));
                 File.SetLastWriteTimeUtc(Path.Combine(demos, "match.real", "PUBG.replayinfo"), DateTime.UtcNow.AddSeconds(-4));

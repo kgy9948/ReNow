@@ -26,6 +26,7 @@ namespace ReplayLite
         public byte[] Header;
         public bool IsHevc;
         internal int VideoPid;
+        public string Target = "", Encoder = "";
         public readonly List<Part> Parts = new List<Part>();
         /// <summary>0초가 실제로 언제였는지</summary>
         public DateTime Utc;
@@ -52,6 +53,7 @@ namespace ReplayLite
         const long Turn = 1L << 33;
         static long Wrap(long d) { d %= Turn; return d < -Turn / 2 ? d + Turn : d > Turn / 2 ? d - Turn : d; }
 
+        internal static bool HasSound(IEnumerable<ArraySegment<byte>> data) => Pts(data, -1, 0) >= 0;
         /// <summary>pid 의 첫 PES 시각 (90kHz). pid &lt; 0 이면 영상이 아닌 첫 소리</summary>
         static long Pts(ArraySegment<byte> seg, int pid) => Pts(new[] { seg }, pid, 0);
         static long Pts(IEnumerable<ArraySegment<byte>> segs, int pid, int notPid)

@@ -29,6 +29,7 @@ namespace ReplayLite
         {
             string ff = ReplayEngine.FindFfmpeg(s);
             if (ff == null) return null;
+            path = ClipLibrary.Seekable(s, path);
             string o = Encoders.RunCapture(ff, $"-hide_banner -i \"{path}\"", 10000, out _);
             int n = Regex.Matches(o, @"Stream #0:\d+(?:\[\w+\])?(?:\(\w+\))?: Audio").Cast<Match>().Count();
             if (n == 0) return null;

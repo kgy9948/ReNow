@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -108,13 +109,23 @@ namespace ReplayLite
             return r;
         }
 
-        /// <summary>같은 이름이 있으면 " (2)", " (3)" … 를 붙인다.</summary>
+        /// <summary>같은 이름이 있으면 " (2)", " (3)" … 를 붙인다. 돌려준 이름은 파일이 생길 때까지 맡아 둔다:
+        /// 같은 순간에 두 번 저장하면 둘 다 같은 이름을 받아 서로의 파일을 망가뜨렸다</summary>
         public static string MakeUnique(string dir, string name, string ext)
         {
-            string path = Path.Combine(dir, name + "." + ext);
-            for (int i = 2; File.Exists(path); i++)
-                path = Path.Combine(dir, name + " (" + i + ")." + ext);
-            return path;
+            lock (Taken)
+            {
+                int now = Environment.TickCount;
+                foreach (var k in new List<string>(Taken.Keys)) if (unchecked(now - Taken[k]) > 30 * 60000) Taken.Remove(k);
+                string path = Path.Combine(dir, name + "." + ext);
+                for (int i = 2; File.Exists(path) || Taken.ContainsKey(path); i++)
+                    path = Path.Combine(dir, name + " (" + i + ")." + ext);
+                Taken[path] = now;
+                return path;
+            }
         }
+        static readonly Dictionary<string, int> Taken = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>맡아 둔 이름을 놓는다 (다 썼거나 만들지 않게 됐을 때)</summary>
+        public static void Release(string path) { if (path != null) lock (Taken) Taken.Remove(path); }
     }
 }

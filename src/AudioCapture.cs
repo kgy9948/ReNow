@@ -28,6 +28,8 @@ namespace ReplayLite
         Thread _thread;
         volatile bool _stop;
 
+        internal static Func<AudioSpec, ISoundIn> Open = s => new WasapiClient(s);
+
         public AudioPipeSource(string name, AudioSpec spec)
         {
             _name = name;
@@ -78,7 +80,7 @@ namespace ReplayLite
             }
             catch { return; }
 
-            WasapiClient client = null;
+            ISoundIn client = null;
             var clock = Stopwatch.StartNew();
             _start = VideoClock.Now;
             long retryAt = 0, nextDeviceCheck = 2000;
@@ -90,7 +92,7 @@ namespace ReplayLite
                     long nowMs = clock.ElapsedMilliseconds;
                     if (client == null && nowMs >= retryAt)
                     {
-                        try { client = new WasapiClient(_spec); _deviceName = client.Name; }
+                        try { client = Open(_spec); _deviceName = client.Name; }
                         catch (Exception ex)
                         {
                             Log.Write(_spec.Label + " 장치 열기 실패: " + ex.Message);
@@ -203,8 +205,16 @@ namespace ReplayLite
         byte[] _outBytes = new byte[0];
     }
 
+    /// <summary>소리가 들어오는 곳 (시험에서는 만든 소리)</summary>
+    interface ISoundIn : IDisposable
+    {
+        string Name { get; }
+        int Read(Action<float[], int, double> sink);
+        bool SourceChanged();
+    }
+
     /// <summary>공유 모드 WASAPI 캡처 클라이언트 (폴링 방식)</summary>
-    sealed class WasapiClient : IDisposable
+    sealed class WasapiClient : ISoundIn
     {
         IMMDeviceEnumerator _en;
         IMMDevice _dev;
@@ -224,7 +234,7 @@ namespace ReplayLite
         readonly int _pid;
         readonly bool _fallback;
         bool _wantedMissing;     // 고른 장치가 없거나 꺼져 있어 기본 장치를 쓰는 중 → 다시 생기면 바꿈
-        public string Name = "";
+        public string Name { get; private set; } = "";
 
         readonly bool _quiet;
         public WasapiClient(AudioSpec spec, bool quiet = false)

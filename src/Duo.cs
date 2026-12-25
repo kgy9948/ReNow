@@ -122,8 +122,9 @@ namespace ReplayLite
             foreach (int i in use) fc += $";[{i}:a:0]asetpts=PTS-STARTPTS,aresample=48000:async=1:first_pts=0,aformat=channel_layouts=stereo[s{i}]";
             if (use.Count == 2) fc += ";[s0][s1]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.95:level=0:latency=1,"; else if (use.Count == 1) fc += $";[s{use[0]}]"; if (use.Count > 0) fc += $"apad,atrim=0:{len}[o]";
             string dst = FileNamer.MakeUnique(Path.GetDirectoryName(mine), Path.GetFileNameWithoutExtension(mine) + "_" + I18n.T("두시점"), "mp4");
+            mine = await Task.Run(() => ClipLibrary.Seekable(s, mine)); friend = await Task.Run(() => ClipLibrary.Seekable(s, friend));
             string args = $"-y -ss {Inv(from)} -t {len} -i \"{mine}\" -ss {Inv(from + off)} -t {len} -i \"{friend}\" -filter_complex \"{fc}\" -map \"[v]\" " + (use.Count > 0 ? "-map \"[o]\" -c:a aac -b:a 192k " : "") + ClipLibrary.H264Args(s, 0) + $"-t {len} -movflags +faststart \"{dst}\"";
-            if (await ClipLibrary.RunFfmpeg(s, args, to - from, prog, ct)) { Log.Write($"두 시점: {to - from:0.0}초 · 어긋남 {off:0.00}초"); return dst; }
+            if (await ClipLibrary.RunTo(s, args, dst, to - from, prog, ct)) { Log.Write($"두 시점: {to - from:0.0}초 · 어긋남 {off:0.00}초"); return dst; }
             try { File.Delete(dst); } catch { } ct.ThrowIfCancellationRequested(); throw new IOException(I18n.T("만들기 실패 (로그 확인)"));
         }
     }

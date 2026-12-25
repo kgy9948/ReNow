@@ -17,8 +17,8 @@ namespace ReplayLite.Tests
             g.Add(t.AddSeconds(2), "DoubleKill", null, 15, 3, 8); g.Add(t.AddSeconds(3), "Assist", null, 15, 3, 8);
             Eq(t.AddSeconds(6), g.Due, "연장");
             var r = g.Take(t.AddSeconds(6)); Eq(21, r.seconds, "앞 15 + 이어진 6"); Eq("DoubleKill", r.tag, "높은 이름");
-            Eq(false, g.Add(t.AddSeconds(10), "Kill", null, 15, 3, 8), "최소 간격"); Eq(true, g.Add(t.AddSeconds(14), "Kill", null, 15, 3, 8), "간격 지남");
-            g.Take(t.AddSeconds(17));
+            Eq(false, g.Add(t.AddSeconds(10), "Kill", null, 15, 3, 8), "최소 간격"); Eq(true, g.Add(t.AddSeconds(14), "Kill", null, 15, 3, 8), "간격 지남"); g.Take(t.AddSeconds(17)); Eq(false, g.Add(t.AddSeconds(19), "Kill", null, 15, 3, 8)); Eq(true, g.Add(t.AddSeconds(20), "PentaKill", null, 15, 3, 8), "간격 안이라도 더 큰 장면"); g.Take(t.AddSeconds(23)); Eq(true, g.Add(t.AddSeconds(40), "Kill", null, 15, 3, 8));
+            g.Take(t.AddSeconds(43));
             // 12초 넘게 이어지면 더 미루지 않음
             g = new ClipGroup(); for (int i = 0; i <= 20; i += 2) g.Add(t.AddSeconds(i), "Kill", null, 15, 3, 0); Eq(t.AddSeconds(13), g.Due, "최대 연장");
             // 곡 전체: 시작 ~ 결과, 앞 저장 바로 뒤라도 버리지 않음, 같이 온 짧은 이벤트와 하나로

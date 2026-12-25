@@ -95,7 +95,13 @@ namespace ReplayLite.UI
             A("휴지통으로", "", c =>
             {
                 if (I18n.Box(this, Path.GetFileName(c.Path) + "\n\n이 클립을 휴지통으로 옮길까요?", "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return Task.CompletedTask;
-                ClipLibrary.Recycle(c.Path); _selClip = null; RefreshClips(); Done("휴지통으로 옮겼습니다.");
+                try { ClipLibrary.Recycle(c.Path); }
+                catch (Bin.NoBinException)
+                {
+                    if (I18n.Box(this, Path.GetFileName(c.Path) + "\n\n이 자리에는 휴지통이 없거나 파일이 휴지통보다 큽니다. 완전히 지울까요? 되돌릴 수 없습니다.", "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return Task.CompletedTask;
+                    File.Delete(c.Path); _selClip = null; RefreshClips(); Done("완전히 지웠습니다."); return Task.CompletedTask;
+                }
+                _selClip = null; RefreshClips(); Done("휴지통으로 옮겼습니다.");
                 return Task.CompletedTask;
             }, BtnKind.Danger);
             Span(act, _clipActions);

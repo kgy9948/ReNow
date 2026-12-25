@@ -24,12 +24,20 @@ namespace ReplayLite
         public int Marks;
         /// <summary>영상의 끝이 실제로 언제였는지 (비어 있으면 저장한 때)</summary>
         public DateTime? EndUtc;
+        /// <summary>한 번에 저장했지만 나뉜 파일들 (그 사이에 화면 크기 · 게임이 바뀌어 한 영상으로 이을 수 없음)</summary>
+        public System.Collections.Generic.List<SaveResult> More = new System.Collections.Generic.List<SaveResult>();
+        /// <summary>저장은 됐지만 꼭 알려야 함 (다른 폴더에 저장함)</summary>
+        public bool Warn;
+        /// <summary>저장하지 못한 장면 (붙들어 둠 → 되감아 고르기에서 다시 저장)</summary>
+        public System.Collections.Generic.List<HeldReel> Kept;
     }
 
     /// <summary>붙들어 둔 버퍼 (잡아 두기 · 되감아 고르기)</summary>
     public sealed class HeldReel
     {
         public Reel Reel; public string Target, Encoder; public DateTime At;
+        /// <summary>저장에 실패해 붙들어 둔 것</summary>
+        public bool Failed;
         public string Label => At.ToString("HH:mm:ss") + (string.IsNullOrEmpty(Target) ? "" : " · " + Target) + " · " + I18n.T($"{Reel.Seconds:0}초");
     }
 
@@ -60,7 +68,7 @@ namespace ReplayLite
         AppSettings _s;
         Encoders.ProbeResult _probe = new Encoders.ProbeResult();
         Thread _thread;
-        volatile bool _stop;
+        volatile bool _stop, _switch;
         Process _proc;
         readonly object _procLock = new object();
         readonly AutoResetEvent _wake = new AutoResetEvent(false);
@@ -103,6 +111,12 @@ namespace ReplayLite
             _thread.Start();
         }
 
+        /// <summary>녹화를 끊지 않고 바꿀 수 있는 것 (길이 · 저장 방식 · 음량)</summary>
+        public void UpdateLive(AppSettings s)
+        {
+            Buffer.WindowSeconds = Math.Max(5, s.ReplaySeconds + Math.Max(0, s.SaveDelaySec)); Buffer.CutMode = s.CutAfterSave; RecMixer.Apply();
+        }
+
         public void Stop()
         {
             if (_thread == null) return;
@@ -132,10 +146,21 @@ namespace ReplayLite
             }
         }
 
+        /// <summary>대상이 바뀌어 일부러 다시 시작: 실패로 세지 않고 바로 이어 간다</summary>
+        void Switch(string why) { Log.Write(why); _switch = true; KillProcess(); }
+
         bool Sleep(int ms) { _wake.WaitOne(ms); return !_stop; }
 
         // ─────────────────────────────────────────────────────────────
         void Loop()
+        {
+            // 준비하다 난 뜻밖의 오류로 앱이 통째로 꺼지지 않게: 적어 두고 다시 시작한다
+            while (!_stop)
+                try { Run(); return; }
+                catch (Exception ex) { Log.Write("녹화 준비 중 오류: " + ex); LastError = ex.Message; SetState(EngineState.Error, "캡처 시작 실패\n" + ex.Message); if (!Sleep(3000)) return; }
+        }
+
+        void Run()
         {
             try { Native.SetThreadDpiAwarenessContext(Native.DPI_PER_MONITOR_V2); } catch { }
             int failures = 0;
@@ -273,7 +298,7 @@ namespace ReplayLite
                 var stderr = new Queue<string>();
                 long received = 0;
                 var sw = Stopwatch.StartNew();
-                Timer watcher = null, sizeWatcher = null;
+                Timer watcher = null, sizeWatcher = null, starve = null;
                 try
                 {
                     if (comp != null) { comp.Open(() => _stop); if (_stop) break; }
@@ -303,6 +328,14 @@ namespace ReplayLite
                     };
                     p.BeginErrorReadLine();
 
+                    // CPU 가 꽉 찬 PC 에서 낮은 우선순위의 녹화가 한 장도 못 만드는 일이 있었다 → 5초 동안 아무것도 안 들어오면 보통으로 올린다
+                    long seen = -1; bool raised = false;
+                    starve = new Timer(_ =>
+                    {
+                        try { long r = Interlocked.Read(ref received); if (r == seen && !raised) { raised = true; p.Refresh(); if (p.PriorityClass == ProcessPriorityClass.BelowNormal || p.PriorityClass == ProcessPriorityClass.Idle) { p.PriorityClass = ProcessPriorityClass.Normal; Log.Write("녹화가 CPU 를 받지 못해 우선순위를 보통으로 올림"); } } seen = r; }
+                        catch { }
+                    }, null, 2500, 5000);
+
                     // 자동 감지: 다른 게임이 앞으로 오거나 게임이 새로 켜지면 파이프라인 재시작
                     if (_s.Target == TargetKind.AutoGame)
                     {
@@ -312,7 +345,7 @@ namespace ReplayLite
                             {
                                 var g = GameDetector.FindGame(_s);
                                 bool changed = autoMonitor ? g != null : (g == null ? !Native.IsWindow(watchHwnd) : g.Hwnd != watchHwnd);
-                                if (changed) { Log.Write("자동 감지: 대상 변경 → 재시작"); KillProcess(); }
+                                if (changed) Switch("자동 감지: 대상 변경 → 재시작");
                             }
                             catch { }
                         }, null, 3000, 3000);
@@ -323,15 +356,16 @@ namespace ReplayLite
                     {
                         watcher = new Timer(_ =>
                         {
-                            try { if (!Native.IsWindow(watchHwnd)) { Log.Write("녹화하던 창이 닫힘 → 다시 찾기"); KillProcess(); } }
+                            try { if (!Native.IsWindow(watchHwnd)) Switch("녹화하던 창이 닫힘 → 다시 찾기"); }
                             catch { }
                         }, null, 2000, 2000);
                     }
 
-                    // 레이아웃: 창 · 모니터 크기가 바뀌면 (두 번 연속 같은 새 크기) 화면 소스만 새 비율로
-                    if (comp != null && _s.Target != TargetKind.Device)
+                    // 창 · 모니터 크기가 바뀌면 (두 번 연속 같은 새 크기): 레이아웃은 화면 소스만 새 비율로, 아니면 새 크기로 다시 시작.
+                    // 그냥 두면 처음 크기 그대로라 게임 해상도를 바꾼 뒤로는 화면이 잘리거나 작게 녹화됐다. 앞부분은 저장할 때 함께 들어간다 (TakeSnapshots)
+                    if (_s.Target != TargetKind.Device)
                     {
-                        int lw = srcW, lh = srcH, mon = _s.MonitorIndex; IntPtr hw = watchHwnd;
+                        int lw = srcW, lh = srcH, w0 = srcW, h0 = srcH, mon = _s.MonitorIndex; IntPtr hw = watchHwnd;
                         sizeWatcher = new Timer(_ =>
                         {
                             try
@@ -339,14 +373,16 @@ namespace ReplayLite
                                 int w, h;
                                 if (hw != IntPtr.Zero) { if (Native.IsIconic(hw)) return; WindowEnumerator.GetClientSize(hw, out w, out h); }
                                 else { var ms = WindowEnumerator.GetMonitors(); var m = ms.FirstOrDefault(x => x.Index == mon) ?? ms.FirstOrDefault(); if (m == null) return; w = m.Width; h = m.Height; }
-                                if (w == lw && h == lh) comp.ResizeMain(w, h);
+                                if (comp == null) { if (w == lw && h == lh && w >= 64 && h >= 64 && w0 > 0 && (w != w0 || h != h0)) { w0 = w; h0 = h; Switch($"화면 크기가 바뀜: {srcW}×{srcH} → {w}×{h} → 재시작"); } }
+                                else if (w == lw && h == lh) comp.ResizeMain(w, h);
                                 lw = w; lh = h;
                             }
                             catch { }
                         }, null, 1000, 1000);
                     }
 
-                    Buffer.BeginSession();
+                    // 형식이 같은 세션끼리는 저장할 때 한 파일로 이어진다
+                    Buffer.BeginSession(string.Join("|", _encoder.Id, outW + "x" + outH, _s.FpsRational, _s.Profile, _s.BFrames, Encoders.Wants10Bit(_s, _encoder), _s.Hdr, _s.FullRange, audio.Count == 0 ? 0 : _s.MultiTrack && audio.Any(x => x.Spec.IsMic) && audio.Any(x => !x.Spec.IsMic) ? 3 : 1), TargetName, _encoder.Short);
                     var stdout = p.StandardOutput.BaseStream;
                     var buf = new byte[188 * 512];
                     int n;
@@ -369,7 +405,7 @@ namespace ReplayLite
                 }
                 finally
                 {
-                    watcher?.Dispose(); sizeWatcher?.Dispose();
+                    watcher?.Dispose(); sizeWatcher?.Dispose(); starve?.Dispose();
                     comp?.Dispose();
                     Buffer.EndSession();
                     RecMixer.Detach(audio);
@@ -381,6 +417,11 @@ namespace ReplayLite
                 }
 
                 if (_stop) break;
+                if (_switch)
+                {
+                    _switch = false;
+                    if (received > 0) { SetState(EngineState.Waiting, "대상이 바뀌었거나 닫혔습니다. 다시 연결 중…"); if (!Sleep(200)) break; continue; }
+                }
 
                 string errText;
                 lock (stderr) errText = string.Join("\n", stderr);
@@ -536,6 +577,8 @@ namespace ReplayLite
             {
                 g.Add("width=-2");   // 인코더 요구사항(짝수 해상도)에 맞춰 내림
                 g.Add("height=-2");
+                // 크기가 바뀐 뒤 다시 시작하기까지 1~2초 동안 화면이 잘리지 않게 (홀수 크기는 1픽셀 늘리면 흐려지므로 그대로)
+                if (srcW > 0 && srcW % 2 == 0 && srcH % 2 == 0) g.Add("resize_mode=scale_aspect");
             }
             if (_probe.HasDupFrames) g.Add("dup_frames=1");
             string gfx = "gfxcapture=" + string.Join(":", g) + _clockFilter;
@@ -636,40 +679,58 @@ namespace ReplayLite
         /// <param name="tag">파일명 뒤에 붙일 이벤트 이름 (자동 클립: PentaKill 등)</param>
         public Task<SaveResult> SaveAsync(AppSettings live, int seconds = 0, string tag = null)
         {
-            var snap = Buffer.TakeSnapshot(seconds);
+            long cut = Buffer.CutAt;
+            var snaps = Buffer.TakeSnapshots(seconds).Where(x => x.Bytes > 0).ToList();
+            if (snaps.Count > 1) { var all = snaps; snaps = snaps.Where(x => x.Seconds >= 0.3).ToList(); if (snaps.Count == 0) snaps.Add(all.Last()); }
+            long cutNow = Buffer.CutAt;
+            var held = snaps.Count == 0 ? null : HoldAll(Math.Max(1, (int)Math.Ceiling(snaps.Sum(x => x.Seconds) + 1)));   // 저장하지 못하면 이 장면을 붙들어 둔다 (참조만)
             var s = live.Clone();
-            string target = TargetName;
-            string enc = _encoder?.Short ?? "";
             int count = ++live.SaveCounter;
             var now = DateTime.Now;
 
-            return Task.Run(() =>
+            return Task.Run(() => SafeSave.Count(() =>
             {
                 SaveResult r;
-                if (snap == null || snap.Bytes == 0)
+                if (snaps.Count == 0)
                     r = new SaveResult { Ok = false, Message = s.CutAfterSave && Buffer.TotalBytes > 0
                         ? "마지막 저장 뒤로 새로 모은 영상이 없습니다 (저장 후 새로 시작 방식)"
                         : "아직 저장할 영상이 없습니다 (버퍼가 비어 있음)" };
                 else
                 {
-                    try { r = SaveSnapshot(s, snap, target, enc, count, now, tag); }
-                    catch (Exception ex)
+                    var done = new List<SaveResult>(); string fail = null;
+                    // 형식이 같은 것끼리 한 파일로
+                    var groups = new List<List<ReplayBuffer.Snapshot>>();
+                    foreach (var x in snaps) { if (groups.Count == 0 || groups[groups.Count - 1][0].Format != x.Format) groups.Add(new List<ReplayBuffer.Snapshot>()); groups[groups.Count - 1].Add(x); }
+                    foreach (var g in groups)
                     {
-                        Log.Write("저장 실패: " + ex);
-                        r = new SaveResult { Ok = false, Message = "저장 실패: " + ex.Message };
+                        var most = g.OrderByDescending(x => x.Seconds).First(); bool last = g == groups[groups.Count - 1]; var end = g[g.Count - 1].EndUtc;
+                        string target = most.Target.Length > 0 ? most.Target : TargetName, enc = most.Encoder.Length > 0 ? most.Encoder : _encoder?.Short ?? "";
+                        try { var x = SaveSnapshot(s, g, target, enc, count, last ? now : end.ToLocalTime(), tag); x.Target = target; x.Tag = tag; x.EndUtc = end; done.Add(x); }
+                        catch (Exception ex) { Log.Write("저장 실패: " + ex); fail = ex.Message; }
+                    }
+                    if (done.Count == 0) r = new SaveResult { Ok = false };
+                    else
+                    {
+                        r = done.OrderByDescending(x => x.Seconds).First(); done.Remove(r); r.More = done;
+                        if (done.Count > 0) r.Message = Recorder.Join(r.Message, $"그 사이에 화면 크기나 녹화 대상이 바뀌어 파일 {done.Count + 1}개로 나눠 저장했습니다");
+                    }
+                    if (fail != null)
+                    {
+                        r.Message = Recorder.Join(done.Count == 0 && !r.Ok ? null : r.Message, "저장 실패: " + fail); r.Kept = held; r.Warn = true;
+                        if (!r.Ok && Buffer.CutAt == cutNow) Buffer.CutAt = cut;
                     }
                 }
-                r.Tag = tag; r.Target = target; r.EndUtc = now.ToUniversalTime();
+                r.Tag = tag; r.Target = r.Target ?? TargetName; r.EndUtc = r.EndUtc ?? now.ToUniversalTime();
                 if (r.Ok) try { ClipSaved?.Invoke(r); } catch { }
                 return r;
-            });
+            }));
         }
 
         /// <summary>되감아 고르기: 잡아 둔 버퍼에서 from ~ to 초만. exact = 고른 화면부터 정확히 (다시 압축), 아니면 그 앞 키프레임부터 화질 그대로</summary>
         public Task<SaveResult> SaveReelAsync(AppSettings live, HeldReel h, double from, double to, bool exact)
         {
             var s = live.Clone(); int count = ++live.SaveCounter; var now = h.Reel.Utc.ToLocalTime().AddSeconds(to);
-            return Task.Run(() =>
+            return Task.Run(() => SafeSave.Count(() =>
             {
                 SaveResult r;
                 try
@@ -677,59 +738,86 @@ namespace ReplayLite
                     h.Reel.Range(from, to, out int a, out int b);
                     double start = exact ? from : h.Reel.Parts[a].At, lead = Math.Max(0, h.Reel.Lead(a)); string inv(double d) => d.ToString("0.####", CultureInfo.InvariantCulture);
                     string cut = exact ? $"-ss {inv(Math.Max(0, lead + from - h.Reel.Parts[a].At - ReelScan.Slack))} -t {inv(to - from)} " : $"-t {inv(lead + to - start)} ";
-                    r = SaveSnapshot(s, h.Reel.Snap(a, b, to - start), h.Target, h.Encoder, count, now, null, cut, exact);
+                    r = SaveSnapshot(s, new List<ReplayBuffer.Snapshot> { h.Reel.Snap(a, b, to - start) }, h.Target, h.Encoder, count, now, null, cut, exact);
                 }
                 catch (Exception ex) { Log.Write("고른 곳 저장 실패: " + ex); r = new SaveResult { Ok = false, Message = "저장 실패: " + ex.Message }; }
                 r.Target = h.Target; r.EndUtc = h.Reel.Utc.AddSeconds(to);
                 if (r.Ok) try { ClipSaved?.Invoke(r); } catch { }
                 return r;
-            });
+            }));
         }
 
         /// <summary>지금 버퍼를 붙들어 둔다 (비어 있으면 null)</summary>
-        public HeldReel Hold(int seconds = 0) { var r = Buffer.TakeReel(seconds); return r == null || r.Seconds < 0.2 ? null : new HeldReel { Reel = r, Target = TargetName, Encoder = _encoder?.Short ?? "", At = DateTime.Now }; }
+        public HeldReel Hold(int seconds = 0) { var r = Buffer.TakeReel(seconds); return r == null || r.Seconds < 0.2 ? null : Held(r); }
+        /// <summary>지금 버퍼 전부: 도중에 화면 크기 · 게임이 바뀌었으면 앞 것도 하나씩 (오래된 것부터)</summary>
+        public List<HeldReel> HoldAll(int seconds = 0) => Buffer.TakeReels(seconds).Where(r => r.Seconds >= 0.2).Select(Held).ToList();
+        HeldReel Held(Reel r) => new HeldReel { Reel = r, Target = r.Target.Length > 0 ? r.Target : TargetName, Encoder = r.Encoder.Length > 0 ? r.Encoder : _encoder?.Short ?? "", At = r.Utc.AddSeconds(r.Seconds).ToLocalTime() };
 
         public static string ClipRoot(AppSettings s) => string.IsNullOrWhiteSpace(s.SaveDirectory)
             ? Brand.VideosDir()
             : Environment.ExpandEnvironmentVariables(s.SaveDirectory);
 
-        static SaveResult SaveSnapshot(AppSettings s, ReplayBuffer.Snapshot snap, string target, string enc, int count, DateTime now, string tag, string cut = null, bool encode = false)
+        /// <summary>형식이 같은 조각들을 한 파일로. 고른 폴더에 쓸 수 없으면 다른 폴더에. 어디에도 못 쓰면 던진다</summary>
+        static SaveResult SaveSnapshot(AppSettings s, List<ReplayBuffer.Snapshot> snaps, string target, string enc, int count, DateTime now, string tag, string cut = null, bool encode = false)
         {
-            string dir = ClipRoot(s);
-            string safeTarget = FileNamer.Sanitize(target);
-            if (s.SubfolderPerTarget && safeTarget.Length > 0) dir = Path.Combine(dir, safeTarget);
-            Directory.CreateDirectory(dir);
-
+            double seconds = snaps.Sum(x => x.Seconds); string safeTarget = FileNamer.Sanitize(target), ffmpeg = FindFfmpeg(s);
             string ext = (s.Extension ?? "mp4").Trim('.', ' ').ToLowerInvariant();
             if (ext != "mp4" && ext != "mkv" && ext != "mov" && ext != "ts") ext = "mp4";
             string suffix = s.FileSuffix + (string.IsNullOrEmpty(tag) ? "" : "_" + FileNamer.Sanitize(tag));
-            string rel = FileNamer.BuildRelativePath(s.FileNamePattern, s.FilePrefix, suffix, safeTarget, now, count, snap.Seconds, enc);
-            string relDir = Path.GetDirectoryName(rel);
-            if (!string.IsNullOrEmpty(relDir)) { dir = Path.Combine(dir, relDir); Directory.CreateDirectory(dir); }
-            string name = Path.GetFileName(rel);
-            string path = FileNamer.MakeUnique(dir, name, ext);
-
-            if (ext == "ts" && cut == null)
+            var r = SafeSave.InFolders(s, root =>
             {
-                using (var fs = File.Create(path)) snap.WriteTo(fs);
-                return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
+                string dir = s.SubfolderPerTarget && safeTarget.Length > 0 ? Path.Combine(root, safeTarget) : root;
+                string rel = FileNamer.BuildRelativePath(s.FileNamePattern, s.FilePrefix, suffix, safeTarget, now, count, seconds, enc);
+                dir = Path.Combine(dir, Path.GetDirectoryName(rel) ?? ""); Directory.CreateDirectory(dir);
+                string name = Path.GetFileName(rel), path = FileNamer.MakeUnique(dir, name, ext);
+                try
+                {
+                    if (snaps.Count > 1) { if (ffmpeg != null && Join(ffmpeg, snaps, path, ext)) return new SaveResult { Ok = true, Path = path, Seconds = seconds }; }
+                    else if (ext == "ts" && cut == null)
+                    {
+                        SafeSave.WriteWhole(path, snaps[0].WriteTo);
+                        return new SaveResult { Ok = true, Path = path, Seconds = seconds };
+                    }
+                    else if (ffmpeg != null && Remux(ffmpeg, snaps[0], path, ext, cut, encode ? ClipLibrary.H264Args(s, 0) + $"-c:a aac -b:a {Math.Max(128, s.AudioBitrateKbps)}k " : null))
+                        return new SaveResult { Ok = true, Path = path, Seconds = seconds };
+                }
+                finally { FileNamer.Release(path); }
+
+                // 리먹스 실패 시에도 영상은 잃지 않도록 .ts 로 저장 (여러 조각이면 하나씩)
+                SaveResult main = null;
+                foreach (var x in snaps)
+                {
+                    string fallback = FileNamer.MakeUnique(dir, name, "ts");
+                    try { SafeSave.WriteWhole(fallback, x.WriteTo); } finally { FileNamer.Release(fallback); }
+                    var one = new SaveResult { Ok = true, Path = fallback, Seconds = x.Seconds, Message = "변환 실패로 .ts 형식으로 저장했습니다" };
+                    if (main == null) main = one; else main.More.Add(one);
+                }
+                return main;
+            }, out string note);
+            if (note != null) { r.Message = Recorder.Join(r.Message, note); r.Warn = true; }
+            return r;
+        }
+
+        /// <summary>다시 시작하느라 끊긴 조각들을 저장 폴더에 잠깐 쓰고 한 파일로 잇는다</summary>
+        static bool Join(string ffmpeg, List<ReplayBuffer.Snapshot> snaps, string path, string ext)
+        {
+            string tmp = Path.Combine(Path.GetDirectoryName(path), ".rewynd-" + Guid.NewGuid().ToString("N").Substring(0, 12)); var files = new List<string>();
+            try
+            {
+                Directory.CreateDirectory(tmp);
+                foreach (var x in snaps) { string f = Path.Combine(tmp, files.Count + ".ts"); using (var fs = File.Create(f)) x.WriteTo(fs); files.Add(f); }
+                return SafeSave.Concat(ffmpeg, files, tmp, path, ext, snaps[0].IsHevc);
             }
-
-            string ffmpeg = FindFfmpeg(s);
-            if (ffmpeg != null && Remux(ffmpeg, snap, path, ext, cut, encode ? ClipLibrary.H264Args(s, 0) + $"-c:a aac -b:a {Math.Max(128, s.AudioBitrateKbps)}k " : null))
-                return new SaveResult { Ok = true, Path = path, Seconds = snap.Seconds };
-
-            // 리먹스 실패 시에도 영상은 잃지 않도록 .ts 로 저장
-            string fallback = FileNamer.MakeUnique(dir, name, "ts");
-            using (var fs = File.Create(fallback)) snap.WriteTo(fs);
-            return new SaveResult { Ok = true, Path = fallback, Seconds = snap.Seconds, Message = "변환 실패로 .ts 형식으로 저장했습니다" };
+            catch (Exception ex) { Log.Write("조각 잇기 실패: " + ex.Message); return false; }
+            finally { try { Directory.Delete(tmp, true); } catch { } }
         }
 
         static bool Remux(string ffmpeg, ReplayBuffer.Snapshot snap, string path, string ext, string cut = null, string encode = null)
         {
             string fmt = ext == "mkv" ? "matroska" : ext == "ts" ? "mpegts" : ext;
-            string tmp = path + ".part";
-            var a = new StringBuilder("-hide_banner -loglevel error -y -f mpegts -i pipe:0 -map 0:v:0 -map 0:a? ").Append(encode ?? "-c copy ").Append(cut);
+            string tmp = path + SafeSave.Part;
+            // probesize: 비트레이트가 높으면 기본값(5MB) 안에 소리가 한 번도 안 나와 소리 정보를 모른 채 실패할 수 있음
+            var a = new StringBuilder("-hide_banner -loglevel error -y -probesize 100M -analyzeduration 20M -f mpegts -i pipe:0 -map 0:v:0 ").Append(snap.HasSound ? "-map 0:a? " : "").Append(encode ?? "-c copy ").Append(cut);
             if (ext == "mp4" || ext == "mov")
             {
                 a.Append("-movflags +faststart ");

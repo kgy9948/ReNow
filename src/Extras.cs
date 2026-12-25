@@ -39,7 +39,7 @@ namespace ReplayLite
                 {
                     string fmt = s.ShotFormat == "jpg" ? "jpg" : "png";
                     string path = MakePath(s, target, now, count, fmt);
-                    string ff = ReplayEngine.FindFfmpeg(s);
+                    string ff = ReplayEngine.FindFfmpeg(s); FileNamer.Release(path);
                     if (snap != null && snap.Bytes > 0 && ff != null && FromBuffer(ff, snap, path, fmt))
                         return new SaveResult { Ok = true, Path = path, Target = target, Message = "녹화 화면" };
                     if (FromScreen(screen, path, fmt))
@@ -375,12 +375,13 @@ namespace ReplayLite
                 int sec = Math.Max(2, Math.Min(15, s.LabSlowSec));
                 double start = Math.Max(0, clipSeconds - sec);
                 string dst = FileNamer.MakeUnique(Path.GetDirectoryName(src), Path.GetFileNameWithoutExtension(src) + "_슬로", "mp4");
+                src = ClipLibrary.Seekable(s, src);
                 bool audio = ClipLibrary.AudioTrackCount(s, src) > 0;
                 string inv(double d) => d.ToString("0.###", CultureInfo.InvariantCulture);
                 string fc = audio ? "[0:v:0]setpts=2.0*PTS[v];[0:a:0]atempo=0.5[a]" : "[0:v:0]setpts=2.0*PTS[v]";
                 string a = $"-y -ss {inv(start)} -i \"{src}\" -t {inv(sec)} -filter_complex \"{fc}\" -map \"[v]\" " + (audio ? "-map \"[a]\" -c:a aac -b:a 160k " : "")
                          + ClipLibrary.H264Args(s, 0) + $"-movflags +faststart \"{dst}\"";
-                bool ok = await ClipLibrary.RunFfmpeg(s, a, sec * 2, null).ConfigureAwait(false);
+                bool ok = await ClipLibrary.RunTo(s, a, dst, sec * 2, null).ConfigureAwait(false);
                 if (ok && File.Exists(dst)) return dst;
                 try { File.Delete(dst); } catch { }
             }

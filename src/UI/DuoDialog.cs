@@ -73,7 +73,7 @@ namespace ReplayLite.UI
         void Ask() { _late.Stop(); _late.Start(); }
         async void Load_()
         {
-            int q = ++_req; double t = _at, u = _at + _off; var a = Task.Run(() => Duo.Frame(_ff, _mine, t, FrameView.W, FrameView.H)); var b = Task.Run(() => Duo.Frame(_ff, _friend, u, FrameView.W, FrameView.H));
+            int q = ++_req; double t = _at, u = _at + _off; var a = Task.Run(() => Duo.Frame(_ff, ClipLibrary.Seekable(_s, _mine), t, FrameView.W, FrameView.H)); var b = Task.Run(() => Duo.Frame(_ff, ClipLibrary.Seekable(_s, _friend), u, FrameView.W, FrameView.H));
             try { await Task.WhenAll(a, b); } catch { return; }
             if (IsDisposed || q != _req) return; if (a.Result != null) _va.Put(a.Result); if (b.Result != null) _vb.Put(b.Result);
         }

@@ -211,7 +211,7 @@ FFmpeg 를 찾지 못했습니다. 아래에서 받거나 고르세요.	FFmpeg n
 칸을 누른 뒤 원하는 키 조합을 누르세요 (예: Ctrl + Alt + F10). Backspace = 지우기.	Click the box, then press the key combination you want (e.g. Ctrl + Alt + F10). Backspace = clear.
 길이	Length
 버퍼 유지 (OBS 방식) — 저장해도 계속 이어서 담음	Keep buffer (OBS style) — keeps recording after a save
-저장 후 새로 시작 (NVIDIA · ReLive 방식) — 같은 장면이 두 번 저장되지 않음	Start fresh after saving (NVIDIA · ReLive style) — the same moment is never saved twice
+저장 후 새로 시작 (NVIDIA · ReLive 방식) — 저장한 곳 뒤부터 다시 담음	Start fresh after saving (NVIDIA · ReLive style) — collects again from where you saved
 게임 자동 감지 — 실행 중인 게임을 찾아 그 창을 녹화	Detect game automatically — finds the running game and records its window
 지금은 '특정 창'으로 정해져 있습니다. 하나를 고르면 바뀝니다.	Currently set to 'Specific window'. Picking one changes it.
 내 목소리(기본 마이크)도 함께 녹음	Also record my voice (default microphone)
@@ -768,7 +768,7 @@ PC 와 같은 버전의 APK 는 GitHub 릴리스 페이지에서 받을 수 있�
 10MB 압축	Compress to 10MB
 10MB로 압축	Compress to 10MB
 10비트	10-bit
-10비트 색 (HEVC/AV1 전용, 밴딩 감소)	10-bit color (HEVC/AV1 only, less banding)
+10비트 색 (HEVC 전용, 밴딩 감소)	10-bit color (HEVC only, less banding)
 12월	Dec
 15분	15 min
 1시간	1 hour
@@ -859,8 +859,8 @@ GPU 온도	GPU temperature
 GPU 전력	GPU power
 GPU 직결	GPU direct
 Game State Integration: 게임이 이 PC의 Rewynd 로 상태를 보냅니다. 설정 파일 설치가 한 번 필요합니다.	Game State Integration: the game sends its state to Rewynd on this PC. The config file needs to be installed once.
-H.264: 어디서나 재생 · HEVC: 같은 화질에 용량 30%↓ · AV1: 용량 40%↓ (RTX 40 / RX 7000 / Arc 이상)	H.264: plays anywhere · HEVC: 30% smaller at the same quality · AV1: 40% smaller (RTX 40 / RX 7000 / Arc or newer)
-HDR (BT.2020 · PQ, 실험적) — HDR 모니터 + HEVC/AV1	HDR (BT.2020 · PQ, experimental) — HDR monitor + HEVC/AV1
+H.264: 어디서나 재생 · HEVC: 같은 화질에 용량 30%↓	H.264: plays anywhere · HEVC: 30% smaller at the same quality
+HDR (BT.2020 · PQ, 실험적) — HDR 모니터 + HEVC	HDR (BT.2020 · PQ, experimental) — HDR monitor + HEVC
 Intel (Quick Sync) 하드웨어	Intel (Quick Sync) hardware
 JSON 끝	end of JSON
 MB (넘으면 오래된 부분부터 버림)	MB (oldest parts are dropped beyond this)
@@ -1582,7 +1582,7 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 버퍼 유지	Keep buffer
 버퍼 유지 (OBS 리플레이 버퍼 방식)	Keep buffer (OBS replay buffer style)
 버퍼 유지 (OBS 리플레이 버퍼): 저장해도 버퍼가 그대로라, 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작 (NVIDIA 인스턴트 리플레이 · AMD ReLive): 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다.	Keep buffer (OBS replay buffer): the buffer stays after saving, so back-to-back saves may contain the same scene.\nStart fresh after saving (NVIDIA Instant Replay · AMD ReLive): the saved part is cut out and collecting starts again after it.
-버퍼 유지: 저장해도 버퍼가 그대로라 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작: 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다 (겹치지 않음).	Keep buffer: the buffer stays after saving, so back-to-back saves may overlap.\nStart fresh after saving: the saved part is cut out and collecting starts again after it (no overlap).
+버퍼 유지: 저장해도 버퍼가 그대로라 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작: 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다. 이어지는 장면이 빠지지 않게 앞 2초쯤은 겹칠 수 있습니다.	Keep buffer: the buffer stays after saving, so back-to-back saves may overlap.\nStart fresh after saving: the saved part is cut out and collecting starts again after it. The first 2 seconds or so may overlap, so that nothing in between is lost.
 버퍼 일시정지	Pause buffer
 버퍼 켜기	Start buffer
 버퍼가 동작하는 동안 작은 REPLAY 표시를 띄움	Shows a small REPLAY indicator while the buffer runs
@@ -2248,7 +2248,7 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 켬	On
 코덱	Codec
 코덱 · 인코더	Codec · encoder
-코덱(H.264/HEVC/AV1), 인코더, 비트레이트 방식, 속도/품질 균형까지 직접 고릅니다.	Choose the codec (H.264/HEVC/AV1), encoder, bitrate mode and speed/quality balance yourself.
+코덱(H.264/HEVC), 인코더, 비트레이트 방식, 속도/품질 균형까지 직접 고릅니다.	Choose the codec (H.264/HEVC), encoder, bitrate mode and speed/quality balance yourself.
 코덱·인코더·전문가 옵션을 기본값(자동 · H.264 · CBR)으로 되돌렸습니다. [적용]을 누르면 반영됩니다.	Reset codec, encoder and expert options to defaults (auto · H.264 · CBR). Press [Apply] to apply.
 코드 개발	Code development
 쿼드라킬	Quadra kill
@@ -2713,7 +2713,7 @@ X (트위터)	X (Twitter)
 만든 영상 재생	Play the result
 프레임 불러오는 중…	Loading frames…
 마이크 미리 듣기	Mic preview
-주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · TapDeck 연동 · 테마 12종	Features: game auto-detect · auto clips (LoL · CS2 · Dota 2 · Rocket League · F1) · per-app audio · multi-track · HEVC/AV1/10bit · recording presets · clip editing · quick share (Discord · YouTube · Instagram and more) · overlay · TapDeck link · 12 themes
+주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · TapDeck 연동 · 테마 12종	Features: game auto-detect · auto clips (LoL · CS2 · Dota 2 · Rocket League · F1) · per-app audio · multi-track · HEVC/10bit · recording presets · clip editing · quick share (Discord · YouTube · Instagram and more) · overlay · TapDeck link · 12 themes
 # TapDeck 연결 알림 · Rewynd 저장 알림 위치/모양 · Rewynd 오버레이
 위 가운데	Top center
 왼쪽 가운데	Left center
@@ -3686,3 +3686,35 @@ FFmpeg 가 없습니다 (일반 › FFmpeg 에서 받으세요)	FFmpeg is missin
 조용한 곳을 찾는 중…	Looking for quiet parts…
 뺄 만큼 조용한 곳이 없습니다.	No part is quiet enough to cut.
 조용한 곳 {0}초를 뺐습니다. 되돌리려면 Ctrl+Z 를 누르세요.	Cut {0} s of quiet parts. Press Ctrl+Z to undo.
+이 자리에는 휴지통이 없거나 파일이 휴지통보다 큽니다. 완전히 지울까요? 되돌릴 수 없습니다.	There is no recycle bin here, or the file is larger than the bin. Delete it for good? This cannot be undone.
+이 자리에는 휴지통이 없거나 파일이 휴지통보다 커서 옮길 수 없습니다. 지우지 않았습니다.	There is no recycle bin here, or the file is larger than the bin. It was not deleted.
+완전히 지웠습니다.	Deleted for good.
+다른 프로그램이 쓰고 있어 옮기지 못했습니다	Another program is using the file, so it was not moved
+파일이 없습니다	The file is not there
+끝내지 못한 녹화를 살렸습니다	Saved a recording that was cut off
+그 사이에 화면 크기나 녹화 대상이 바뀌어 파일 {0}개로 나눠 저장했습니다	The screen size or the recorded program changed in between, so it was saved as {0} files
+녹화 중에 화면 크기나 설정이 바뀌어 파일 {0}개로 나눠 저장했습니다	The screen size or a setting changed while recording, so it was saved as {0} files
+녹화 저장 실패: {0}	The recording was not saved: {0}
+녹화 파일을 더 쓸 수 없습니다. 저장 공간을 확인하세요	The recording can't be written any more. Check your disk space
+녹화 파일을 더 쓸 수 없어 지금까지 녹화한 것을 저장합니다: 	The recording can't be written any more. Saving what was recorded so far: 
+녹화가 멈췄습니다	Recording stopped
+녹화를 시작하지 못했습니다	Could not start recording
+녹화한 영상은 지우지 않았습니다. 저장 공간이나 폴더를 확인해 두면 잠시 뒤 다시 저장합니다.	Your recording was not deleted. Check the disk space or the folder; Rewynd tries again in a moment.
+바꾼 설정을 아직 적용하지 않았습니다. 지금 적용할까요?	You have changes that are not applied yet. Apply them now?
+장면은 잡아 두었습니다. Rewynd 창에서 다시 저장하세요	The scene is held. Save it again from the Rewynd window
+장면은 잡아 두었습니다. 저장 공간이나 폴더를 확인한 뒤 되감아 고르기에서 다시 저장하세요.	The scene is held. Check the disk space or the folder, then save it again under Rewind and pick.
+저장 폴더에 쓸 수 없어 다른 폴더에 저장했습니다: 	The save folder can't be written, so it was saved here instead: 
+지난번에 하던 편집을 이어서 엽니다. 처음부터 하려면 되돌리기를 누르세요.	Your last edit of this clip is back. Press Undo to start over.
+다른 프로그램이 클립보드를 쓰고 있습니다. 잠시 뒤 다시 해 주세요.	Another program is using the clipboard. Please try again in a moment.
+이 길이의 영상은 {0}MB 안에 담을 수 없습니다. {1}분보다 짧게 잘라 주세요.	A video this long does not fit into {0} MB. Cut it to under {1} minutes.
+리듬 게임	Rhythm games
+리듬 게임 (업로드)	Rhythm games (upload)
+소리 싱크 보정	Sound sync offset
+문의 · 후원	Contact · support
+버그 리포트	Bug report
+이메일	Email
+후원	Support
+녹화 중 쓰기 오류: 	Write error while recording: 
+녹화 중 쓰기 오류: {0}	Write error while recording: {0}
+500MB 이하로 맞춤 (니트로 업로드 한도) · 원본 해상도. 다 되면 클립보드에 넣어 두므로 채팅창에 붙여넣기(Ctrl+V)	Fits under 500 MB (Nitro upload limit) · original resolution. When done it is on your clipboard: paste it into the chat (Ctrl+V)
+전송 후 삭제: {0}초 뒤 이 파일을 휴지통으로 옮깁니다.	Delete after sending: this file goes to the recycle bin in {0} seconds.

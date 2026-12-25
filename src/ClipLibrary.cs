@@ -47,7 +47,8 @@ namespace ReplayLite
 
         public static string MakeId(string root, string path)
         {
-            string rel = path.Substring(root.TrimEnd('\\').Length).TrimStart('\\');
+            root = root.TrimEnd('\\'); if (!path.StartsWith(root + "\\", StringComparison.OrdinalIgnoreCase)) return null;   // 저장 폴더에 못 써서 다른 폴더에 저장한 것
+            string rel = path.Substring(root.Length).TrimStart('\\');
             return Convert.ToBase64String(Encoding.UTF8.GetBytes(rel)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         }
 
@@ -79,7 +80,7 @@ namespace ReplayLite
             foreach (var f in files)
             {
                 string ext = Path.GetExtension(f).ToLowerInvariant();
-                if (Array.IndexOf(Exts, ext) < 0) continue;
+                if (Array.IndexOf(Exts, ext) < 0 || f.IndexOf("\\.rewynd-", StringComparison.Ordinal) >= 0) continue;   // 저장 · 녹화 중인 조각
                 try
                 {
                     var fi = new FileInfo(f);
@@ -160,7 +161,7 @@ namespace ReplayLite
             double dur = ProbeDuration(s, c.Path);
             c.Duration = dur;
             double at = dur > 4 ? Math.Min(dur / 3, 5) : 0;
-            string args = $"-hide_banner -loglevel error -y -ss {at.ToString("0.###", CultureInfo.InvariantCulture)} -i \"{c.Path}\" -frames:v 1 -vf \"scale={width}:-2\" -q:v 4 \"{jpg}\"";
+            string args = $"-hide_banner -loglevel error -y -ss {at.ToString("0.###", CultureInfo.InvariantCulture)} -i \"{Seekable(s, c.Path)}\" -frames:v 1 -vf \"scale={width}:-2\" -q:v 4 \"{jpg}\"";
             Encoders.RunCapture(ff, args, 15000, out int code);
             return code == 0 && File.Exists(jpg) ? jpg : null;
         }
@@ -191,7 +192,7 @@ namespace ReplayLite
             if (ff == null) return null;
             string jpg = Path.Combine(CacheDir, "frame_" + Hash(path + "|" + sec.ToString("0.0", CultureInfo.InvariantCulture) + "|" + width) + ".jpg");
             if (File.Exists(jpg)) return jpg;
-            Encoders.RunCapture(ff, $"-hide_banner -loglevel error -y -ss {sec.ToString("0.###", CultureInfo.InvariantCulture)} -i \"{path}\" -frames:v 1 -vf \"scale={width}:-2\" -q:v 5 \"{jpg}\"", 10000, out int code);
+            Encoders.RunCapture(ff, $"-hide_banner -loglevel error -y -ss {sec.ToString("0.###", CultureInfo.InvariantCulture)} -i \"{Seekable(s, path)}\" -frames:v 1 -vf \"scale={width}:-2\" -q:v 5 \"{jpg}\"", 10000, out int code);
             return code == 0 && File.Exists(jpg) ? jpg : null;
         }
 
@@ -220,6 +221,44 @@ namespace ReplayLite
                 case EncoderFamily.Qsv: return kbps > 0 ? $"-c:v h264_qsv -preset slower -b:v {B(kbps)} -maxrate {B(kbps * 3 / 2)} -pix_fmt nv12 " : "-c:v h264_qsv -preset slower -global_quality 21 -pix_fmt nv12 ";
                 default: return kbps > 0 ? $"-c:v libx264 -preset medium -b:v {B(kbps)} -maxrate {B(kbps * 3 / 2)} -bufsize {B(kbps * 2)} -pix_fmt yuv420p " : "-c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p ";
             }
+        }
+
+        static readonly Dictionary<string, string> _easy = new Dictionary<string, string>(); static readonly object EasyGate = new object();
+        /// <summary>자리를 찾아갈 수 있는 파일. .ts 에는 색인이 없어 FFmpeg 가 고른 자리보다 뒤의 키프레임으로 간다 → 자르기 · 내보내기의 앞부분이 최대 2초 빠지고 소리가 어긋났다.
+        /// 그래서 .ts 는 화질 그대로 임시 mp4 로 옮긴 것을 쓴다 (원본은 그대로). 안 되면 원본</summary>
+        public static string Seekable(AppSettings s, string path)
+        {
+            if (!string.Equals(Path.GetExtension(path), ".ts", StringComparison.OrdinalIgnoreCase)) return path;
+            lock (EasyGate)
+                try
+                {
+                    var fi = new FileInfo(path); string key = DurKey(fi); if (_easy.TryGetValue(key, out var got) && File.Exists(got)) return got;
+                    string ff = ReplayEngine.FindFfmpeg(s), dir = Path.Combine(Path.GetTempPath(), "Rewynd-ts"), dst = Path.Combine(dir, Hash(key) + ".mp4"); if (ff == null) return path;
+                    Directory.CreateDirectory(dir); foreach (var old in Directory.GetFiles(dir)) try { if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddHours(-12)) File.Delete(old); } catch { }
+                    if (!File.Exists(dst))
+                    {
+                        string tmp = dst + SafeSave.Part; bool hevc = Encoders.RunCapture(ff, $"-hide_banner -i \"{path}\"", 10000, out _).Contains("Video: hevc");
+                        Encoders.RunCapture(ff, $"-hide_banner -loglevel error -y -i \"{path}\" -map 0:v:0 -map 0:a? -c copy {(hevc ? "-tag:v hvc1 " : "")}-avoid_negative_ts make_zero -f mp4 \"{tmp}\"", 600000, out int code);
+                        if (code != 0) { SafeSave.TryDelete(tmp); Log.Write(".ts 를 옮기지 못해 원본으로 엽니다"); return path; }
+                        File.Move(tmp, dst);
+                    }
+                    return _easy[key] = dst;
+                }
+                catch (Exception ex) { Log.Write(".ts 준비 실패: " + ex.Message); return path; }
+        }
+
+        /// <summary>파일 하나를 만든다 (args 는 "dst" 로 끝나야 함). 다 만들 때까지는 꼬리 이름이라, 도중에 꺼지거나 디스크가 차도 반쪽 영상이 클립처럼 보이지 않는다</summary>
+        public static async Task<bool> RunTo(AppSettings s, string args, string dst, double duration, IProgress<double> progress, CancellationToken ct = default(CancellationToken))
+        {
+            string tail = "\"" + dst + "\"", tmp = dst + SafeSave.Part, ext = Path.GetExtension(dst).TrimStart('.').ToLowerInvariant(); if (!args.EndsWith(tail, StringComparison.Ordinal)) throw new ArgumentException("dst");
+            string fmt = ext == "mkv" ? "matroska" : ext == "ts" ? "mpegts" : ext;
+            try
+            {
+                if (!await RunFfmpeg(s, args.Substring(0, args.Length - tail.Length) + "-f " + fmt + " \"" + tmp + "\"", duration, progress, ct).ConfigureAwait(false) || !File.Exists(tmp)) return false;
+                File.Move(tmp, dst); return true;
+            }
+            catch (IOException ex) { Log.Write("파일 만들기 실패: " + ex.Message); return false; }
+            finally { SafeSave.TryDelete(tmp); FileNamer.Release(dst); }
         }
 
         /// <summary>FFmpeg 실행 + 진행률(0~1) 보고</summary>
@@ -263,13 +302,25 @@ namespace ReplayLite
         {
             if (end <= start) throw new ArgumentException("끝 시간이 시작 시간보다 커야 합니다");
             string ext = Path.GetExtension(src).ToLowerInvariant() == ".ts" ? "mp4" : null;
-            string dst = NewPath(src, "_trim", ext);
+            string dst = NewPath(src, "_trim", ext); src = await Task.Run(() => Seekable(s, src));
+            bool hevc = ext == "mp4" && !precise && (await Task.Run(() => Encoders.RunCapture(ReplayEngine.FindFfmpeg(s), $"-hide_banner -i \"{src}\"", 10000, out _))).Contains("Video: hevc");
             string a = precise
                 ? $"-y -ss {Inv(start)} -i \"{src}\" -t {Inv(end - start)} -map 0:v:0 -map 0:a? {H264Args(s, 0)} -c:a aac -b:a 192k -movflags +faststart \"{dst}\""
-                : $"-y -ss {Inv(start)} -i \"{src}\" -t {Inv(end - start)} -map 0 -c copy -avoid_negative_ts make_zero -movflags +faststart \"{dst}\"";
-            bool ok = await RunFfmpeg(s, a, end - start, progress);
+                : $"-y -ss {Inv(start)} -i \"{src}\" -t {Inv(end - start)} -map 0 -c copy {(hevc ? "-tag:v hvc1 " : "")}-avoid_negative_ts make_zero -movflags +faststart \"{dst}\"";
+            bool ok = await RunTo(s, a, dst, end - start, progress);
             if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("자르기 실패 (로그 확인)"); }
             return dst;
+        }
+
+        internal static IOException TooLong(int mb) => new IOException(I18n.T($"이 길이의 영상은 {mb}MB 안에 담을 수 없습니다. {Math.Max(1, (int)(mb * 8192 * 0.92 / MinKbps / 60))}분보다 짧게 잘라 주세요."));
+        const int MinKbps = 130;
+        /// <summary>용량 · 길이에 맞춘 비트레이트(kbps)와 높이 제한. 알아볼 수 없을 만큼 낮아야 하면 만들지 않고 알린다 (전에는 하한에 걸려 용량을 넘긴 채 '완료' 라고 했다)</summary>
+        internal static void Budget(int mb, double dur, double squeeze, out int video, out int audio, out int maxH)
+        {
+            int total = (int)(mb * 8192 * 0.92 / Math.Max(0.5, dur) * squeeze);
+            if (total < MinKbps * 0.6 || squeeze == 1 && total < MinKbps) throw TooLong(mb);
+            audio = total > 2000 ? 128 : total > 800 ? 96 : total > 300 ? 64 : 40; video = Math.Max(40, total - audio);
+            maxH = video < 250 ? 240 : video < 600 ? 360 : video < 1500 ? 480 : video < 3500 ? 720 : video < 8000 ? 1080 : 0;
         }
 
         /// <summary>지정 용량(MB) 이하로 압축 (디스코드 업로드용). 비트레이트가 낮으면 해상도도 낮춘다.</summary>
@@ -277,24 +328,29 @@ namespace ReplayLite
         {
             double dur = ProbeDuration(s, src);
             if (dur <= 0) throw new IOException("영상 길이를 알 수 없습니다");
-            int total = (int)(targetMB * 8192 * 0.92 / dur);       // kbps
-            int audio = total > 2000 ? 128 : 96;
-            int video = Math.Max(300, total - audio);
-            string scale = video < 1500 ? "scale=-2:'min(480,ih)'" : video < 3500 ? "scale=-2:'min(720,ih)'" : video < 8000 ? "scale=-2:'min(1080,ih)'" : null;
-            string dst = NewPath(src, "_" + targetMB + "MB", "mp4");
-            string a = $"-y -i \"{src}\" -map 0:v:0 -map 0:a:0? " + (scale != null ? $"-vf \"{scale}\" " : "") +
-                       H264Args(s, video) + $"-c:a aac -b:a {audio}k -movflags +faststart \"{dst}\"";
-            bool ok = await RunFfmpeg(s, a, dur, progress);
-            if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("압축 실패 (로그 확인)"); }
+            string dst = NewPath(src, "_" + targetMB + "MB", "mp4"); double squeeze = 1;
+            // 요란한 화면에서는 인코더가 비트레이트를 넘긴다 → 결과를 재 보고 넘었으면 넘은 만큼 줄여 다시
+            for (int i = 0; ; i++)
+            {
+                Budget(targetMB, dur, squeeze, out int video, out int audio, out int maxH);
+                string vf = string.Join(",", new[] { maxH > 0 ? $"scale=-2:'min({maxH},ih)'" : null, video < 400 ? "fps='min(source_fps,20)'" : null }.Where(x => x != null));
+                string a = $"-y -i \"{src}\" -map 0:v:0 -map 0:a:0? " + (vf.Length > 0 ? $"-vf \"{vf}\" " : "") +
+                           H264Args(s, video) + $"-c:a aac -b:a {audio}k -movflags +faststart \"{dst}\"";
+                bool ok = await RunTo(s, a, dst, dur, progress);
+                if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("압축 실패 (로그 확인)"); }
+                long size = new FileInfo(dst).Length, limit = targetMB * 1048576L; if (size <= limit) break;
+                Log.Write($"압축: {size / 1048576.0:0.0}MB > {targetMB}MB → 더 작게 다시"); File.Delete(dst); squeeze *= limit / (double)size * 0.93;
+                if (i == 3) throw TooLong(targetMB);
+            }
             return dst;
         }
 
         /// <summary>GIF 만들기 (팔레트 생성으로 고화질)</summary>
         public static async Task<string> Gif(AppSettings s, string src, double start, double length, int width = 480, int fps = 15, IProgress<double> progress = null)
         {
-            string dst = NewPath(src, "", "gif");
+            string dst = NewPath(src, "", "gif"); src = await Task.Run(() => Seekable(s, src));
             string a = $"-y -ss {Inv(start)} -t {Inv(length)} -i \"{src}\" -vf \"fps={fps},scale={width}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4\" -loop 0 \"{dst}\"";
-            bool ok = await RunFfmpeg(s, a, length, progress);
+            bool ok = await RunTo(s, a, dst, length, progress);
             if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("GIF 변환 실패"); }
             return dst;
         }
@@ -305,7 +361,7 @@ namespace ReplayLite
             double dur = ProbeDuration(s, src);
             string dst = NewPath(src, "_vertical", "mp4");
             string a = $"-y -i \"{src}\" -map 0:v:0 -map 0:a:0? -vf \"crop=ih*9/16:ih,scale=1080:1920\" {H264Args(s, 0)} -c:a aac -b:a 160k -movflags +faststart \"{dst}\"";
-            bool ok = await RunFfmpeg(s, a, dur, progress);
+            bool ok = await RunTo(s, a, dst, dur, progress);
             if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("세로 영상 변환 실패"); }
             return dst;
         }
@@ -318,7 +374,7 @@ namespace ReplayLite
             string a = track < 0
                 ? $"-y -i \"{src}\" -map 0:v -c copy -an \"{dst}\""
                 : $"-y -i \"{src}\" -map 0:v -map 0:a:{track} -c copy \"{dst}\"";
-            bool ok = await RunFfmpeg(s, a, dur, progress);
+            bool ok = await RunTo(s, a, dst, dur, progress);
             if (!ok) { try { File.Delete(dst); } catch { } throw new IOException("오디오 트랙 내보내기 실패"); }
             return dst;
         }
@@ -332,12 +388,8 @@ namespace ReplayLite
         }
 
         /// <summary>휴지통으로 이동 (영구 삭제 아님)</summary>
-        public static void Recycle(string path)
-        {
-            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path,
-                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-        }
+        /// <remarks>휴지통에 넣을 수 없으면 지우지 않고 Bin.NoBinException</remarks>
+        public static void Recycle(string path) => Bin.Recycle(path);
 
         public static string Rename(string path, string newName)
         {

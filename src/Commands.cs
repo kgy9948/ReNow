@@ -13,7 +13,7 @@ namespace ReplayLite
     /// </summary>
     static class Commands
     {
-        static readonly string[] Verbs = { "status", "buffer", "record", "clip" };
+        internal static readonly string[] Verbs = { "status", "buffer", "record", "clip" };
         static string PipeApp => "Rewynd" + Program.Profile;
 
         /// <summary>명령이면 처리하고 종료 코드, 아니면 -1</summary>

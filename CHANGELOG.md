@@ -1,5 +1,39 @@
 # Rewynd 변경 내역 (옛 이름 ReNow · ReplayLite)
 
+## 1.12.2 (2026-12-26) — 저장한 장면을 잃지 않게 · No saved moment lost
+- **같은 순간에 두 번 저장하면 클립이 깨지던 문제**를 고쳤습니다. 단축키를 빨리 두 번 누르거나 자동 클립과 겹칠 때 생겼습니다.
+- **녹화 화면이나 설정이 바뀐 직후에 저장해도 그 앞 장면이 함께 남습니다.** 화면 크기가 달라졌으면 파일을 나눠 저장하고 알려 줍니다. 단축키나 테마처럼 녹화와 상관없는 설정은 적용해도 녹화를 끊지 않습니다.
+- **게임 해상도를 바꾸면** 화면이 잘리거나 작게 녹화될 수 있던 것을, 새 크기로 스스로 다시 시작하게 했습니다.
+- **저장 폴더에 쓸 수 없으면**(드라이브 빠짐 · 가득 참) 다른 폴더에 저장하고 알립니다. 그것도 안 되면 장면을 잡아 두어 되감아 고르기에서 다시 저장할 수 있습니다. 디스크가 가득 찼을 때 녹화가 통째로 지워지던 문제도 고쳤습니다.
+- 저장하자마자 Rewynd 를 끄거나 Windows 를 꺼도 클립을 마저 저장합니다. 갑자기 꺼져 남은 녹화를 다음에 살리면 알려 줍니다.
+- 비트레이트가 높을 때 클립의 마지막 화면이 깨지던 문제, 게임이 꺼진 뒤 마지막 장면을 저장할 수 없던 문제를 고쳤습니다.
+- 녹화를 멈췄다 이은 곳 뒤로 소리가 화면보다 조금(0.1초 안쪽) 앞설 수 있던 것, CPU 로 녹화하는 PC 가 아주 바쁘면 버퍼가 비어 있던 것을 고쳤습니다.
+- **AV1 을 고르면 아무것도 저장되지 않던 문제**: AV1 은 목록에서 빼고, 골라 두었다면 HEVC 로 녹화합니다.
+- 다른 프로그램이 클립보드를 쓰는 중에 클립을 복사하면 Rewynd 가 꺼지던 문제를 고쳤습니다.
+- **편집**: 하던 편집을 클립마다 기억해 창을 닫아도 이어서 합니다. .ts 클립을 자르면 앞부분이 빠지고 소리가 어긋나던 문제, 용량을 맞춘 영상이 정한 크기를 넘던 문제를 고쳤습니다. 담을 수 없는 길이면 얼마나 줄여야 하는지 알려 줍니다.
+- 휴지통이 없는 드라이브에서 지운 클립이 말없이 완전히 사라지던 것을, 먼저 묻게 했습니다. 저장 공간 관리도 그런 파일은 건드리지 않습니다.
+- 설정: 적용하지 않고 창을 닫으면 묻습니다. 태블릿 · 오버레이에서 바꾼 값을 옛 값으로 되돌리지 않고, 설정 파일이 깨지면 바로 앞의 것으로 되살립니다.
+- 자동 클립: 최소 간격 안이라도 앞 장면보다 큰 이벤트(킬 뒤의 에이스)는 저장합니다.
+- '저장 후 새로 시작' 방식에서 저장할 때마다 최대 2초가 빠지던 문제를 고쳤습니다. 그 대신 앞 2초쯤은 겹칠 수 있습니다.
+- 녹화를 시작했거나 저장에 실패했을 때도 '클립 완료!' 가 뜨던 것, 영어 화면에 남아 있던 한글을 고쳤습니다.
+
+---
+- **Two saves at the same moment no longer break each other.** This happened when the hotkey was pressed twice quickly or an auto clip came at the same time.
+- **Saving right after the recorded screen or a setting changed keeps the scenes before it.** If the screen size changed you get separate files and a notice. Settings that have nothing to do with recording, such as hotkeys or the theme, no longer interrupt it.
+- **When a game changes its resolution**, recording restarts at the new size by itself. The picture could be cut off or small before.
+- **If the save folder can't be written** (drive unplugged or full), the clip goes to another folder and you are told. If that fails too, the scene is held so you can save it again under Rewind and pick. A full disk no longer deletes a whole recording.
+- Clips are finished even if you close Rewynd or shut Windows down right after saving. Recordings rescued after a crash are now announced.
+- Fixed the broken last picture of clips at high bitrates, and saving the last scene after a game has closed.
+- After a pause or restart in a recording the sound could run up to 0.1 seconds ahead of the picture; this is fixed. On a very busy PC that records with the CPU, the buffer no longer stays empty.
+- **Choosing AV1 meant nothing could be saved.** AV1 is gone from the list; if you had picked it, Rewynd records in HEVC.
+- Copying a clip while another program uses the clipboard no longer closes Rewynd.
+- **Editing**: your edit of a clip is remembered when you close the window. Cutting .ts clips no longer loses the beginning or shifts the sound, and videos made for a size limit stay within it. If a video is too long to fit, Rewynd says how short it has to be.
+- On drives without a recycle bin, deleting a clip now asks first instead of removing it for good without a word. Storage clean-up leaves such files alone.
+- Settings: closing the window with changes you did not apply asks first. Values changed from the tablet or the overlay are no longer put back, and a broken settings file is replaced by the one before it.
+- Auto clips: a bigger event, such as an ace after a kill, is saved even within the minimum gap.
+- "Start fresh after saving" no longer loses up to 2 seconds after every save. The first 2 seconds or so may overlap instead.
+- "Clip done!" no longer appears when a recording starts or a save fails, and leftover Korean words in the English version are translated.
+
 ## 1.12.1 (2026-12-25) — 창 크기 고침 · Window size fix
 - Rewynd 창과 클립 편집 창이 최대화 · 최소화에서 돌아올 때마다 길어져 아래 버튼이 화면 밖으로 나가던 문제를 고쳤습니다.
 

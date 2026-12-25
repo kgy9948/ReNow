@@ -82,7 +82,7 @@ namespace ReplayLite
                         string cmd = CommandLine(p.Id);
                         if (cmd != null)
                         {
-                            if (helperArgs.Any(h => cmd.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                            if (helperArgs.Any(h => cmd.IndexOf(h, StringComparison.OrdinalIgnoreCase) >= 0) || IsCommand(cmd)) continue;
                             if (!string.Equals(ProfileOf(cmd), profile, StringComparison.OrdinalIgnoreCase)) continue;
                         }
                         else if (profile.Length > 0) continue;   // 명령줄을 못 읽으면 (보호된 프로세스) 기본 프로필로 침
@@ -90,6 +90,13 @@ namespace ReplayLite
                         list.Add(new Other { Pid = p.Id, Path = ImagePath(p.Id), Started = st });
                     }
             return list;
+        }
+
+        /// <summary>명령줄로 부르는 말들: 상태를 묻고 바로 끝나는 프로세스를 '이미 실행 중' 으로 세면, 켜지는 순간에 다른 프로그램이 상태를 물었을 때 앱이 조용히 꺼진다</summary>
+        public static string[] Verbs = new string[0];
+        internal static bool IsCommand(string cmd)
+        {
+            var m = Regex.Match(cmd ?? "", @"^\s*(?:""[^""]*""|\S+)\s+""?([^\s""]+)"); return m.Success && Verbs.Contains(m.Groups[1].Value, StringComparer.OrdinalIgnoreCase);
         }
 
         static string ProfileOf(string cmd)

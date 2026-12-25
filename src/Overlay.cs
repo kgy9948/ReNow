@@ -51,6 +51,13 @@ namespace ReplayLite
         }
 
         int _style;
+        /// <summary>띄울 모니터의 배율. 창의 DeviceDpi 는 앞서 떠 있던 모니터 것이라, 배율이 다른 둘째 모니터에서 크기 · 자리 · 글자가 어긋났다</summary>
+        float _k = 1;
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point p, int flags);
+        [System.Runtime.InteropServices.DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr m, int type, out int x, out int y);
+        internal static float ScaleOf(Screen s) { try { var b = s.Bounds; return GetDpiForMonitor(MonitorFromPoint(new Point(b.X + b.Width / 2, b.Y + b.Height / 2), 2), 0, out int x, out _) == 0 && x > 0 ? x / 96f : 1; } catch { return 1; } }
+        /// <summary>글꼴 (pt 크기를 그 모니터 픽셀로)</summary>
+        Font F(string fam, float pt, FontStyle st = FontStyle.Regular) => new Font(Fam(fam), pt * 96 / 72 * _k, st, GraphicsUnit.Pixel);
 
         /// <summary>알림 위치 이름 (0~8, 3×3)</summary>
         public static readonly string[] PosNames = { "왼쪽 위", "위 가운데", "오른쪽 위", "왼쪽 가운데", "화면 가운데", "오른쪽 가운데", "왼쪽 아래", "아래 가운데", "오른쪽 아래" };
@@ -68,18 +75,19 @@ namespace ReplayLite
         /// <param name="style">0 카드 · 1 '클립 완료!' · 2 아이콘만</param>
         public void ShowToast(string title, string sub, Color accent, int pos, int seconds, Screen screen = null, int style = 0)
         {
+            var on = screen ?? ForegroundScreen(); _k = ScaleOf(on);
             Prepare(title, sub, accent, style);
-            var wa = (screen ?? ForegroundScreen()).WorkingArea;
-            float k = DeviceDpi / 96f;
+            var wa = on.WorkingArea; float k = _k;
             int m = (int)(24 * k);
             pos = Math.Max(0, Math.Min(8, pos));
             int col = pos % 3, row = pos / 3;
             int x = col == 0 ? wa.Left + m : col == 1 ? wa.Left + (wa.Width - Width) / 2 : wa.Right - Width - m;
             int y = row == 0 ? wa.Top + m : row == 1 ? wa.Top + (wa.Height - Height) / 2 : wa.Bottom - Height - m;
-            Location = new Point(x, y);
+            Location = new Point(x, y); _want = new Rectangle(x, y, Width, Height);
             _life = _indicator ? int.MaxValue : seconds * 1000 / _timer.Interval;
             _tick = 0;
             if (!Visible) Show();
+            if (Bounds != _want) Bounds = _want;   // 배율이 다른 모니터로 건너가며 Windows 가 바꾼 크기를 되돌림
             Invalidate();
             _timer.Start();
         }
@@ -100,14 +108,15 @@ namespace ReplayLite
             return bmp;
         }
 
+        Rectangle _want;
         void Prepare(string title, string sub, Color accent, int style)
         {
             _title = title; _sub = sub; _accent = accent; _style = _indicator ? 0 : Math.Max(0, Math.Min(2, style));
-            if (Font.FontFamily.Name != Fam("Malgun Gothic")) Font = new Font(Fam("Malgun Gothic"), 10f, FontStyle.Bold);   // ReNow 글꼴을 바꿨으면
-            float k = DeviceDpi / 96f;
+            if (Font.FontFamily.Name != Fam("Malgun Gothic") || Math.Abs(Font.Size - 10f * 96 / 72 * _k) > 0.01f) Font = F("Malgun Gothic", 10f, FontStyle.Bold);   // 글꼴 · 모니터 배율을 바꿨으면
+            float k = _k;
             using (var g = CreateGraphics())
-            using (var f2 = new Font(Fam("Malgun Gothic"), 9f))
-            using (var f3 = new Font(Fam("Malgun Gothic"), 12f, FontStyle.Bold))
+            using (var f2 = F("Malgun Gothic", 9f))
+            using (var f3 = F("Malgun Gothic", 12f, FontStyle.Bold))
             {
                 if (_indicator) Size = new Size((int)(86 * k), (int)(30 * k));
                 else if (_style == 1) Size = new Size(TextRenderer.MeasureText(g, I18n.T("클립 완료!"), f3).Width + (int)(70 * k), (int)(48 * k));
@@ -118,8 +127,10 @@ namespace ReplayLite
                     Size = new Size(Math.Max((int)(220 * k), w), (int)(62 * k));
                 }
             }
+            var was = Region;
             if (_style == 2) using (var gp = new GraphicsPath()) { gp.AddEllipse(0, 0, Width, Height); Region = new Region(gp); }
             else using (var gp = Round(new Rectangle(0, 0, Width, Height), _style == 1 ? Height / 2 : (int)(12 * k))) Region = new Region(gp);
+            was?.Dispose();
         }
 
         void OnTick(object s, EventArgs e)
@@ -152,13 +163,13 @@ namespace ReplayLite
             if (_indicator)
             {
                 bool on = (_tick / 20) % 2 == 0;
-                float ki = DeviceDpi / 96f;
+                float ki = _k;
                 using (var b = new SolidBrush(on ? _accent : Color.FromArgb(120, _accent))) g.FillEllipse(b, 12 * ki, 9 * ki, 12 * ki, 12 * ki);
-                using (var f = new Font(Fam("Segoe UI"), 9f, FontStyle.Bold))
+                using (var f = F("Segoe UI", 9f, FontStyle.Bold))
                     TextRenderer.DrawText(g, I18n.T(_title ?? "REC"), f, new Rectangle((int)(30 * ki), 0, Width - (int)(34 * ki), Height), Color.White, TextFormatFlags.VerticalCenter);
                 return;
             }
-            float k = DeviceDpi / 96f;
+            float k = _k;
             if (_style == 2)
             {
                 // 아이콘만: 강조색 원 + 흰 체크
@@ -176,7 +187,7 @@ namespace ReplayLite
                 float cx = 8 * k + d / 2, cy = Height / 2f, u = d / 32f;
                 using (var p = new Pen(Color.White, 3f * u) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                     g.DrawLines(p, new[] { new PointF(cx - 7 * u, cy), new PointF(cx - 2 * u, cy + 5 * u), new PointF(cx + 8 * u, cy - 5 * u) });
-                using (var f3 = new Font(Fam("Malgun Gothic"), 12f, FontStyle.Bold))
+                using (var f3 = F("Malgun Gothic", 12f, FontStyle.Bold))
                     TextRenderer.DrawText(g, I18n.T("클립 완료!"), f3, new Rectangle((int)(16 * k + d), 0, Width - (int)(16 * k + d), Height), Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
                 return;
             }
@@ -188,7 +199,7 @@ namespace ReplayLite
                 g.DrawLines(p, new[] { new PointF(22.5f * k, Height / 2f), new PointF(26f * k, Height / 2f + 3.5f * k), new PointF(32f * k, Height / 2f - 3.5f * k) });
             }
             TextRenderer.DrawText(g, I18n.T(_title), Font, new Rectangle((int)(46 * k), (int)(10 * k), Width - (int)(52 * k), (int)(22 * k)), Color.White, TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
-            using (var f2 = new Font(Fam("Malgun Gothic"), 9f))
+            using (var f2 = F("Malgun Gothic", 9f))
                 TextRenderer.DrawText(g, I18n.T(_sub ?? ""), f2, new Rectangle((int)(46 * k), (int)(32 * k), Width - (int)(52 * k), (int)(20 * k)), Color.FromArgb(190, 190, 200), TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         }
 

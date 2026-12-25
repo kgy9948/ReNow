@@ -17,7 +17,7 @@ namespace ReplayLite.UI
     public sealed partial class MainForm : ThemedForm
     {
         readonly TrayApp _app;
-        readonly AppSettings _s;
+        AppSettings _s;
         readonly TNav _nav;
         readonly Panel _content;
         readonly Panel _footer;
@@ -86,6 +86,7 @@ namespace ReplayLite.UI
         {
             _app = app;
             _s = pending ?? app.Settings.Clone();
+            if (_s.Origin == null) _s.Origin = app.Settings.Clone();
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
             SuspendLayout();
@@ -161,6 +162,14 @@ namespace ReplayLite.UI
             _mixTick.Tick += (s, e) => UpdateMixer();
             _mixTick.Start();
             RecMixer.Changed += OnMixerChanged;
+            FormClosing += (s, e) =>
+            {
+                // 적용하지 않은 값이 말없이 사라지지 않게 (창을 다시 만들 때 · 앱이나 Windows 를 끌 때는 묻지 않음)
+                if (!_dirty || RebuildRequested || NoActivate || e.CloseReason != CloseReason.UserClosing || _app.Exiting) return;
+                var r = I18n.Box(this, "바꾼 설정을 아직 적용하지 않았습니다. 지금 적용할까요?", "Rewynd", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (r == DialogResult.Cancel) { e.Cancel = true; return; }
+                if (r == DialogResult.Yes) { Apply(); if (_dirty) e.Cancel = true; }
+            };
             FormClosed += (s, e) =>
             {
                 _tick.Stop(); _mixTick.Stop();
@@ -329,8 +338,10 @@ namespace ReplayLite.UI
                 if (I18n.Box(this, I18n.T($"저장 공간 관리를 켭니다. 기준을 넘는 오래된 클립을 자동으로 휴지통으로 옮깁니다.\n지금 설정이면 {rm.Count}개 ({Storage.Gb(rm.Sum(x => x.Length))})가 옮겨집니다. 계속할까요?"),
                         "Rewynd", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             }
-            _app.ApplySettings(_s.Clone());
+            _app.ApplySettings(_s);
+            string shown = _s.CaptureKey() + _s.ReplaySeconds; _s = _app.Settings.Clone(); _s.Origin = _app.Settings.Clone();
             _dirty = false;
+            if (shown != _s.CaptureKey() + _s.ReplaySeconds) ShowPage(_page);   // 그사이 다른 곳에서 바뀐 것도 보이게
             _btnApply.Text = "적용";
             OnStatus();
             if (!_app.HotkeyOk)
@@ -360,9 +371,9 @@ namespace ReplayLite.UI
         {
             if (IsDisposed) return;
             var st = _app.Engine.Running ? _app.Engine.State : EngineState.Stopped;
-            Subtitle = TrayApp.FirstLine(_app.StatusLine());
+            Subtitle = _app.StatusShown();
             Invalidate(new Rectangle(0, 0, Width, TitleH));
-            _nav.Footer = (st == EngineState.Buffering ? "● " : st == EngineState.Error ? "⚠ " : "○ ") + TrayApp.FirstLine(_app.StatusLine());
+            _nav.Footer = (st == EngineState.Buffering ? "● " : st == EngineState.Error ? "⚠ " : "○ ") + _app.StatusShown();
             _nav.FooterColor = st == EngineState.Buffering ? T.Cur.Rec : st == EngineState.Error ? T.Cur.Warn : Color.Empty;
             if (T.Cur.Chrome == Chrome.XP) _nav.FooterColor = Color.White;
             _nav.Invalidate();
@@ -1019,7 +1030,7 @@ namespace ReplayLite.UI
             Row(info, "문의 · 후원", srow);
             Span(info, L.Text("Rewynd " + ApiServer.Version + " — OBS 리플레이 버퍼 방식의 초경량 녹화기.\n" +
                               "캡처: Windows.Graphics.Capture · 버퍼: 인코딩된 영상을 메모리에 보관(디스크 쓰기 없음) · 저장: 재인코딩 없이 즉시 컨테이너 변환.\n" +
-                              "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/AV1/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · TapDeck 연동 · 테마 12종", true, 780));
+                              "주요 기능: 게임 자동 감지 · 자동 클립(LoL · CS2 · Dota 2 · 로켓 리그 · F1) · 앱별 오디오 · 멀티 트랙 · HEVC/10bit · 녹화 프리셋 · 클립 편집 · 빠른 공유(디스코드 · 유튜브 · 인스타 등) · 오버레이 · TapDeck 연동 · 테마 12종", true, 780));
         }
 
         void UpdateProbeLabel()

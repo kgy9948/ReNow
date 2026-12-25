@@ -79,6 +79,7 @@ namespace ReplayLite
             _watch?.Join(2500); _watch = null;
             _shared?.Join(2500); _shared = null;
             _st.LolConnected = false;
+            Fire();   // 뒤 장면을 기다리던 이벤트: 버리지 않고 지금까지를 저장 (설정을 적용하는 순간에 걸린 클립이 사라졌다)
             lock (_gate) { _group.Clear(); _pending?.Dispose(); _pending = null; }
         }
 
@@ -208,6 +209,9 @@ namespace ReplayLite
                 if (_pending == null) _pending = new Timer(_ => Fire(), null, wait, Timeout.Infinite); else _pending.Change(wait, Timeout.Infinite);
             }
         }
+
+        /// <summary>앱을 끌 때: 뒤 장면을 기다리던 이벤트 (없으면 0)</summary>
+        public (int seconds, string tag) TakePending() { lock (_gate) { if (!_group.Pending) return (0, null); _pending?.Dispose(); _pending = null; return _group.Take(DateTime.Now); } }
 
         void Fire()
         {

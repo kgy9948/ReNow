@@ -78,7 +78,7 @@ namespace ReplayLite
     public sealed class ClipGroup
     {
         public const int MaxChain = 12;   // 연속 이벤트로 저장을 미루는 최대 시간(초)
-        string _tag; int _prio; DateTime _first, _from, _due, _last = DateTime.MinValue;
+        string _tag; int _prio, _lastPrio; DateTime _first, _from, _due, _last = DateTime.MinValue;
         public bool Pending => _tag != null;
         public DateTime Due => _due;
 
@@ -94,7 +94,8 @@ namespace ReplayLite
             int prio = ClipTags.Priority(tag);
             if (_tag == null)
             {
-                if ((now - _last).TotalSeconds < cooldown && !(sp?.Whole ?? false)) return false;
+                // 최소 간격 안이라도 방금 저장한 것보다 큰 장면(킬 뒤의 에이스 · 펜타킬)은 버리지 않는다
+                if ((now - _last).TotalSeconds < cooldown && !(sp?.Whole ?? false) && prio <= _lastPrio) return false;
                 _first = now; _from = from; _due = due; _tag = tag; _prio = prio;
                 return true;
             }
@@ -107,7 +108,7 @@ namespace ReplayLite
         public (int seconds, string tag) Take(DateTime now)
         {
             var r = ((int)Math.Ceiling((now - _from).TotalSeconds), _tag);
-            _tag = null; _last = now;
+            _tag = null; _last = now; _lastPrio = _prio;
             return r;
         }
 

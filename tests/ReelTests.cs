@@ -25,7 +25,7 @@ namespace ReplayLite.Tests
             sw.Stop(); return eng;
         }
         static byte[] Raw(string ff, string args) { using (var p = Process.Start(new ProcessStartInfo(ff, "-hide_banner -loglevel error -nostdin " + args + " pipe:1") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })) { var m = new MemoryStream(); p.StandardOutput.BaseStream.CopyTo(m); p.WaitForExit(); return m.ToArray(); } }
-        static List<int> Nums(string ff, string file) { var b = Raw(ff, $"-i \"{file}\" -map 0:v:0 -fps_mode passthrough -pix_fmt bgr24 -f rawvideo"); int n = 320 * 180 * 3; return Enumerable.Range(0, b.Length / n).Select(i => Num(b.Skip(i * n).Take(n).ToArray(), 320, 180)).ToList(); }
+        static List<int> Nums(string ff, string file) { var b = Raw(ff, $"-i \"{file}\" -map 0:v:0 -fps_mode passthrough -pix_fmt bgr24 -f rawvideo"); int n = 320 * 180 * 3; var one = new byte[n]; return Enumerable.Range(0, b.Length / n).Select(i => { Buffer.BlockCopy(b, i * n, one, 0, n); return Num(one, 320, 180); }).ToList(); }
         /// <summary>삐가 시작하는 시각들 (초)</summary>
         static List<double> Beeps(byte[] s16mono8k) { var r = new List<double>(); int quiet = 9999; for (int i = 0; i + 1 < s16mono8k.Length; i += 2) { bool on = Math.Abs((int)BitConverter.ToInt16(s16mono8k, i)) > 6000; if (on) { if (quiet > 2000) r.Add(i / 2 / 8000.0); quiet = 0; } else quiet++; } return r; }
 

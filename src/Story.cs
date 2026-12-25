@@ -83,8 +83,8 @@ namespace ReplayLite
                 for (int i = 0; i < x.Clips.Count; i++)
                 {
                     ct.ThrowIfCancellationRequested(); var c = x.Clips[i]; double len = x.LenOf(c), from = c.Seconds - len; int frames = Math.Max(1, (int)Math.Floor(len * fps)); double exact = frames / (double)fps, at = done; string what = I18n.T($"클립 {i + 1}/{x.Clips.Count} 다듬는 중…");
-                    report(what, at / total * 0.95); bool audio = await Task.Run(() => ClipLibrary.AudioTrackCount(s, c.Path) > 0); double gain = audio && x.Even ? await Task.Run(() => GainFor(Loudness(ff, c.Path, from, len))) : 0;
-                    var a = new StringBuilder($"-y -ss {Inv(from)} -t {Inv(len + 0.2)} -i \"{c.Path}\" "); int n = 1; string title = null;
+                    report(what, at / total * 0.95); string file = await Task.Run(() => ClipLibrary.Seekable(s, c.Path)); bool audio = await Task.Run(() => ClipLibrary.AudioTrackCount(s, file) > 0); double gain = audio && x.Even ? await Task.Run(() => GainFor(Loudness(ff, file, from, len))) : 0;
+                    var a = new StringBuilder($"-y -ss {Inv(from)} -t {Inv(len + 0.2)} -i \"{file}\" "); int n = 1; string title = null;
                     if (x.Titles && !string.IsNullOrWhiteSpace(c.Title)) { title = Path.Combine(tmp, i + ".png"); using (var b = TitleImage(c.Title.Trim(), size, accent)) b.Save(title, ImageFormat.Png); a.Append($"-loop 1 -framerate {fps} -t {Inv(Math.Min(TitleSec, exact))} -i \"{title}\" "); n++; }
                     if (!audio) a.Append($"-f lavfi -t {Inv(exact)} -i anullsrc=r=48000:cl=stereo ");
                     double off = Math.Min(TitleSec, exact) - 0.4;
@@ -98,10 +98,10 @@ namespace ReplayLite
                 }
                 string txt = Path.Combine(tmp, "list.txt"); File.WriteAllText(txt, list.ToString(), new UTF8Encoding(false)); report(I18n.T("하나로 잇는 중…"), 0.96);
                 string root = ReplayEngine.ClipRoot(s); Directory.CreateDirectory(root); dst = FileNamer.MakeUnique(root, I18n.T("이야기") + "_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm"), "mp4");
-                if (!await ClipLibrary.RunFfmpeg(s, $"-y -f concat -safe 0 -i \"{txt}\" -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart -f mp4 \"{dst}.part\"", total, null, ct)) { ct.ThrowIfCancellationRequested(); throw new IOException(I18n.T("클립을 잇지 못했습니다")); }
-                File.Move(dst + ".part", dst); report(I18n.T("다 됐습니다"), 1); Log.Write($"이야기: 클립 {x.Clips.Count}개 → {size.Width}×{size.Height}@{fps} {total:0}초"); return dst;
+                if (!await ClipLibrary.RunFfmpeg(s, $"-y -f concat -safe 0 -i \"{txt}\" -map 0:v:0 -map 0:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart -f mp4 \"{dst}{SafeSave.Part}\"", total, null, ct)) { ct.ThrowIfCancellationRequested(); throw new IOException(I18n.T("클립을 잇지 못했습니다")); }
+                File.Move(dst + SafeSave.Part, dst); report(I18n.T("다 됐습니다"), 1); Log.Write($"이야기: 클립 {x.Clips.Count}개 → {size.Width}×{size.Height}@{fps} {total:0}초"); return dst;
             }
-            finally { try { if (dst != null) File.Delete(dst + ".part"); } catch { } try { Directory.Delete(tmp, true); } catch { } }
+            finally { FileNamer.Release(dst); try { if (dst != null) File.Delete(dst + SafeSave.Part); } catch { } try { Directory.Delete(tmp, true); } catch { } }
         }
 
         /// <summary>부른 스레드에서 바로 알리는 진행률</summary>

@@ -485,7 +485,7 @@ namespace ReplayLite.UI
             string[] levelDesc =
             {
                 "화질 단계와 프레임만 고르면 나머지는 자동으로 맞춥니다. (인코더 자동 · 비트레이트 자동)",
-                "코덱(H.264/HEVC/AV1), 인코더, 비트레이트 방식, 속도/품질 균형까지 직접 고릅니다.",
+                "코덱(H.264/HEVC), 인코더, 비트레이트 방식, 속도/품질 균형까지 직접 고릅니다.",
                 "키프레임 간격, B-프레임, 프로필, 10비트/HDR, 색 범위, 추가 FFmpeg 인자 등 모든 옵션을 보여 줍니다."
             };
             Span(lv, L.Text(levelDesc[(int)_s.Level], true, 760));
@@ -553,11 +553,11 @@ namespace ReplayLite.UI
             {
                 // ── 세부: 코덱 · 인코더 · 비트레이트 방식 ──
                 var e1 = Card(f, "코덱 · 인코더");
-                var cseg = new TSegment("H.264", "HEVC (H.265)", "AV1");
+                var cseg = new TSegment("H.264", "HEVC (H.265)");
                 cseg.SelectedIndex = Math.Max(0, Array.IndexOf(Encoders.Codecs, _s.Codec));
                 TCombo encCombo = null;
                 cseg.SelectedIndexChanged += (s, e) => { _s.Codec = Encoders.Codecs[cseg.SelectedIndex]; _s.Encoder = "auto"; MarkDirty(); FillEncoderCombo(encCombo); UpdateBitrateInfo(); };
-                Row(e1, "코덱", L.Stack(cseg, L.Text("H.264: 어디서나 재생 · HEVC: 같은 화질에 용량 30%↓ · AV1: 용량 40%↓ (RTX 40 / RX 7000 / Arc 이상)", true, 700)));
+                Row(e1, "코덱", L.Stack(cseg, L.Text("H.264: 어디서나 재생 · HEVC: 같은 화질에 용량 30%↓", true, 700)));
                 encCombo = new TCombo(380);
                 FillEncoderCombo(encCombo);
                 encCombo.SelectedIndexChanged += (s, e) => { _s.Encoder = (encCombo.SelectedItem as EncItem)?.Id ?? "auto"; MarkDirty(); UpdateBitrateInfo(); };
@@ -587,8 +587,8 @@ namespace ReplayLite.UI
                 Row(x, "B-프레임", Combo(130, Math.Max(0, Array.IndexOf(bf, _s.BFrames)), v => _s.BFrames = bf[v], "인코더 기본", "0 (지연 최소)", "1", "2", "3", "4"));
                 string[] prof = { "auto", "baseline", "main", "high", "main10" };
                 Row(x, "프로필", Combo(160, Math.Max(0, Array.IndexOf(prof, _s.Profile)), v => _s.Profile = prof[v], "자동", "baseline", "main", "high", "main10 (HEVC 10bit)"));
-                Row(x, "10비트", L.Stack(Switch("10비트 색 (HEVC/AV1 전용, 밴딩 감소)", _s.TenBit, v => _s.TenBit = v),
-                                         Switch("HDR (BT.2020 · PQ, 실험적) — HDR 모니터 + HEVC/AV1", _s.Hdr, v => _s.Hdr = v)));
+                Row(x, "10비트", L.Stack(Switch("10비트 색 (HEVC 전용, 밴딩 감소)", _s.TenBit, v => _s.TenBit = v),
+                                         Switch("HDR (BT.2020 · PQ, 실험적) — HDR 모니터 + HEVC", _s.Hdr, v => _s.Hdr = v)));
                 Row(x, "색 범위", Switch("Full range (0-255) — 기본은 Limited(16-235)", _s.FullRange, v => _s.FullRange = v));
                 Row(x, "GPU 직결", Switch("캡처 화면을 GPU 메모리에서 바로 인코딩 (NVENC/QSV, 실패 시 자동 호환 모드)", _s.ZeroCopy, v => _s.ZeroCopy = v));
                 Row(x, "최대 메모리", L.Row(Number(128, 32768, _s.MaxMemoryMB, v => _s.MaxMemoryMB = v, 110, 128), Unit("MB (넘으면 오래된 부분부터 버림)")));
@@ -759,7 +759,7 @@ namespace ReplayLite.UI
             Row(c, "녹화 방식", L.Stack(
                 Combo(420, _s.CutAfterSave ? 1 : 0, v => _s.ReplayMode = v == 1 ? "cut" : "keep",
                     "버퍼 유지 (OBS 리플레이 버퍼 방식)", "저장 후 새로 시작 (NVIDIA 인스턴트 리플레이 · AMD ReLive 방식)"),
-                Unit("버퍼 유지: 저장해도 버퍼가 그대로라 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작: 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다 (겹치지 않음).")));
+                Unit("버퍼 유지: 저장해도 버퍼가 그대로라 연달아 저장하면 같은 장면이 겹칠 수 있습니다.\n저장 후 새로 시작: 저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다. 이어지는 장면이 빠지지 않게 앞 2초쯤은 겹칠 수 있습니다.")));
             Row(c, "짧게 저장", L.Row(Number(5, 600, _s.ShortSeconds, v => _s.ShortSeconds = v, 110, 5), Unit("초 (짧게 저장 단축키 · Medal의 '클립 길이')")));
             Row(c, "저장 지연", L.Row(Number(0, 30, _s.SaveDelaySec, v => _s.SaveDelaySec = v, 110), Unit("초 (단축키를 누른 뒤 이만큼 더 담고 저장 · 0 = 바로 저장)")));
             if (_s.Level != UiLevel.Expert)

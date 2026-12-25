@@ -156,7 +156,7 @@ namespace ReplayLite
             int wi = Array.IndexOf(args, "--wait-pid");
             if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int pid))
             {
-                try { Process.GetProcessById(pid).WaitForExit(10000); } catch { }
+                try { Process.GetProcessById(pid).WaitForExit(130000); } catch { }   // 녹화 · 저장을 마저 끝내느라 오래 걸릴 수 있음 (업데이트 도우미와 같은 시간)
             }
 
             int pi = Array.IndexOf(args, "--profile");
@@ -170,6 +170,7 @@ namespace ReplayLite
             I18n.Init(InstanceGuard.LanguageFrom(AppSettings.SettingsPath));
             if (Profile.Length > 0 && args.Contains("--dev")) InstanceGuard.ParseDev(args);
             int dvo = Array.IndexOf(args, "--dev-out"); if (Profile.Length > 0 && dvo >= 0 && dvo + 1 < args.Length) StemPlayer.DevDevice = args[dvo + 1];   // 개발용: 편집 미리 듣기를 낼 장치
+            InstanceGuard.Verbs = Commands.Verbs;
             if (!InstanceGuard.Acquire("Local\\ReplayLite.SingleInstance" + Profile, new[] { "Rewynd", "ReNow", "ReplayLite" }, Profile,
                     new[] { "--startup-task" }, "Rewynd", I18n.T("Rewynd 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var single))
                 return;

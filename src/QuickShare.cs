@@ -25,6 +25,8 @@ namespace ReplayLite
         /// <summary>믹서로 바꾼 소리 (null = 원래 소리 그대로)</summary>
         public AudioMix Mix;
         public string Suffix = "_edit";
+        /// <summary>용량을 넘겨 다시 만들 때 줄이는 정도</summary>
+        public double Squeeze = 1;
         public double Duration => Segments.Sum(x => x.Value - x.Key);
     }
 
@@ -157,10 +159,8 @@ namespace ReplayLite
         /// <summary>용량 제한이 있을 때 비트레이트(kbps): (영상, 오디오)</summary>
         static void SizeBudget(ExportSpec x, out int video, out int audio)
         {
-            double dur = Math.Max(0.5, x.Duration);
-            int total = (int)(x.TargetMB * 8192 * 0.92 / dur);
-            audio = total > 2000 ? 128 : total > 800 ? 96 : 64;
-            video = Math.Max(250, total - audio);
+            try { ClipLibrary.Budget(x.TargetMB, x.Duration, x.Squeeze, out video, out audio, out _); }
+            catch (IOException) { video = 90; audio = 40; }   // 만들 때 알린다 (Export)
         }
 
         /// <summary>용량 제한 때문에 비트레이트가 낮으면 해상도도 낮춘다</summary>
@@ -170,7 +170,7 @@ namespace ReplayLite
             if (x.TargetMB > 0 && x.OutW == 0)
             {
                 SizeBudget(x, out int v, out _);
-                int lim = v < 1200 ? 480 : v < 3000 ? 720 : v < 7000 ? 1080 : 0;
+                int lim = v < 250 ? 240 : v < 600 ? 360 : v < 1200 ? 480 : v < 3000 ? 720 : v < 7000 ? 1080 : 0;
                 if (lim > 0 && (mh == 0 || lim < mh)) mh = lim;
             }
             return mh;
@@ -205,9 +205,11 @@ namespace ReplayLite
         public static async Task<string> Export(AppSettings s, string src, ExportSpec x, IProgress<double> progress, CancellationToken ct)
         {
             if (x.Segments.Count == 0 || x.Duration < 0.2) throw new InvalidOperationException("남길 구간이 없습니다");
-            string dir = Path.GetDirectoryName(src);
+            if (x.TargetMB > 0 && !x.Gif) ClipLibrary.Budget(x.TargetMB, x.Duration, x.Squeeze, out _, out _, out _);   // 담을 수 없으면 여기서 알림
+            string orig = src, dir = Path.GetDirectoryName(src);
             string baseName = Path.GetFileNameWithoutExtension(src) + x.Suffix;
             string dst = FileNamer.MakeUnique(dir, baseName, x.Gif ? "gif" : "mp4");
+            src = await Task.Run(() => ClipLibrary.Seekable(s, src));
             bool audio = !x.Gif && (x.Mix != null ? !x.Mix.Silent : ClipLibrary.AudioTrackCount(s, src) > 0);
             var srcSize = ProbeSize(s, src, out _);
             var a = new StringBuilder("-y ");
@@ -269,19 +271,20 @@ namespace ReplayLite
                 if (audio) a.Append($"-c:a aac -b:a {ak}k -ac 2 ");
                 a.Append($"-movflags +faststart \"{dst}\"");
             }
-            bool ok = await ClipLibrary.RunFfmpeg(s, a.ToString(), x.Duration, progress, ct);
+            bool ok = await ClipLibrary.RunTo(s, a.ToString(), dst, x.Duration, progress, ct);
             if (!ok)
             {
                 try { File.Delete(dst); } catch { }
                 if (ct.IsCancellationRequested) throw new OperationCanceledException();
                 throw new IOException("만들기 실패 (로그 확인)");
             }
-            // 용량 제한을 넘었으면 (드물게 인코더가 비트레이트를 못 지킴) 한 번 더 작게
+            // 용량 제한을 넘었으면 (요란한 화면에서 인코더가 비트레이트를 못 지킴) 넘은 만큼 줄여 다시
             if (x.TargetMB > 0 && new FileInfo(dst).Length > x.TargetMB * 1048576L)
             {
-                Log.Write($"빠른 공유: {new FileInfo(dst).Length / 1048576.0:0.0}MB > {x.TargetMB}MB → 다시 압축");
-                string again = await ClipLibrary.Compress(s, dst, Math.Max(1, x.TargetMB * 85 / 100), progress);
-                try { File.Delete(dst); File.Move(again, dst); } catch { dst = again; }
+                double over = new FileInfo(dst).Length / (x.TargetMB * 1048576.0);
+                Log.Write($"빠른 공유: {over * x.TargetMB:0.0}MB > {x.TargetMB}MB → 더 작게 다시"); File.Delete(dst);
+                if (x.Squeeze < 0.3) throw ClipLibrary.TooLong(x.TargetMB);
+                x.Squeeze *= 0.93 / over; return await Export(s, orig, x, progress, ct);
             }
             Log.Write($"빠른 공유: {Path.GetFileName(dst)} ({new FileInfo(dst).Length / 1048576.0:0.0}MB, {x.Duration:0.0}초, {n}구간{(x.Crop.IsEmpty ? "" : ", 자르기 " + x.Crop)})");
             return dst;

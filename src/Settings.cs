@@ -469,6 +469,36 @@ namespace ReplayLite
             LabGpuPref = false; LabGlobalTimer = false; LabMmcss = false;
         }
 
+        /// <summary>고치기 시작할 때의 값. 적용할 때 '내가 바꾼 칸' 만 골라 지금 설정에 얹는다 (저장하지 않음 · Clone 하면 사라짐)</summary>
+        [IgnoreDataMember] public AppSettings Origin;
+
+        /// <summary>mine 에서 base 와 달라진 칸만 live 에 얹은 새 설정: 창을 열어 둔 사이에 태블릿 · 오버레이 · 믹서에서 바꾼 것을 옛 값으로 되돌리지 않는다</summary>
+        public static AppSettings Merge(AppSettings origin, AppSettings mine, AppSettings live)
+        {
+            string J(object o) { if (o == null) return ""; if (o is string || o.GetType().IsPrimitive || o.GetType().IsEnum) return o.ToString(); using (var ms = new MemoryStream()) { new DataContractJsonSerializer(o.GetType()).WriteObject(ms, o); return Encoding.UTF8.GetString(ms.ToArray()); } }
+            var r = live.Clone(); var m = mine.Clone();
+            foreach (var p in typeof(AppSettings).GetFields())
+                if (!p.IsStatic && !p.IsLiteral && p.IsDefined(typeof(DataMemberAttribute), false) && J(p.GetValue(m)) != J(p.GetValue(origin))) p.SetValue(r, p.GetValue(m));
+            return r;
+        }
+
+        /// <summary>녹화 방식과 상관없는 칸: 이것만 바뀌면 녹화를 다시 시작하지 않는다 (단축키 하나를 바꿔도 녹화가 끊기고 버퍼가 비던 문제)</summary>
+        static readonly System.Collections.Generic.HashSet<string> NotCapture = new System.Collections.Generic.HashSet<string>((
+            "ReplaySeconds ReplayMode BtnSaveSeconds BtnShortSeconds SaveDirectory FilePrefix FileSuffix FileNamePattern Extension SubfolderPerTarget SaveCounter StartWithWindows StartupMode StartupView AutoStartBuffer NotifyOnSave SoundOnSave " +
+            "DesktopVolume MicVolume DesktopMuted MicMuted AppVolumes Level UserPresets ShortSeconds LolEvents AutoClipLol AutoClipCs2 AutoClipDota GsiPort AutoClipRl RlEvents RlPort AutoClipF1 F1Events F1Port RecMarks Cs2Events DotaEvents ClipBeforeSec ClipAfterSec ClipCooldownSec " +
+            "Overlay OverlayCorner OverlaySeconds RecIndicator OverlayPos OverlayStyle Panel PanelBackdrop PanelItems PanelSettings ApiEnabled ApiPort ApiKey DiscordWebhook ShareTargetMB ShareDeleteAfter Theme FontFamily FontSizePercent Language ThemeFollowSystem UiScalePercent SetupPending GitHubRepo " +
+            "NoAutoUpdateCheck NoRelaunch NoBootAnim LastUpdateCheckTicks ShotFormat SaveDelaySec StorageMaxGB StorageMaxDays StorageKeepRecordings LowDiskGB PttMode PttKeys PttTailMs PeekSeconds PeekPos PeekSize NoEventLine SavedLayouts ProbeKey").Split(' '));
+
+        /// <summary>녹화에 영향을 주는 칸만 모은 글자 (같으면 녹화를 그대로 이어 간다)</summary>
+        public string CaptureKey()
+        {
+            var c = Clone(); var d = new AppSettings();
+            foreach (var p in typeof(AppSettings).GetFields())
+                if (!p.IsStatic && !p.IsLiteral && (NotCapture.Contains(p.Name) || p.Name.StartsWith("Hotkey") || p.Name == "PanelKeys" || p.Name.StartsWith("Lab"))) p.SetValue(c, p.GetValue(d));
+            c.Level = Level == UiLevel.Expert && !string.IsNullOrWhiteSpace(ExtraEncoderArgs) ? UiLevel.Expert : d.Level;   // 전문가 단계의 인코더 인자만 녹화에 영향
+            using (var ms = new MemoryStream()) { new DataContractJsonSerializer(typeof(AppSettings)).WriteObject(ms, c); return Encoding.UTF8.GetString(ms.ToArray()); }
+        }
+
         public AppSettings Clone()
         {
             var ser = new DataContractJsonSerializer(typeof(AppSettings));
@@ -494,30 +524,41 @@ namespace ReplayLite
 
         public static string SettingsPath => Path.Combine(AppDataDir, "settings.json");
 
+        static string BackupPath => SettingsPath + ".bak";
+        /// <summary>설정 파일이 있는지 (정전 등으로 하나가 사라졌어도 사본이 있으면 처음 실행이 아님)</summary>
+        public static bool Exists => File.Exists(SettingsPath) || File.Exists(BackupPath);
+
         public static AppSettings Load()
+        {
+            var s = Read(SettingsPath); if (s != null) return s;
+            bool had = File.Exists(SettingsPath);
+            // 기본값으로 덮어쓰기 전에 원본을 남겨 두고, 바로 앞에 저장한 사본으로 (깨진 설정 하나 때문에 저장 폴더 · 단축키 · 게임 설정을 모두 잃지 않게)
+            if (had) try { File.Copy(SettingsPath, Path.Combine(AppDataDir, "settings.bad.json"), true); } catch { }
+            s = Read(BackupPath); if (s != null) { Log.Write("설정을 바로 앞 사본에서 되살림"); return s; }
+            return new AppSettings();
+        }
+
+        static AppSettings Read(string path)
         {
             try
             {
-                if (File.Exists(SettingsPath))
+                if (File.Exists(path))
                 {
                     // 메모장/PowerShell 로 고친 파일은 BOM 이 붙어 있을 수 있음 → 텍스트로 읽어 BOM 제거
-                    string json = File.ReadAllText(SettingsPath, Encoding.UTF8).TrimStart('﻿');
+                    string json = File.ReadAllText(path, Encoding.UTF8).TrimStart('﻿');
                     var ser = new DataContractJsonSerializer(typeof(AppSettings));
                     using (var ms = new MemoryStream(new UTF8Encoding(false).GetBytes(json)))
                     {
-                        var s = (AppSettings)ser.ReadObject(ms) ?? new AppSettings();
+                        var s = (AppSettings)ser.ReadObject(ms); if (s == null) return null;
                         s.Theme = UI.Theme.Canon(s.Theme);   // 예전 이름 (모던 → 심플)
+                        if (s.Codec == "av1") s.Codec = "hevc";   // AV1 은 버퍼에 담을 수 없음 (Encoders.Codecs)
+                        if (s.Encoder != null && (s.Encoder.StartsWith("av1_") || s.Encoder == "libsvtav1")) s.Encoder = "auto";
                         return s;
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Log.Write("설정 읽기 실패: " + ex.Message);
-                // 기본값으로 덮어쓰기 전에 원본을 남겨 둔다
-                try { File.Copy(SettingsPath, Path.Combine(AppDataDir, "settings.bad.json"), true); } catch { }
-            }
-            return new AppSettings();
+            catch (Exception ex) { Log.Write("설정 읽기 실패: " + ex.Message); }
+            return null;
         }
 
         /// <summary>정확한 프레임 수 (NTSC 면 1000/1001)</summary>
@@ -536,10 +577,13 @@ namespace ReplayLite
                 var ser = new DataContractJsonSerializer(typeof(AppSettings), new DataContractJsonSerializerSettings { UseSimpleDictionaryFormat = true });
                 string tmp = SettingsPath + ".tmp";
                 using (var fs = File.Create(tmp))
-                using (var w = JsonReaderWriterFactory.CreateJsonWriter(fs, Encoding.UTF8, false, true, "  "))
-                    ser.WriteObject(w, this);
-                if (File.Exists(SettingsPath)) File.Delete(SettingsPath);
-                File.Move(tmp, SettingsPath);
+                {
+                    using (var w = JsonReaderWriterFactory.CreateJsonWriter(fs, Encoding.UTF8, false, true, "  ")) ser.WriteObject(w, this);
+                    fs.Flush(true);   // 정전 뒤에 빈 파일이 남지 않게
+                }
+                // 지우고 옮기면 그 사이에 꺼졌을 때 설정이 통째로 사라진다 → 한 번에 바꾸고, 앞 것은 사본으로
+                if (File.Exists(SettingsPath)) try { File.Replace(tmp, SettingsPath, BackupPath, true); } catch (IOException) { File.Copy(tmp, SettingsPath, true); File.Delete(tmp); }
+                else File.Move(tmp, SettingsPath);
             }
             catch (Exception ex) { Log.Write("설정 저장 실패: " + ex.Message); }
         }
