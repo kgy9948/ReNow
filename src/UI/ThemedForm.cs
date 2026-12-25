@@ -105,8 +105,24 @@ namespace ReplayLite.UI
         static int ColorRef(Color c) => c.R | (c.G << 8) | (c.B << 16);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r); [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        bool _big, _restoring;
+        /// <summary>최대화 · 최소화에서 돌아올 때 WinForms 는 안쪽 크기에 제목 표시줄 높이를 더해 다시 놓는다. 이 창은 제목 표시줄이 안쪽에 있어
+        /// 그때마다 31점씩 커져 아래가 화면 밖으로 나갔다 → Windows 가 이미 되돌려 놓은 자리를 그대로 쓴다</summary>
+        protected override void SetBoundsCore(int x, int y, int width, int height, BoundsSpecified specified)
+        {
+            if (_restoring && GetWindowRect(Handle, out var r)) { x = r.L; y = r.T; width = r.R - r.L; height = r.B - r.T; }
+            base.SetBoundsCore(x, y, width, height, specified);
+        }
+
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0047)   // WM_WINDOWPOSCHANGED
+            {
+                bool big = IsZoomed(m.HWnd) || IsIconic(m.HWnd); _restoring = _big && !big; _big = big;
+                try { base.WndProc(ref m); } finally { _restoring = false; }
+                return;
+            }
             const int WM_DPICHANGED = 0x02E0, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
             if (HandlesDpi)
             {

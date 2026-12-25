@@ -1,5 +1,11 @@
 # Rewynd 변경 내역 (옛 이름 ReNow · ReplayLite)
 
+## 1.12.1 (2026-12-25) — 창 크기 고침 · Window size fix
+- Rewynd 창과 클립 편집 창이 최대화 · 최소화에서 돌아올 때마다 길어져 아래 버튼이 화면 밖으로 나가던 문제를 고쳤습니다.
+
+---
+- The Rewynd window and the clip editor no longer get taller each time they come back from maximised or minimised, which pushed the lower buttons off the screen.
+
 ## 1.12.0 (2026-12-25) — 되감아 고르기 · 사건 줄 · Rewind and pick, event line
 - **되감아 고르기**: 저장하기 전에 버퍼를 한 줄로 펼쳐 보고 남길 곳만 고릅니다. 장면 그림과 소리 크기가 함께 보이고, 고른 곳을 바로 재생해 볼 수 있습니다. 화질 그대로 바로 저장하거나, 고른 화면부터 정확히 저장합니다.
 - **버퍼 잡아 두기** (`Ctrl + Alt + F5`): 게임을 나가지 않고 지금 버퍼를 붙들어 둔 뒤, 나중에 홈에서 골라 저장합니다. 세 개까지 잡아 두고, Rewynd 를 끄면 사라집니다.

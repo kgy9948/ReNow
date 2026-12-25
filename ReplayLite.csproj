@@ -15,7 +15,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.12.0</Version>
+    <Version>1.12.1</Version>
     <Product>Rewynd</Product>
     <AssemblyTitle>Rewynd</AssemblyTitle>
     <Description>Lightweight replay buffer recorder</Description>
